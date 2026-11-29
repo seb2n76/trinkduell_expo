@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#F54E2A"/>
+  <!-- Harter Sticker-Schatten -->
+  <g transform="translate(532 536) rotate(-4)">
+    <rect x="-230" y="-190" width="400" height="440" rx="68" fill="#1B1A17"/>
+    <path d="M170 -90 H255 C305 -90 340 -52 340 0 V105 C340 158 305 195 255 195 H170" fill="none" stroke="#1B1A17" stroke-width="76" stroke-linecap="round"/>
+  </g>
+  <!-- Krug-Sticker -->
+  <g transform="translate(508 512) rotate(-4)">
+    <!-- Henkel -->
+    <path d="M160 -90 H245 C295 -90 330 -52 330 0 V105 C330 158 295 195 245 195 H160" fill="none" stroke="#1B1A17" stroke-width="76" stroke-linecap="round"/>
+    <path d="M160 -90 H245 C295 -90 330 -52 330 0 V105 C330 158 295 195 245 195 H160" fill="none" stroke="#FFF6E5" stroke-width="32" stroke-linecap="round"/>
+    <!-- Koerper -->
+    <rect x="-230" y="-175" width="400" height="425" rx="64" fill="#FFC93C" stroke="#1B1A17" stroke-width="26"/>
+    <!-- Schaumkrone -->
+    <path d="M-240 -150 C-240 -235 -155 -270 -95 -235 C-60 -295 45 -295 80 -235 C140 -270 190 -215 180 -150 Z" fill="#FFF6E5" stroke="#1B1A17" stroke-width="26" stroke-linejoin="round"/>
+    <!-- Rillen -->
+    <line x1="-115" y1="-60" x2="-115" y2="165" stroke="#1B1A17" stroke-width="24" stroke-linecap="round"/>
+    <line x1="-30" y1="-60" x2="-30" y2="165" stroke="#1B1A17" stroke-width="24" stroke-linecap="round"/>
+    <line x1="55" y1="-60" x2="55" y2="165" stroke="#1B1A17" stroke-width="24" stroke-linecap="round"/>
+  </g>
+</svg>

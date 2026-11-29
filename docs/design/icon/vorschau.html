@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TrinkDuell – App-Icon & Splash Vorschläge (Party-Sticker)</title>
+<style>
+  @font-face { font-family: "Fredoka"; src: url("../../../assets/fonts/Fredoka_700Bold.ttf"); font-weight: 700; }
+  @font-face { font-family: "Figtree"; src: url("../../../assets/fonts/Figtree_400Regular.ttf"); font-weight: 400; }
+  @font-face { font-family: "Figtree"; src: url("../../../assets/fonts/Figtree_700Bold.ttf"); font-weight: 700; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #FFF6E5; color: #1B1A17; font-family: "Figtree", sans-serif; padding: 40px 48px; }
+  h1 { font-family: "Fredoka", sans-serif; font-size: 36px; margin-bottom: 8px; }
+  .lead { color: #4D4740; margin-bottom: 32px; font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .card { background: #fff; border: 2.5px solid #1B1A17; box-shadow: 4px 4px 0 #1B1A17; border-radius: 18px; padding: 24px; }
+  .card h2 { font-family: "Fredoka", sans-serif; font-size: 22px; margin-bottom: 6px; }
+  .card p { font-size: 14px; color: #4D4740; margin-bottom: 18px; line-height: 1.5; }
+  .icons { display: flex; align-items: flex-end; gap: 18px; }
+  .icon-lg { width: 144px; height: 144px; border-radius: 32px; border: 2px solid #1B1A17; overflow: hidden; }
+  .icon-sm { width: 60px; height: 60px; border-radius: 14px; border: 1.5px solid #1B1A17; overflow: hidden; }
+  .icons img { width: 100%; height: 100%; display: block; }
+  .note { margin-top: 28px; font-size: 13px; color: #4D4740; }
+</style>
+</head>
+<body>
+  <h1>App-Icon-Vorschläge · Richtung C (Party-Sticker)</h1>
+  <p class="lead">Nur zur Freigabe — <code>assets/brand/</code> und <code>app.json</code> bleiben bis zur Auswahl unverändert.</p>
+  <div class="grid">
+    <div class="card">
+      <h2>1 · Doppel-Sticker „TD“</h2>
+      <p>Spiegelt die Wortmarke aus der App: Gelb &amp; Tomate leicht gegeneinander gedreht auf Creme-Weiß.</p>
+      <div class="icons">
+        <div class="icon-lg"><img src="variante-1-sticker-td.svg" alt="Variante 1 groß"></div>
+        <div class="icon-sm"><img src="variante-1-sticker-td.svg" alt="Variante 1 klein"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>2 · Krug-Sticker</h2>
+      <p>Sofort auf dem Homescreen erkennbar, auch ohne Text: dicker Sticker-Krug auf Tomatenrot.</p>
+      <div class="icons">
+        <div class="icon-lg"><img src="variante-2-krug-sticker.svg" alt="Variante 2 groß"></div>
+        <div class="icon-sm"><img src="variante-2-krug-sticker.svg" alt="Variante 2 klein"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>3 · Partykeller-Plakette</h2>
+      <p>Dunkler Hintergrund mit gelbem Sticker-Schild und Tomaten-Punkt — starker Kontrast auf hellen Wallpapers.</p>
+      <div class="icons">
+        <div class="icon-lg"><img src="variante-3-partykeller.svg" alt="Variante 3 groß"></div>
+        <div class="icon-sm"><img src="variante-3-partykeller.svg" alt="Variante 3 klein"></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">Splash-Vorschlag: Hintergrund <code>#FFF6E5</code> (Hell) / <code>#1C1A24</code> (Dunkel) mit gewähltem Icon mittig.</p>
+</body>
+</html>
