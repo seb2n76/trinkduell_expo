@@ -34,6 +34,7 @@ import { usePolling } from "@/services/polling";
 import { useThemeColors, type ThemeColors } from "@/services/theme";
 import { uploadImage } from "@/services/upload";
 import { SHEET_ANIMATION } from "@/components/KeyboardSafe";
+import { Badge, Button, SectionHeader, SheetHeader, StickerSurface } from "@/components/ui";
 
 /** Wie viele Eintraege je Abruf. Entspricht der Vorgabe des Servers. */
 const FEED_PAGE_SIZE = 30;
@@ -72,37 +73,35 @@ function FriendsRadar({
   const activeCount = entries.filter((e) => e.status === "active").length;
 
   return (
-    <View className="bg-surface/90 border border-accent/20 rounded-3xl p-5 mb-5 shadow-2xl overflow-hidden relative">
-      <View className="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-accent/10 blur-2xl pointer-events-none" />
-
-      <View className="flex-row items-center justify-between mb-4">
-        <View className="flex-row items-center space-x-3">
-          <View className="w-10 h-10 rounded-2xl bg-accent/10 border border-accent/30 items-center justify-center shadow-md">
-            <Ionicons name="radio" size={20} color={c.accent} />
+    <StickerSurface tone="surface" radius="sheet" shadow={3} className="p-4 mb-5">
+      <View className="flex-row items-center justify-between mb-3.5">
+        <View className="flex-row items-center flex-1 pr-2">
+          <View
+            className="w-11 h-11 rounded-full items-center justify-center mr-3"
+            style={{
+              backgroundColor: c.stickerSun,
+              borderWidth: 2,
+              borderColor: c.ink,
+            }}
+          >
+            <Ionicons name="radio" size={20} color={c.onSticker} />
           </View>
-          <View className="ml-3">
-            <Text className="text-content text-base font-black tracking-wide">Freunde-Radar</Text>
-            <Text className="text-accent-ink text-[10px] font-bold uppercase tracking-wider">
+          <View className="flex-1">
+            <Text className="text-content font-display-bold text-lg">Freunde-Radar</Text>
+            <Text className="text-content-muted font-body-medium text-xs">
               Wer ist gerade unterwegs?
             </Text>
           </View>
         </View>
 
-        {activeCount > 0 && (
-          <View className="bg-success/10 border border-success/30 px-2.5 py-1 rounded-full">
-            <Text className="text-success text-[9px] font-black uppercase tracking-widest">
-              {activeCount} aktiv
-            </Text>
-          </View>
-        )}
+        {activeCount > 0 && <Badge tone="mint" label={`${activeCount} aktiv`} />}
       </View>
 
       {loading ? (
         <FriendsRadarSkeleton />
       ) : entries.length === 0 ? (
-        <Text className="text-content-muted text-xs leading-relaxed font-medium">
-          Noch keine Freunde hinzugefügt. Füge unter Menü → Freunde welche hinzu, um zu sehen, wer
-          gerade unterwegs ist. 🍻
+        <Text className="text-content-muted font-body text-sm leading-relaxed">
+          Noch keine Freunde hinzugefügt. Über Menü → Freunde siehst du hier, wer gerade unterwegs ist.
         </Text>
       ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-1">
@@ -114,19 +113,23 @@ function FriendsRadar({
                   <Avatar
                     uri={entry.avatar}
                     name={entry.username}
-                    size={56}
-                    className={`border-2 ${style.ring}`}
+                    size={54}
+                    className="border-2 border-ink"
                   />
                   <View
-                    style={{ backgroundColor: style.dot }}
-                    className="absolute bottom-0 right-0 w-4 h-4 rounded-full border-2 border-line"
+                    style={{
+                      backgroundColor: style.dot,
+                      borderWidth: 2,
+                      borderColor: c.ink,
+                    }}
+                    className="absolute bottom-0 right-0 w-4 h-4 rounded-full"
                   />
                 </View>
 
-                <Text className="text-content text-[10px] font-black mt-1.5 text-center" numberOfLines={1}>
+                <Text className="text-content font-body-bold text-xs mt-1.5 text-center" numberOfLines={1}>
                   {entry.username}
                 </Text>
-                <Text className="text-content-faint text-[8px] font-semibold text-center" numberOfLines={1}>
+                <Text className="text-content-muted font-body text-xs text-center" numberOfLines={1}>
                   {formatLastActivity(entry.lastActivity)}
                 </Text>
               </View>
@@ -138,17 +141,16 @@ function FriendsRadar({
       <TouchableOpacity
         onPress={onOpenMap}
         accessibilityLabel="Karte öffnen"
-        className="flex-row items-center justify-between mt-4 pt-3 border-t border-line"
+        className="flex-row items-center justify-between mt-3.5 pt-3"
+        style={{ borderTopWidth: 1.5, borderTopColor: c.line, minHeight: 40 }}
       >
         <View className="flex-row items-center">
-          <Ionicons name="map-outline" size={13} color={c.accent} />
-          <Text className="text-accent-ink text-[10px] font-black uppercase tracking-wider ml-1.5">
-            Karte öffnen
-          </Text>
+          <Ionicons name="map" size={16} color={c.accent2Ink} />
+          <Text className="text-accent-2-ink font-body-bold text-sm ml-2">Karte öffnen</Text>
         </View>
-        <Ionicons name="chevron-forward" size={14} color={c.accent} />
+        <Ionicons name="chevron-forward" size={16} color={c.accent2Ink} />
       </TouchableOpacity>
-    </View>
+    </StickerSurface>
   );
 }
 
@@ -159,11 +161,14 @@ function FeedReactionsBar({
   item,
   currentUserId,
   onReact,
+  onColorBg = false,
 }: {
   item: FeedItem;
   currentUserId?: string;
   onReact: (itemId: string, emoji: "cheers" | "fire" | "water") => void;
+  onColorBg?: boolean;
 }) {
+  const c = useThemeColors();
   const [showMore, setShowMore] = useState(false);
 
   const cheersList = item.reactions?.cheers || [];
@@ -175,44 +180,47 @@ function FeedReactionsBar({
   const hasWatered = currentUserId ? waterList.includes(currentUserId) : false;
 
   return (
-    <View className="flex-row items-center flex-wrap pt-2.5 mt-2.5 border-t border-line/60 gap-1.5">
-      {/* 🍻 Main Prost Button */}
+    <View
+      className="flex-row items-center flex-wrap pt-2.5 mt-2.5 gap-2"
+      style={{ borderTopWidth: 1, borderTopColor: onColorBg ? "rgba(27,26,23,0.2)" : c.line }}
+    >
       <TouchableOpacity
-        activeOpacity={0.7}
+        activeOpacity={0.75}
         onPress={() => onReact(item.id, "cheers")}
-        className={`flex-row items-center px-2.5 py-1 rounded-full border transition-all ${
-          hasCheered
-            ? "bg-amber-400/20 border-amber-400/60"
-            : "bg-surface-alt/40 border-line hover:border-line-strong"
-        }`}
+        className="flex-row items-center px-3 py-1.5 rounded-full"
+        style={{
+          minHeight: 34,
+          backgroundColor: hasCheered ? c.stickerSun : c.surfaceAlt,
+          borderWidth: 1.5,
+          borderColor: c.ink,
+        }}
       >
-        <Text className="text-xs mr-1">🍻</Text>
+        <Text className="text-sm mr-1">🍻</Text>
         <Text
-          className={`text-[10px] font-black uppercase tracking-wider ${
-            hasCheered ? "text-amber-400" : "text-content-faint"
-          }`}
+          className="font-body-bold text-xs"
+          style={{ color: hasCheered ? c.onSticker : c.content }}
         >
           Prost{cheersList.length > 0 ? ` · ${cheersList.length}` : ""}
         </Text>
       </TouchableOpacity>
 
-      {/* 🔥 Fire Reaction (if reacted or tray open) */}
       {(fireList.length > 0 || showMore || hasFired) && (
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={0.75}
           onPress={() => onReact(item.id, "fire")}
-          className={`flex-row items-center px-2 py-1 rounded-full border ${
-            hasFired
-              ? "bg-rose-500/20 border-rose-500/60"
-              : "bg-surface-alt/40 border-line"
-          }`}
+          className="flex-row items-center px-2.5 py-1.5 rounded-full"
+          style={{
+            minHeight: 34,
+            backgroundColor: hasFired ? c.stickerPink : c.surfaceAlt,
+            borderWidth: 1.5,
+            borderColor: c.ink,
+          }}
         >
-          <Text className="text-xs mr-1">🔥</Text>
+          <Text className="text-sm mr-1">🔥</Text>
           {fireList.length > 0 && (
             <Text
-              className={`text-[10px] font-black ${
-                hasFired ? "text-rose-400" : "text-content-faint"
-              }`}
+              className="font-body-bold text-xs"
+              style={{ color: hasFired ? c.onSticker : c.content }}
             >
               {fireList.length}
             </Text>
@@ -220,23 +228,23 @@ function FeedReactionsBar({
         </TouchableOpacity>
       )}
 
-      {/* 💧 Water Reaction (if reacted or tray open) */}
       {(waterList.length > 0 || showMore || hasWatered) && (
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={0.75}
           onPress={() => onReact(item.id, "water")}
-          className={`flex-row items-center px-2 py-1 rounded-full border ${
-            hasWatered
-              ? "bg-sky-400/20 border-sky-400/60"
-              : "bg-surface-alt/40 border-line"
-          }`}
+          className="flex-row items-center px-2.5 py-1.5 rounded-full"
+          style={{
+            minHeight: 34,
+            backgroundColor: hasWatered ? c.stickerSky : c.surfaceAlt,
+            borderWidth: 1.5,
+            borderColor: c.ink,
+          }}
         >
-          <Text className="text-xs mr-1">💧</Text>
+          <Text className="text-sm mr-1">💧</Text>
           {waterList.length > 0 && (
             <Text
-              className={`text-[10px] font-black ${
-                hasWatered ? "text-sky-400" : "text-content-faint"
-              }`}
+              className="font-body-bold text-xs"
+              style={{ color: hasWatered ? c.onSticker : c.content }}
             >
               {waterList.length}
             </Text>
@@ -244,20 +252,21 @@ function FeedReactionsBar({
         </TouchableOpacity>
       )}
 
-      {/* Toggle emoji tray */}
       <TouchableOpacity
-        activeOpacity={0.7}
+        activeOpacity={0.75}
         onPress={() => {
           triggerHaptic("light");
           setShowMore(!showMore);
         }}
-        className="w-6 h-6 rounded-full bg-surface-alt/30 border border-line items-center justify-center"
+        accessibilityLabel={showMore ? "Reaktionen schließen" : "Weitere Reaktionen"}
+        className="w-8 h-8 rounded-full items-center justify-center"
+        style={{
+          backgroundColor: c.surfaceAlt,
+          borderWidth: 1.5,
+          borderColor: c.ink,
+        }}
       >
-        <Ionicons
-          name={showMore ? "close" : "add"}
-          size={12}
-          color="#94a3b8"
-        />
+        <Ionicons name={showMore ? "close" : "add"} size={16} color={c.content} />
       </TouchableOpacity>
     </View>
   );
@@ -591,390 +600,331 @@ export default function LivePulseFeed() {
     }
   };
 
-  // Tag styling
-  const getTagStyle = (tagText: string) => {
-    if (tagText === "[Hydro-Pulse]")
-      return "bg-accent/10 border-accent/20 text-accent-ink";
-    if (tagText === "[Erfolg]")
-      return "bg-warning/10 border-warning/20 text-warning";
-    if (tagText === "[Gruppe]")
-      return "bg-accent-2/10 border-accent-2/20 text-accent-2-ink";
-    return "bg-surface-alt/10 border-line-strong/20 text-content-muted";
-  };
-
-  const getNeonTagText = (item: FeedItem) => {
-    if (item.is_water) return "[Hydro-Pulse]";
-    if ((item.alcohol_grams || 0) > 15 || (item.volume_ml || 0) >= 500)
-      return "[Erfolg]";
-    return scope === "groups" ? "[Gruppe]" : "[Freund]";
-  };
-
-  /**
-   * Ein Eintrag des Feeds.
-   *
-   * Stand bis zum 21.08.2026 als `feedItems.map()` mitten im JSX eines
-   * ScrollViews. Das rendert jeden Eintrag sofort und behaelt ihn — bei einer
-   * Liste, die Bilder zeigt, sich alle 15 Sekunden erneuert und unbegrenzt
-   * waechst, ist genau das der Fall, fuer den es FlatList gibt.
-   */
   const renderFeedItem = ({ item }: { item: FeedItem }) => {
-            const isMe = item.userId === currentUser?.id;
-            const isHighlight =
-              item.userId === "system" ||
-              item.text?.includes("LEVEL UP") ||
-              item.text?.includes("Duell") ||
-              item.text?.includes("Königshof");
+    const isMe = item.userId === currentUser?.id;
+    const isHighlight =
+      item.userId === "system" ||
+      item.text?.includes("LEVEL UP") ||
+      item.text?.includes("Duell") ||
+      item.text?.includes("Königshof");
+    const timeStr = `${new Date(item.timestamp).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    })} Uhr`;
 
-            if (item.type === "post") {
-              const isSystem = item.userId === "system";
-              const tagColor = isHighlight
-                ? "bg-amber-400/20 border-amber-400/40 text-amber-400"
-                : isSystem
-                ? "bg-warning/10 border-warning/20 text-warning"
-                : "bg-accent/10 border-accent/20 text-accent-ink";
-              const tagLabel = isHighlight ? "[Highlight 🏆]" : isSystem ? "[Erfolg]" : "[Status]";
-              const titleText = isHighlight
-                ? "Party-Highlight"
-                : isSystem
-                ? "System-Meldung"
-                : isMe
-                ? "Dein Status"
-                : `${item.username} teilt`;
+    if (item.type === "post") {
+      const isSystem = item.userId === "system";
+      const titleText = isHighlight
+        ? "Party-Highlight"
+        : isSystem
+          ? "System-Meldung"
+          : isMe
+            ? "Dein Status"
+            : item.username;
+      const fg = isHighlight ? c.onSticker : c.content;
+      const muted = isHighlight ? c.onSticker : c.contentMuted;
 
-              return (
-                <View
-                  key={item.id}
-                  className={`bg-surface border p-4 rounded-3xl mb-3 shadow-lg flex-row space-x-3 ${
-                    isHighlight
-                      ? "border-amber-400/50 bg-amber-500/5"
-                      : "border-line"
-                  }`}
-                >
-                  {isHighlight || isSystem ? (
-                    <View className="w-10 h-10 rounded-2xl bg-amber-400/20 border border-amber-400/40 items-center justify-center">
-                      <Ionicons name="trophy" size={20} color="#fbbf24" />
-                    </View>
-                  ) : (
-                    <Avatar
-                      uri={item.userAvatar}
-                      name={item.username}
-                      size={40}
-                      className="border border-line"
-                    />
-                  )}
-                  <View className="flex-1">
-                    <View className="flex-row items-center justify-between flex-wrap mb-1.5">
-                      <Text className="text-content text-xs font-black">{titleText}</Text>
-                      <View className={`border px-1.5 py-0.5 rounded ${tagColor}`}>
-                        <Text className="text-[7px] font-black uppercase tracking-widest leading-none">
-                          {tagLabel}
-                        </Text>
-                      </View>
-                    </View>
-                    <Text className="text-content text-xs font-semibold leading-relaxed mb-2.5">
-                      {item.text}
-                    </Text>
-
-                    {/* Foto.
-                        Bewusst groß und im 4:3-Format statt der früheren
-                        200-Pixel-Leiste: ein Schnappschuss ist der einzige
-                        Inhalt hier, den man wirklich ANSCHAUT — der Rest
-                        wird gelesen. Ein Bild in Briefmarkengröße lädt
-                        niemanden zum Hinsehen ein. */}
-                    {/* expo-image statt des Image aus react-native:
-                        Speicher- UND Plattenzwischenspeicher, sonst wird jedes
-                        Beweisfoto bei jedem Scrollen neu geladen. Die Masse
-                        kommt per style, weil nativewind className nicht an
-                        Fremdkomponenten weiterreicht. */}
-                    {item.image && (
-                      <Image
-                        source={{ uri: item.image }}
-                        style={{
-                          width: "100%",
-                          aspectRatio: 4 / 3,
-                          borderRadius: 16,
-                          marginBottom: 10,
-                          backgroundColor: c.surfaceAlt,
-                        }}
-                        contentFit="cover"
-                        transition={150}
-                        accessibilityLabel={`Foto von ${item.username}`}
-                      />
-                    )}
-
-                    <View className="flex-row items-center justify-between">
-                      <View className="flex-row items-center space-x-1.5">
-                        <Ionicons
-                          name={isHighlight ? "star" : isSystem ? "trophy" : "chatbubble-ellipses"}
-                          size={11}
-                          color={isHighlight ? "#fbbf24" : isSystem ? c.warning : c.accent}
-                        />
-                        <Text className="text-content-faint text-[8px] font-extrabold uppercase">
-                          {isHighlight ? "SPOTLIGHT" : isSystem ? "LEVEL-UP" : "PIN-STATUS"}
-                        </Text>
-                      </View>
-                      <View className="flex-row items-center">
-                        <Text className="text-content-faint text-[8px] font-bold">
-                          {new Date(item.timestamp).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}{" "}
-                          Uhr
-                        </Text>
-                        {!isMe && !isSystem && (
-                          <TouchableOpacity
-                            onPress={() => {
-                              triggerHaptic("light");
-                              setReportTarget(item);
-                              setReportReason(null);
-                            }}
-                            accessibilityLabel={`Beitrag von ${item.username} melden`}
-                            className="ml-2 w-6 h-6 items-center justify-center"
-                          >
-                            <Ionicons name="flag-outline" size={11} color={c.contentFaint} />
-                          </TouchableOpacity>
-                        )}
-                        {isMe && !isSystem && (
-                          <TouchableOpacity
-                            onPress={() => handleDeletePost(item)}
-                            accessibilityLabel="Eigenen Beitrag löschen"
-                            className="ml-2 w-6 h-6 items-center justify-center"
-                          >
-                            <Ionicons name="trash-outline" size={11} color={c.contentFaint} />
-                          </TouchableOpacity>
-                        )}
-                      </View>
-                    </View>
-
-                    {/* Interactive Reactions Bar */}
-                    <FeedReactionsBar
-                      item={item}
-                      currentUserId={currentUser?.id}
-                      onReact={handleReact}
-                    />
-                  </View>
-                </View>
-              );
-            }
-
-            // Drink Log Item
-            const tagText = getNeonTagText(item);
-            const titleText = isMe
-              ? "Du hast getrunken"
-              : `${item.username} hat getrunken`;
-            const detailText = `${item.drink_name ?? "Getränk"} (${
-              item.volume_ml ?? 0
-            }ml • ${(item.alcohol_grams ?? 0).toFixed(1)}g Alk • +${
-              10 + Math.round((item.alcohol_grams ?? 0) * 2)
-            } XP)`;
-
-            return (
-              <View
-                key={item.id}
-                className="bg-surface border border-line p-4 rounded-3xl mb-3 shadow-lg flex-row space-x-3"
-              >
-                <Avatar
-                  uri={item.userAvatar}
-                  name={item.username}
-                  size={40}
-                  className="border border-line"
-                />
-                <View className="flex-1">
-                  <View className="flex-row items-center justify-between flex-wrap mb-1">
-                    <Text className="text-content text-xs font-black">{titleText}</Text>
-                    <View className={`border px-1.5 py-0.5 rounded ${getTagStyle(tagText)}`}>
-                      <Text className="text-[7px] font-black uppercase tracking-widest leading-none">
-                        {tagText}
-                      </Text>
-                    </View>
-                  </View>
-                  <Text className="text-content-muted text-xs font-medium leading-relaxed mb-2.5">
-                    {detailText}
-                  </Text>
-                  <View className="flex-row items-center justify-between">
-                    <View className="flex-row items-center space-x-1.5">
-                      <Ionicons
-                        name={item.is_water ? "water" : "beer"}
-                        size={11}
-                        color={item.is_water ? c.accent : c.warning}
-                      />
-                      <Text className="text-content-faint text-[8px] font-extrabold uppercase">
-                        {item.is_water ? "HYDRATION" : "ALKOHOL"}
-                      </Text>
-                    </View>
-                    <Text className="text-content-faint text-[8px] font-bold">
-                      {new Date(item.timestamp).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}{" "}
-                      Uhr
-                    </Text>
-                  </View>
-
-                  {/* Interactive Reactions Bar on Drink Logs */}
-                  <FeedReactionsBar
-                    item={item}
-                    currentUserId={currentUser?.id}
-                    onReact={handleReact}
-                  />
-                </View>
-              </View>
-            );
-  };
-
-  /** Alles oberhalb der Liste: Radar, Filterleiste, Verfassen-Feld. */
-  const renderHeader = () => (
-    <View>
-        {/* Freunde-Radar */}
-        <FriendsRadar entries={radarEntries} loading={radarLoading} onOpenMap={handleOpenMap} />
-
-        {/* Filterleiste: Freunde, alle Gruppen, oder eine einzelne Gruppe.
-            Vorher gab es nur zwei Knöpfe, und "Gruppen" warf sämtliche
-            Gruppen zusammen — bei mehr als einer war nicht mehr erkennbar,
-            was wozu gehört. Waagerecht scrollbar, damit auch acht Gruppen
-            hineinpassen. */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="mb-5 -mx-1"
-          contentContainerStyle={{ paddingHorizontal: 4, gap: 8 }}
+      return (
+        <StickerSurface
+          key={item.id}
+          tone={isHighlight ? "sun" : "surface"}
+          shadow={2}
+          className="p-4 mb-3 flex-row"
         >
-          {[
-            { key: "friends" as const, groupId: null, label: "Freunde", icon: "people" },
-            ...(myGroups.length > 0
-              ? [
-                  {
-                    key: "groups" as const,
-                    groupId: null,
-                    label: "Alle Gruppen",
-                    icon: "people-circle",
-                  },
-                ]
-              : []),
-            ...myGroups.map((g) => ({
-              key: "groups" as const,
-              groupId: g.id,
-              label: g.name,
-              icon: "people-circle-outline",
-            })),
-          ].map((tab) => {
-            const isActive = scope === tab.key && selectedGroupId === tab.groupId;
-            return (
-              <TouchableOpacity
-                key={`${tab.key}-${tab.groupId ?? "alle"}`}
-                onPress={() => handleFilterChange(tab.key, tab.groupId)}
-                className={`px-3.5 py-2.5 rounded-2xl flex-row items-center border ${
-                  isActive ? "bg-accent/10 border-accent/50" : "bg-surface border-line"
-                }`}
-              >
-                <Ionicons
-                  name={tab.icon as any}
-                  size={13}
-                  color={isActive ? c.accent : c.contentFaint}
-                />
-                <Text
-                  className={`text-xs font-black uppercase tracking-wider ml-1.5 ${
-                    isActive ? "text-accent-ink" : "text-content-faint"
-                  }`}
-                  numberOfLines={1}
-                >
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+          {isHighlight || isSystem ? (
+            <View
+              className="w-10 h-10 rounded-full items-center justify-center mr-3"
+              style={{
+                backgroundColor: c.surface,
+                borderWidth: 2,
+                borderColor: c.ink,
+              }}
+            >
+              <Ionicons name="trophy" size={19} color={c.accentInk} />
+            </View>
+          ) : (
+            <View className="mr-3">
+              <Avatar
+                uri={item.userAvatar}
+                name={item.username}
+                size={40}
+                className="border-2 border-ink"
+              />
+            </View>
+          )}
 
-        {/* Status Creator Box */}
-        {currentUser && (
-          <View className="bg-surface border border-line p-4 rounded-3xl mb-5 shadow-sm">
-            <View className="flex-row items-center justify-between mb-2">
-              {/* Sagt vor dem Tippen, wo der Beitrag landet. */}
-              <Text className="text-content-faint text-[9px] font-black uppercase tracking-wider flex-1 mr-2" numberOfLines={1}>
-                {selectedGroupId
-                  ? `An „${myGroups.find((g) => g.id === selectedGroupId)?.name ?? "Gruppe"}“`
-                  : "An deine Freunde"}
+          <View className="flex-1">
+            <View className="flex-row items-center justify-between mb-1.5">
+              <Text className="font-body-bold text-base flex-1 pr-2" style={{ color: fg }} numberOfLines={1}>
+                {titleText}
               </Text>
-              {selectedImage && (
-                <View className="bg-accent/20 px-2 py-0.5 rounded-full">
-                  <Text className="text-accent text-[8px] font-black uppercase">Foto angehängt</Text>
-                </View>
-              )}
+              <Badge
+                tone={isHighlight ? "accent" : isSystem ? "sky" : "neutral"}
+                label={isHighlight ? "Highlight" : isSystem ? "Erfolg" : "Status"}
+              />
             </View>
 
-            {/* Photo Thumbnail Preview (if picked) */}
-            {selectedImage && (
-              <View className="relative mb-3 self-start">
-                <Image
-                  source={{ uri: selectedImage }}
-                  style={{
-                    width: 80,
-                    height: 80,
-                    borderRadius: 16,
-                    borderWidth: 1,
-                    borderColor: c.accent,
-                    backgroundColor: c.surfaceAlt,
-                  }}
-                  contentFit="cover"
-                  accessibilityLabel="Angehängtes Foto"
-                />
-                <TouchableOpacity
-                  onPress={() => setSelectedImage(null)}
-                  className="absolute -top-1.5 -right-1.5 bg-rose-500 w-5 h-5 rounded-full items-center justify-center shadow"
-                >
-                  <Ionicons name="close" size={12} color="#ffffff" />
-                </TouchableOpacity>
-              </View>
+            <Text className="font-body-medium text-sm leading-relaxed mb-2.5" style={{ color: fg }}>
+              {item.text}
+            </Text>
+
+            {item.image && (
+              <Image
+                source={{ uri: item.image }}
+                style={{
+                  width: "100%",
+                  aspectRatio: 4 / 3,
+                  borderRadius: 12,
+                  marginBottom: 10,
+                  borderWidth: 2,
+                  borderColor: c.ink,
+                  backgroundColor: c.surfaceAlt,
+                }}
+                contentFit="cover"
+                transition={150}
+                accessibilityLabel={`Foto von ${item.username}`}
+              />
             )}
 
-            <View className="flex-row items-center space-x-2">
-              <Avatar
-                uri={currentUser.avatar}
-                name={currentUser.name}
-                size={36}
-                className="border border-line"
-              />
-              <TextInput
-                placeholder="Was geht ab bei dir?..."
-                placeholderTextColor={c.contentFaint}
-                value={inputText}
-                onChangeText={setInputText}
-                maxLength={100}
-                className="flex-1 bg-surface border border-line rounded-2xl px-4 py-2.5 text-content font-bold text-xs"
-              />
-
-              {/* Photo Button */}
-              <TouchableOpacity
-                onPress={handlePickImage}
-                className="bg-surface border border-line p-2.5 rounded-2xl active:scale-95 items-center justify-center"
-              >
-                <Ionicons
-                  name="camera-outline"
-                  size={18}
-                  color={selectedImage ? c.accent : c.contentFaint}
-                />
-              </TouchableOpacity>
-
-              {/* Submit Post Button */}
-              <TouchableOpacity
-                onPress={handleCreatePost}
-                disabled={isSubmitting || (!inputText.trim() && !selectedImage)}
-                className="bg-accent p-2.5 rounded-2xl active:scale-95 disabled:opacity-40"
-              >
-                {isSubmitting ? (
-                  <ActivityIndicator size="small" color={c.onAccent} />
-                ) : (
-                  <Ionicons name="send" size={16} color={c.onAccent} />
+            <View className="flex-row items-center justify-between">
+              <Text className="font-body-medium text-xs" style={{ color: muted }}>
+                {timeStr}
+              </Text>
+              <View className="flex-row items-center">
+                {!isMe && !isSystem && (
+                  <TouchableOpacity
+                    onPress={() => {
+                      triggerHaptic("light");
+                      setReportTarget(item);
+                      setReportReason(null);
+                    }}
+                    accessibilityLabel={`Beitrag von ${item.username} melden`}
+                    className="w-9 h-9 items-center justify-center"
+                  >
+                    <Ionicons name="flag" size={15} color={muted} />
+                  </TouchableOpacity>
                 )}
+                {isMe && !isSystem && (
+                  <TouchableOpacity
+                    onPress={() => handleDeletePost(item)}
+                    accessibilityLabel="Eigenen Beitrag löschen"
+                    className="w-9 h-9 items-center justify-center"
+                  >
+                    <Ionicons name="trash" size={15} color={muted} />
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+
+            <FeedReactionsBar
+              item={item}
+              currentUserId={currentUser?.id}
+              onReact={handleReact}
+              onColorBg={isHighlight}
+            />
+          </View>
+        </StickerSurface>
+      );
+    }
+
+    const titleText = isMe ? "Du hast getrunken" : `${item.username} hat getrunken`;
+    const xpGain = 10 + Math.round((item.alcohol_grams ?? 0) * 2);
+    const detailText = `${item.drink_name ?? "Getränk"} · ${item.volume_ml ?? 0} ml · ${(item.alcohol_grams ?? 0).toFixed(1)} g Alk · +${xpGain} XP`;
+
+    return (
+      <StickerSurface key={item.id} tone="surface" shadow={2} className="p-4 mb-3 flex-row">
+        <View className="mr-3">
+          <Avatar
+            uri={item.userAvatar}
+            name={item.username}
+            size={40}
+            className="border-2 border-ink"
+          />
+        </View>
+        <View className="flex-1">
+          <View className="flex-row items-center justify-between mb-1">
+            <Text className="text-content font-body-bold text-base flex-1 pr-2" numberOfLines={1}>
+              {titleText}
+            </Text>
+            <Badge
+              tone={item.is_water ? "mint" : "sun"}
+              icon={item.is_water ? "water" : "beer"}
+              label={item.is_water ? "Wasser" : "Getränk"}
+            />
+          </View>
+          <Text className="text-content-muted font-body-medium text-sm leading-relaxed mb-1.5">
+            {detailText}
+          </Text>
+          <Text className="text-content-faint font-body text-xs">{timeStr}</Text>
+
+          <FeedReactionsBar
+            item={item}
+            currentUserId={currentUser?.id}
+            onReact={handleReact}
+          />
+        </View>
+      </StickerSurface>
+    );
+  };
+
+  const renderHeader = () => (
+    <View>
+      <FriendsRadar entries={radarEntries} loading={radarLoading} onOpenMap={handleOpenMap} />
+
+      {/* Filterleiste */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        className="mb-4 -mx-1"
+        contentContainerStyle={{ paddingHorizontal: 4, gap: 8 }}
+      >
+        {[
+          { key: "friends" as const, groupId: null, label: "Freunde", icon: "people" as const },
+          ...(myGroups.length > 0
+            ? [
+                {
+                  key: "groups" as const,
+                  groupId: null,
+                  label: "Alle Gruppen",
+                  icon: "people-circle" as const,
+                },
+              ]
+            : []),
+          ...myGroups.map((g) => ({
+            key: "groups" as const,
+            groupId: g.id,
+            label: g.name,
+            icon: "people-circle" as const,
+          })),
+        ].map((tab) => {
+          const isActive = scope === tab.key && selectedGroupId === tab.groupId;
+          return (
+            <TouchableOpacity
+              key={`${tab.key}-${tab.groupId ?? "alle"}`}
+              onPress={() => handleFilterChange(tab.key, tab.groupId)}
+              className="px-4 py-2 rounded-full flex-row items-center"
+              style={{
+                minHeight: 40,
+                backgroundColor: isActive ? c.accent2 : c.surface,
+                borderWidth: 2,
+                borderColor: c.ink,
+              }}
+            >
+              <Ionicons
+                name={tab.icon}
+                size={15}
+                color={isActive ? c.onAccent2 : c.content}
+              />
+              <Text
+                className="font-body-bold text-sm ml-1.5"
+                style={{ color: isActive ? c.onAccent2 : c.content }}
+                numberOfLines={1}
+              >
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+
+      {/* Status Creator Box */}
+      {currentUser && (
+        <StickerSurface tone="surface" shadow={2} className="p-4 mb-5">
+          <View className="flex-row items-center justify-between mb-2.5">
+            <Text className="text-content-muted font-body-semibold text-xs flex-1 mr-2" numberOfLines={1}>
+              {selectedGroupId
+                ? `An „${myGroups.find((g) => g.id === selectedGroupId)?.name ?? "Gruppe"}“`
+                : "An deine Freunde"}
+            </Text>
+            {selectedImage && <Badge tone="mint" label="Foto dabei" />}
+          </View>
+
+          {selectedImage && (
+            <View className="relative mb-3 self-start">
+              <Image
+                source={{ uri: selectedImage }}
+                style={{
+                  width: 84,
+                  height: 84,
+                  borderRadius: 12,
+                  borderWidth: 2,
+                  borderColor: c.ink,
+                  backgroundColor: c.surfaceAlt,
+                }}
+                contentFit="cover"
+                accessibilityLabel="Angehängtes Foto"
+              />
+              <TouchableOpacity
+                onPress={() => setSelectedImage(null)}
+                accessibilityLabel="Foto entfernen"
+                className="absolute -top-2 -right-2 w-7 h-7 rounded-full items-center justify-center"
+                style={{
+                  backgroundColor: c.danger,
+                  borderWidth: 2,
+                  borderColor: c.ink,
+                }}
+              >
+                <Ionicons name="close" size={14} color="#ffffff" />
               </TouchableOpacity>
             </View>
-          </View>
-        )}
+          )}
 
-        {/* Activities List Header */}
-        <Text className="text-content-faint text-[10px] font-black uppercase tracking-widest mb-3">
-          Live-Aktivitäten
-        </Text>
+          <View className="flex-row items-center gap-2">
+            <Avatar
+              uri={currentUser.avatar}
+              name={currentUser.name}
+              size={38}
+              className="border-2 border-ink"
+            />
+            <TextInput
+              placeholder="Was geht ab?"
+              placeholderTextColor={c.contentFaint}
+              value={inputText}
+              onChangeText={setInputText}
+              maxLength={100}
+              className="flex-1 bg-surface-alt rounded-sticker px-3.5 py-2.5 text-content font-body-medium text-sm"
+              style={{ borderWidth: 1.5, borderColor: c.ink, minHeight: 44 }}
+            />
+
+            <TouchableOpacity
+              onPress={handlePickImage}
+              accessibilityLabel="Foto anhängen"
+              className="w-11 h-11 rounded-sticker items-center justify-center"
+              style={{
+                backgroundColor: selectedImage ? c.stickerMint : c.surfaceAlt,
+                borderWidth: 2,
+                borderColor: c.ink,
+              }}
+            >
+              <Ionicons
+                name="camera"
+                size={20}
+                color={selectedImage ? c.onSticker : c.content}
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={handleCreatePost}
+              disabled={isSubmitting || (!inputText.trim() && !selectedImage)}
+              accessibilityLabel="Beitrag senden"
+              className="w-11 h-11 rounded-sticker items-center justify-center disabled:opacity-40"
+              style={{
+                backgroundColor: c.accent,
+                borderWidth: 2,
+                borderColor: c.ink,
+              }}
+            >
+              {isSubmitting ? (
+                <ActivityIndicator size="small" color={c.onAccent} />
+              ) : (
+                <Ionicons name="send" size={18} color={c.onAccent} />
+              )}
+            </TouchableOpacity>
+          </View>
+        </StickerSurface>
+      )}
+
+      <SectionHeader title="Live-Aktivitäten" />
     </View>
   );
 
@@ -994,17 +944,19 @@ export default function LivePulseFeed() {
               <FeedItemSkeleton />
             </View>
           ) : (
-            <View className="py-14 items-center justify-center bg-surface border border-line rounded-3xl p-6 mb-8">
-              <Ionicons name="chatbubbles-outline" size={36} color={c.contentFaint} style={{ marginBottom: 12 }} />
-              <Text className="text-content text-xs font-black uppercase tracking-wider text-center mb-1">
-                {scope === "groups" ? "Noch nichts aus deinen Gruppen" : "Noch keine Einträge vorhanden"}
+            <StickerSurface tone="surface" radius="sheet" className="py-12 px-6 mb-8 items-center">
+              <StickerSurface tone="pink" radius="pill" shadow={2} className="w-14 h-14 items-center justify-center mb-4">
+                <Ionicons name="chatbubbles" size={26} color={c.onSticker} />
+              </StickerSurface>
+              <Text className="text-content font-display-bold text-xl text-center mb-1.5">
+                {scope === "groups" ? "Noch ruhig in deinen Gruppen" : "Hier ist noch nichts los"}
               </Text>
-              <Text className="text-content-muted text-[11px] font-medium text-center leading-relaxed">
+              <Text className="text-content-muted font-body text-sm text-center leading-relaxed">
                 {scope === "groups"
-                  ? "Erstelle eine Gruppe oder tritt einer bei, um die Aktivität deiner Crew zu sehen!"
-                  : "Teile deinen ersten Status mit deinen Freunden oder logge ein Getränk!"}
+                  ? "Erstelle eine Gruppe oder tritt einer bei, dann siehst du hier eure Runde."
+                  : "Schreib deinen ersten Status oder trag dein erstes Getränk ein."}
               </Text>
-            </View>
+            </StickerSurface>
           )
         }
         ListFooterComponent={
@@ -1017,8 +969,6 @@ export default function LivePulseFeed() {
           )
         }
         showsVerticalScrollIndicator={false}
-        // Aeltere Eintraege erst holen, wenn jemand wirklich so weit unten
-        // ist. Der Server liefert je Abruf 30 Stueck; vorher kam immer alles.
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         removeClippedSubviews={false}
@@ -1036,83 +986,82 @@ export default function LivePulseFeed() {
       {/* Reporting Modal */}
       <Modal visible={!!reportTarget} animationType={SHEET_ANIMATION} transparent>
         <View className="flex-1 bg-black/70 justify-end">
-          <View className="bg-surface border-t border-line rounded-t-3xl p-6 pb-10">
-            <Text className="text-content text-base font-black mb-1">Beitrag melden</Text>
-            <Text className="text-content-muted text-[11px] leading-4 mb-5" numberOfLines={3}>
-              Von {reportTarget?.username}: „{reportTarget?.text}“
-            </Text>
+          <View
+            className="bg-bg rounded-t-sheet p-5 pb-9"
+            style={{ borderTopWidth: 2, borderColor: c.ink }}
+          >
+            <SheetHeader
+              title="Beitrag melden"
+              subtitle={`Von ${reportTarget?.username}: „${reportTarget?.text}“`}
+              onClose={() => setReportTarget(null)}
+            />
 
-            {(Object.keys(REPORT_REASON_LABELS) as ReportReason[]).map((reason) => (
-              <TouchableOpacity
-                key={reason}
-                onPress={() => setReportReason(reason)}
-                className={`flex-row items-center py-3.5 px-4 rounded-2xl mb-2 border ${
-                  reportReason === reason
-                    ? "bg-warning/10 border-warning/40"
-                    : "bg-surface-alt/60 border-line"
-                }`}
-              >
-                <Ionicons
-                  name={reportReason === reason ? "radio-button-on" : "radio-button-off"}
-                  size={16}
-                  color={reportReason === reason ? c.warning : c.contentFaint}
-                />
-                <Text
-                  className={`text-xs font-bold ml-3 ${
-                    reportReason === reason ? "text-warning" : "text-content-muted"
-                  }`}
+            {(Object.keys(REPORT_REASON_LABELS) as ReportReason[]).map((reason) => {
+              const selected = reportReason === reason;
+              return (
+                <TouchableOpacity
+                  key={reason}
+                  onPress={() => setReportReason(reason)}
+                  className="flex-row items-center py-3.5 px-4 rounded-sticker mb-2.5"
+                  style={{
+                    minHeight: 48,
+                    backgroundColor: selected ? c.stickerSun : c.surface,
+                    borderWidth: 2,
+                    borderColor: c.ink,
+                  }}
                 >
-                  {REPORT_REASON_LABELS[reason]}
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <Ionicons
+                    name={selected ? "radio-button-on" : "radio-button-off"}
+                    size={18}
+                    color={selected ? c.onSticker : c.contentMuted}
+                  />
+                  <Text
+                    className="font-body-bold text-sm ml-3"
+                    style={{ color: selected ? c.onSticker : c.content }}
+                  >
+                    {REPORT_REASON_LABELS[reason]}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
 
-            <TouchableOpacity
-              onPress={handleSubmitReport}
-              disabled={!reportReason || reportSubmitting}
-              className="w-full bg-warning py-3.5 rounded-2xl items-center mt-3 active:scale-95 disabled:opacity-40"
-            >
-              {reportSubmitting ? (
-                <ActivityIndicator color={c.onAccent} />
-              ) : (
-                <Text className="text-on-accent font-black text-xs uppercase tracking-wider">
-                  Meldung absenden
-                </Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity onPress={() => setReportTarget(null)} className="mt-3 py-3 items-center">
-              <Text className="text-content-muted text-xs font-black uppercase tracking-wider">Abbrechen</Text>
-            </TouchableOpacity>
+            <View className="mt-3">
+              <Button
+                label="Meldung absenden"
+                variant="primary"
+                loading={reportSubmitting}
+                disabled={!reportReason}
+                onPress={handleSubmitReport}
+              />
+            </View>
           </View>
         </View>
       </Modal>
 
-      {/* Kamera oder Galerie?
-          Auf einer Party entsteht das Foto im Moment — deshalb steht die
-          Kamera oben und ist der offensichtliche Weg. */}
+      {/* Kamera oder Galerie? */}
       <Modal visible={showImageSource} animationType="fade" transparent>
-        <View className="flex-1 bg-black/80 justify-end">
-          <View className="bg-surface border-t border-line rounded-t-3xl p-5 pb-8">
-            <Text className="text-content text-sm font-black uppercase tracking-wider text-center mb-4">
-              Foto hinzufügen
-            </Text>
+        <View className="flex-1 bg-black/70 justify-end">
+          <View
+            className="bg-bg rounded-t-sheet p-5 pb-8"
+            style={{ borderTopWidth: 2, borderColor: c.ink }}
+          >
+            <SheetHeader title="Foto hinzufügen" onClose={() => setShowImageSource(false)} />
 
             <TouchableOpacity
               onPress={() => {
                 setShowImageSource(false);
                 pickFrom("kamera");
               }}
-              className="flex-row items-center bg-bg border border-line p-4 rounded-2xl mb-3"
+              className="mb-3"
             >
-              <Ionicons name="camera" size={20} color={c.accent} />
-              <View className="ml-3 flex-1">
-                <Text className="text-content text-sm font-black">Kamera</Text>
-                <Text className="text-content-faint text-[11px] font-medium">
-                  Jetzt aufnehmen
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color={c.contentFaint} />
+              <StickerSurface tone="surface" shadow={2} className="flex-row items-center p-4">
+                <Ionicons name="camera" size={22} color={c.accentInk} />
+                <View className="ml-3 flex-1">
+                  <Text className="text-content font-display text-base">Kamera</Text>
+                  <Text className="text-content-muted font-body text-xs">Jetzt aufnehmen</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={c.contentMuted} />
+              </StickerSurface>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -1120,25 +1069,15 @@ export default function LivePulseFeed() {
                 setShowImageSource(false);
                 pickFrom("galerie");
               }}
-              className="flex-row items-center bg-bg border border-line p-4 rounded-2xl"
             >
-              <Ionicons name="images" size={20} color={c.accent} />
-              <View className="ml-3 flex-1">
-                <Text className="text-content text-sm font-black">Galerie</Text>
-                <Text className="text-content-faint text-[11px] font-medium">
-                  Vorhandenes Foto wählen
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color={c.contentFaint} />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => setShowImageSource(false)}
-              className="mt-4 py-3 items-center"
-            >
-              <Text className="text-content-muted text-xs font-black uppercase tracking-wider">
-                Abbrechen
-              </Text>
+              <StickerSurface tone="surface" shadow={2} className="flex-row items-center p-4">
+                <Ionicons name="images" size={22} color={c.accent2Ink} />
+                <View className="ml-3 flex-1">
+                  <Text className="text-content font-display text-base">Galerie</Text>
+                  <Text className="text-content-muted font-body text-xs">Vorhandenes Foto wählen</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={c.contentMuted} />
+              </StickerSurface>
             </TouchableOpacity>
           </View>
         </View>
