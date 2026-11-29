@@ -89,51 +89,51 @@ export interface SkullRule {
 }
 
 const SKULL_RULES_NORMAL: Record<string, SkullRule> = {
-  "2": { value: "2", name: "Wahl", desc: "Du darfst trinken an andere Spieler verteilen." },
-  "3": { value: "3", name: "Selbst", desc: "Du musst trinken!" },
-  "4": { value: "4", name: "Boden", desc: "Alle berühren den Boden. Der Letzte muss trinken." },
-  "5": { value: "5", name: "Männer", desc: "Alle Männer in der Runde müssen trinken." },
-  "6": { value: "6", name: "Frauen", desc: "Alle Frauen in der Runde müssen trinken." },
-  "7": { value: "7", name: "Himmel", desc: "Alle strecken die Arme in die Luft. Der Letzte muss trinken." },
-  "8": { value: "8", name: "Kumpel", desc: "Wähle einen Trink-Kumpanen. Er muss immer trinken, wenn du trinkst." },
-  "9": { value: "9", name: "Reimrunde", desc: "Sage ein Wort. Die Runde reimt im Kreis. Wer zögert oder patzt, trinkt." },
-  "10": { value: "10", name: "Kategorie", desc: "Nenne eine Kategorie (z.B. Automarken). Wer nichts mehr weiß, trinkt." },
-  "J": { value: "J", name: "Regel", desc: "Stelle eine neue Regel auf (z.B. Keine Vornamen). Wer sie bricht, trinkt." },
-  "Q": { value: "Q", name: "Fragekönig", desc: "Wer deine Fragen beantwortet, muss trinken. Du bist Fragekönig, bis die nächste Dame kommt." },
-  "K": { value: "K", name: "Gemeinschaftsbecher", desc: "Gieße einen Schluck in den Gemeinschaftsbecher. Der vierte König trinkt den Becher aus!" },
-  "A": { value: "A", name: "Wasserfall", desc: "Alle trinken. Du fängst an. Erst wenn dein Nachbar aufhört, darfst du aufhören." },
+  "2": { value: "2", name: "Wahl", desc: "Verteile 1 Schluck (auch Wasser) oder eine kleine Aufgabe an jemanden in der Runde." },
+  "3": { value: "3", name: "Selbst", desc: "Nimm 1 Schluck (auch alkoholfrei) oder erzähle einen kurzen Fun-Fact über dich." },
+  "4": { value: "4", name: "Boden", desc: "Alle berühren den Boden. Der Letzte nimmt 1 Schluck oder macht 5 Kniebeugen." },
+  "5": { value: "5", name: "Team 1", desc: "Alle links von dir stoßen mit einem Schluck an — oder klatschen gemeinsam im Takt." },
+  "6": { value: "6", name: "Team 2", desc: "Alle rechts von dir stoßen mit einem Schluck an — oder vergeben ein Kompliment." },
+  "7": { value: "7", name: "Himmel", desc: "Alle strecken die Arme in die Luft. Der Letzte nimmt 1 Schluck oder denkt sich einen Toast aus." },
+  "8": { value: "8", name: "Kumpel", desc: "Wähle einen Spiel-Partner. Immer wenn du anstößt, stößt ihr zusammen an (auch mit Wasser)." },
+  "9": { value: "9", name: "Reimrunde", desc: "Sage ein Wort. Die Runde reimt im Kreis. Wer zögert, nimmt 1 Schluck oder setzt eine Runde aus." },
+  "10": { value: "10", name: "Kategorie", desc: "Nenne eine Kategorie (z. B. Automarken). Wer nichts mehr weiß, nimmt 1 Schluck oder wählt die nächste Kategorie." },
+  "J": { value: "J", name: "Regel", desc: "Stelle eine lustige Hausregel auf (z. B. keine Vornamen). Wer sie bricht, nimmt 1 Schluck oder zahlt ein Kompliment." },
+  "Q": { value: "Q", name: "Fragekönig", desc: "Wer deine Fragen beantwortet, nimmt 1 Schluck oder antwortet mit einer Gegenfrage. Gilt bis zur nächsten Dame." },
+  "K": { value: "K", name: "Königskrone", desc: "Erfinde einen gemeinsamen Toast für die Runde. Der vierte König hält eine 15-Sekunden-Festrede (oder nimmt 1 Schluck)." },
+  "A": { value: "A", name: "Welle", desc: "La-Ola-Welle reihum! Wer den Einsatz verpasst, nimmt 1 Schluck (auch Wasser zählt) oder startet die nächste Runde." },
 };
 
 const SKULL_RULES_HARDCORE: Record<string, SkullRule> = {
-  "2": { value: "2", name: "Doppel-Verteiler", desc: "Verteile trinken doppelt auf deine Freunde." },
-  "3": { value: "3", name: "Vernichtung", desc: "Nimm selbst einen kräftigen Schluck!" },
-  "4": { value: "4", name: "Boden-Strafstoß", desc: "Der Letzte am Boden muss trinken." },
-  "5": { value: "5", name: "Herrenrunde", desc: "Männer trinken und machen 5 Liegestütze." },
-  "6": { value: "6", name: "Damenkränzchen", desc: "Frauen trinken und bestimmen ein Opfer." },
-  "7": { value: "7", name: "Flaschenzug", desc: "Der Letzte nimmt einen großen Schluck direkt aus dem Becher." },
-  "8": { value: "8", name: "Teufelspakt", desc: "Wähle 2 Kumpel. Beide müssen ab jetzt immer mittrinken, wenn du trinkst." },
-  "9": { value: "9", name: "Scharfe Reimrunde", desc: "Reimen im Kreis, aber das Tempo ist hoch. Verlierer trinkt." },
-  "10": { value: "10", name: "Hardcore-Kategorie", desc: "Kategorie-Wahl, Verlierer trinkt." },
-  "J": { value: "J", name: "Diktator", desc: "Erstelle eine Regel. Wer sie bricht, muss trinken!" },
-  "Q": { value: "Q", name: "Beichtstuhl", desc: "Beantworte eine extrem intime Frage der Gruppe oder trinke." },
-  "K": { value: "K", name: "Königs-Ex", desc: "Wer den König zieht, muss ein Getränk holen und trinken!" },
-  "A": { value: "A", name: "Hardcore-Wasserfall", desc: "Wasserfall, aber jeder muss mindestens 5 Sekunden länger trinken als sein Vordermann." },
+  "2": { value: "2", name: "Doppel-Wahl", desc: "Verteile zwei Aufgaben oder je 1 Schluck (auch Wasser) auf zwei Mitspieler." },
+  "3": { value: "3", name: "Solo-Challenge", desc: "Mach 10 Sekunden eine witzige Pose — oder nimm 1 Schluck (auch alkoholfrei)." },
+  "4": { value: "4", name: "Boden-Sprint", desc: "Alle berühren den Boden. Der Letzte macht 5 Hampelmänner oder nimmt 1 Schluck." },
+  "5": { value: "5", name: "Fitness-Runde", desc: "Alle mit dunklem Oberteil machen 5 Kniebeugen — oder stoßen mit 1 Schluck an." },
+  "6": { value: "6", name: "Ehrengast", desc: "Bestimme den Ehrengast der Runde: alle stoßen auf ihn an (auch mit Wasser) oder applaudieren." },
+  "7": { value: "7", name: "Blitz-Reaktion", desc: "Alle tippen auf den Tisch. Der Letzte erzählt eine kurze Anekdote oder nimmt 1 Schluck." },
+  "8": { value: "8", name: "Trio-Pakt", desc: "Wähle 2 Partner: ihr spielt die nächsten 3 Runden im Team und stoßt gemeinsam an (auch mit Wasser)." },
+  "9": { value: "9", name: "Turbo-Reim", desc: "Schnelles Reimen im Kreis. Wer patzt, imitiert ein Tier oder nimmt 1 Schluck." },
+  "10": { value: "10", name: "Kategorie-Duell", desc: "Knifflige Kategorie wählen. Wer passt, gibt 1 Kompliment oder nimmt 1 Schluck." },
+  "J": { value: "J", name: "Regel-Meister", desc: "Erstelle eine kreative Regel. Wer sie bricht, macht eine Verbeugung oder nimmt 1 Schluck." },
+  "Q": { value: "Q", name: "Beichtstuhl", desc: "Beantworte eine mutige Frage der Gruppe ehrlich — oder nimm 1 Schluck (auch alkoholfrei)." },
+  "K": { value: "K", name: "Königs-Aufgabe", desc: "Wer den König zieht, bringt der Runde eine Runde Wasser oder denkt sich die nächste Gruppen-Challenge aus." },
+  "A": { value: "A", name: "Synchron-Toast", desc: "Alle heben gleichzeitig das Glas (Wasser zählt!) und sagen synchron ein Wort. Wer danebenliegt, erzählt einen Witz oder nimmt 1 Schluck." },
 };
 
 const SKULL_RULES_SPICY: Record<string, SkullRule> = {
-  "2": { value: "2", name: "Wahl der Begierde", desc: "Wen in der Runde findest du am attraktivsten? Er/Sie muss trinken." },
-  "3": { value: "3", name: "Körperkontakt", desc: "Halte Händchen mit deinem Nachbarn für die nächsten 2 Runden oder trinke." },
-  "4": { value: "4", name: "Kleider-Poker", desc: "Ziehe ein Kleidungsstück aus oder trinke." },
-  "5": { value: "5", name: "Sexting-Beichte", desc: "Lies deine letzte WhatsApp-Nachricht mit sexuellem Inhalt vor oder trinke." },
-  "6": { value: "6", name: "Trocken-Tanz", desc: "Mache einen Lapdance für 15 Sekunden bei der Person gegenüber oder trinke." },
-  "7": { value: "7", name: "Kuschelrunde", desc: "Umarme jemanden in der Runde für 10 Sekunden ganz fest oder trinke." },
-  "8": { value: "8", name: "Kuss-Flasche", desc: "Gib der Person links von dir einen Kuss auf die Wange oder trinke." },
-  "9": { value: "9", name: "Erotische Beichte", desc: "Erzähle von deiner wildesten Fantasie oder nimm einen großen Schluck!" },
-  "10": { value: "10", name: "Wahrheit oder Trinken", desc: "Wer in der Runde hatte die meiste Erfahrung? Nenne eine Zahl oder trinke." },
-  "J": { value: "J", name: "Heiße Berührung", desc: "Massiere dem Spieler rechts von dir die Schultern für 1 Minute oder trinke." },
-  "Q": { value: "Q", name: "Dirty Talk", desc: "Mache einer Person deiner Wahl ein unanständiges Kompliment oder trinke." },
-  "K": { value: "K", name: "Erotische Stimme", desc: "Stöhne einmal laut wie im Film oder trinke." },
-  "A": { value: "A", name: "Strip-Wasserfall", desc: "Wasserfall, bei dem der Erste, der aufhört zu trinken, ein Kleidungsstück abgeben muss." },
+  "2": { value: "2", name: "Kompliment-Wahl", desc: "Mach der Person mit dem besten Stil in der Runde ein Kompliment — oder nimm 1 Schluck." },
+  "3": { value: "3", name: "Blickkontakt", desc: "Halte 15 Sekunden Blickkontakt mit deinem Nachbarn ohne zu lachen — oder nimm 1 Schluck." },
+  "4": { value: "4", name: "Accessoire-Tausch", desc: "Tausche für 2 Runden ein Accessoire (Brille, Cap, Uhr) mit jemandem — oder nimm 1 Schluck." },
+  "5": { value: "5", name: "Chat-Beichte", desc: "Erzähle von der peinlichsten Nachricht, die du je verschickt hast — oder nimm 1 Schluck." },
+  "6": { value: "6", name: "Tanz-Einlage", desc: "Zeige 10 Sekunden lang deinen besten Dance-Move für die Runde — oder nimm 1 Schluck." },
+  "7": { value: "7", name: "Umarmungs-Runde", desc: "Gib jemandem deiner Wahl ein High-Five oder eine Umarmung (nur wenn beide wollen) — oder nimm 1 Schluck." },
+  "8": { value: "8", name: "Charme-Offensive", desc: "Sag der Person links von dir deinen schlechtesten Anmachspruch — oder nimm 1 Schluck." },
+  "9": { value: "9", name: "Date-Story", desc: "Erzähle kurz von deinem lustigsten Date-Erlebnis — oder nimm 1 Schluck." },
+  "10": { value: "10", name: "Wahrheit oder Wahl", desc: "Beantworte eine Flirt-Frage der Runde ehrlich — oder nimm 1 Schluck (auch Wasser zählt)." },
+  "J": { value: "J", name: "Schulter-Check", desc: "Lobe zwei Dinge, die du an der Person rechts von dir besonders magst — oder nimm 1 Schluck." },
+  "Q": { value: "Q", name: "Geheimnis-Frage", desc: "Stelle einer Person deiner Wahl eine mutige Frage — wer passt, nimmt 1 Schluck." },
+  "K": { value: "K", name: "Film-Szene", desc: "Sprich deinen nächsten Satz so dramatisch wie in einer Liebesszene — oder nimm 1 Schluck." },
+  "A": { value: "A", name: "Runden-Toast", desc: "Bringe einen charmanten Toast auf die gesamte Runde aus — wer lacht, nimmt 1 Schluck (auch alkoholfrei)." },
 };
 
 // Katalog aller Spiele — steuert die Übersicht. Neue Spiele nur hier
@@ -183,7 +183,7 @@ const GAME_CATALOG: { category: string; games: GameCatalogEntry[] }[] = [
       {
         id: "neverhave",
         title: "Ich hab noch nie",
-        description: "Der Klassiker. Wer es schon gemacht hat, nimmt einen Schluck.",
+        description: "Der Klassiker. Wer es schon gemacht hat, erzählt oder nimmt 1 Schluck (auch Wasser).",
         icon: "chatbubbles-outline",
         color: "#38bdf8",
         badge: "Neu",
@@ -191,7 +191,7 @@ const GAME_CATALOG: { category: string; games: GameCatalogEntry[] }[] = [
       {
         id: "whowould",
         title: "Wer würde eher",
-        description: "Abstimmen, wer am ehesten — die Mehrheit trinkt.",
+        description: "Abstimmen, wer am ehesten — mit Verteidigungsrede und Wahl (auch alkoholfrei).",
         icon: "people-outline",
         color: "#c084fc",
         badge: "Neu",
@@ -1003,7 +1003,13 @@ function GamesScreenContent() {
         ? SKULL_RULES_SPICY
         : SKULL_RULES_NORMAL;
 
-    return rules[card.label] || { value: card.label, name: "Aufgabe", desc: "Du musst trinken! 🍻" };
+    return (
+      rules[card.label] || {
+        value: card.label,
+        name: "Aufgabe",
+        desc: "Nimm 1 Schluck (auch Wasser zählt) oder stell dich einer kleinen Aufgabe! 🍻",
+      }
+    );
   };
 
   const getRemainingTimeText = (endTimeStr: string | null) => {
@@ -1833,7 +1839,9 @@ function GamesScreenContent() {
             <Text className="text-danger text-lg font-black uppercase tracking-wider text-center mb-2">
               Falsch geraten!
             </Text>
-            <Text className="text-content text-xs font-black text-center mb-6 px-2">Du musst trinken! 🍻</Text>
+            <Text className="text-content text-xs font-black text-center mb-6 px-2">
+              Nimm 1 Schluck (auch Wasser zählt) — oder übernimm eine kleine Aufgabe! 🍻
+            </Text>
             <TouchableOpacity
               onPress={handleHlWrongModalDismiss}
               className="w-full bg-danger py-3.5 rounded-2xl items-center justify-center active:scale-95 shadow"
@@ -2155,7 +2163,10 @@ function GamesScreenContent() {
                       <TouchableOpacity
                         onPress={() => {
                           triggerHaptic("medium");
-                          Alert.alert("Gekniffen!", `${selectedPlayer.name} kneift und muss trinken! 🍻`);
+                          Alert.alert(
+                            "Gepasst!",
+                            `${selectedPlayer.name} passt — 1 Schluck (auch alkoholfrei) oder 10 Sekunden Tanz-Einlage! 🍻`
+                          );
                           setSelectedPlayer(null);
                           setTodType(null);
                         }}

@@ -34,7 +34,7 @@ export function getUserProgress(points: number, level: number): UserProgress {
 }
 
 export function getTitleForLevel(lvl: number): string {
-  if (lvl >= 100) return "Alki";
+  if (lvl >= 100) return "Stammtisch-Legende";
   if (lvl >= 10) return "Braumeister";
   if (lvl >= 2) return "Trink-Anfänger";
   return "Neuling";

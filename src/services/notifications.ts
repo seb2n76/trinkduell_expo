@@ -51,7 +51,9 @@ export async function registerForPushNotificationsAsync(): Promise<void> {
       });
     }
 
-    const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
+    const projectId =
+      (Constants.expoConfig?.extra?.eas?.projectId as string | undefined) ??
+      (Constants.easConfig?.projectId as string | undefined);
     const tokenResponse = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
 
     await apiService.registerPushToken(tokenResponse.data);
@@ -61,7 +63,7 @@ export async function registerForPushNotificationsAsync(): Promise<void> {
 }
 
 // Routes a tapped notification to a sensible screen based on its data.type,
-// set by the corresponding server/index.js sendPushNotification() call.
+// set by the corresponding api/src/push.ts sendPushNotification() call.
 export function getRouteForNotificationData(data: Record<string, unknown> | undefined): string {
   const type = data?.type;
   if (type === "duel_challenge" || type === "duel_accepted") {

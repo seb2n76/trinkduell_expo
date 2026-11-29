@@ -599,7 +599,7 @@ export const recalculateUserStats = async (userId: string): Promise<User> => {
 
   // Automatische Titel nach Level
   const getTitleForLevel = (lvl: number) => {
-    if (lvl >= 100) return "Alki";
+    if (lvl >= 100) return "Stammtisch-Legende";
     if (lvl >= 10) return "Braumeister";
     if (lvl >= 2) return "Trink-Anfänger";
     return "Neuling";

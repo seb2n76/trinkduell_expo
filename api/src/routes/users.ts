@@ -23,7 +23,7 @@ import {
   validateImageReference,
   validateText,
 } from "../validation";
-import { deleteObject, isOwnStorageUrl, keyFromPublicUrl } from "../storage";
+import { deleteObject, deleteUserObjects, isOwnStorageUrl, keyFromPublicUrl } from "../storage";
 import {
   deleteUser,
   getUserById,
@@ -318,5 +318,6 @@ userRoutes.delete("/:id", authenticate, async (c) => {
     return c.json({ error: "Du kannst nur dein eigenes Konto löschen." }, 403);
   }
   await deleteUser(c.env.DB, targetId);
+  await deleteUserObjects(c.env, targetId);
   return c.json({ success: true });
 });

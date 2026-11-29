@@ -592,6 +592,59 @@ test("Uploads", async (t) => {
       assert.equal(entry.image, null);
     });
   });
+
+  await t.test("Kontolöschung entfernt auch hochgeladene R2-Bilder des Nutzers", async () => {
+    const validJpeg = Buffer.from([
+      0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00,
+      0x01, 0x00, 0x01, 0x00, 0x00, 0xff, 0xd9,
+    ]);
+    const user = await register("upl-del-acct");
+
+    const presignAvatar = await call(
+      "POST",
+      "/uploads/presign",
+      { kind: "avatar", contentType: JPEG, contentLength: validJpeg.length },
+      user.token
+    );
+    const putAvatar = await fetch(presignAvatar.json.uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": JPEG },
+      body: validJpeg,
+    });
+    assert.equal(putAvatar.status, 200);
+
+    const presignProof = await call(
+      "POST",
+      "/uploads/presign",
+      { kind: "proof", contentType: JPEG, contentLength: validJpeg.length },
+      user.token
+    );
+    const putProof = await fetch(presignProof.json.uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": JPEG },
+      body: validJpeg,
+    });
+    assert.equal(putProof.status, 200);
+
+    const origin = new URL(presignAvatar.json.uploadUrl).origin;
+    const headBefore = await fetch(
+      `${origin}/__test__/r2-head?key=${encodeURIComponent(presignAvatar.json.key)}`
+    ).then((r) => r.json());
+    assert.equal(headBefore.exists, true, "Avatar-Objekt muss vor Löschung in R2 existieren");
+
+    const delRes = await call("DELETE", `/users/${user.id}`, undefined, user.token);
+    assert.equal(delRes.status, 200);
+
+    const headAvatarAfter = await fetch(
+      `${origin}/__test__/r2-head?key=${encodeURIComponent(presignAvatar.json.key)}`
+    ).then((r) => r.json());
+    const headProofAfter = await fetch(
+      `${origin}/__test__/r2-head?key=${encodeURIComponent(presignProof.json.key)}`
+    ).then((r) => r.json());
+
+    assert.equal(headAvatarAfter.exists, false, "Avatar in R2 muss mit dem Konto gelöscht werden");
+    assert.equal(headProofAfter.exists, false, "Beweisfoto in R2 muss mit dem Konto gelöscht werden");
+  });
 });
 
 test("Uploads ohne konfigurierten Speicher", async (t) => {
