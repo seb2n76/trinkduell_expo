@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { View, ScrollView, Text } from "react-native";
+import { View, ScrollView, Text, TouchableOpacity, Linking } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { apiService } from "@/services/api";
@@ -8,6 +8,7 @@ import { triggerHaptic } from "@/services/haptics";
 import { notify, confirmAction } from "@/services/dialogs";
 import { SettingsSection, SettingsRow, SettingsChoice } from "@/components/SettingsList";
 import { useTheme, type ThemePreference } from "@/services/theme";
+import { HELP_LIMIT_URL } from "@/legal/content";
 import {
   LocationMode,
   DEFAULT_LOCATION_MODE,
@@ -231,9 +232,23 @@ export default function SettingsScreen() {
             </SettingsSection>
           </View>
 
-          <Text className="text-content-faint text-[10px] font-bold text-center">
-            TrinkDuell · Bitte trink verantwortungsvoll
-          </Text>
+          <View className="items-center mt-2">
+            <Text className="text-content-faint text-[10px] font-bold text-center">
+              TrinkDuell · Bitte trink verantwortungsvoll
+            </Text>
+            <TouchableOpacity
+              onPress={() => {
+                triggerHaptic("light");
+                Linking.openURL(HELP_LIMIT_URL).catch(() => {});
+              }}
+              accessibilityRole="link"
+              className="mt-1.5 py-1 px-2"
+            >
+              <Text className="text-accent-ink text-[10px] font-bold underline text-center">
+                Hilfe & Infos: BZgA „Kenn dein Limit“ (kenn-dein-limit.de)
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </ScrollView>
     </View>
