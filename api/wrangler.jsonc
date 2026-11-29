@@ -8,7 +8,7 @@
   "vars": {
     "ENVIRONMENT": "production",
     "ALLOWED_ORIGINS": "https://webapp.trinkduell.com,https://cloud.trinkduell.com,http://localhost:8081,http://localhost:19006",
-    "ADMIN_USER_IDS": "",
+    "ADMIN_USER_IDS": "user-1795967545868-114227",
     "PUBLIC_CDN_URL": "https://cdn.trinkduell.com",
     "PUBLIC_API_URL": "https://api.trinkduell.com"
   },
