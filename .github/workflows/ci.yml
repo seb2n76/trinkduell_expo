@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typprüfung, Lint, Build & Testsuite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Node.js 24 einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            api/package-lock.json
+
+      - name: Abhängigkeiten installieren (App & Worker)
+        run: |
+          npm ci
+          npm --prefix api ci
+
+      - name: Typprüfung (App)
+        run: npx tsc --noEmit
+
+      - name: Typprüfung (Cloudflare Worker)
+        run: npm --prefix api run typecheck
+
+      - name: ESLint
+        run: npx eslint src/ tests/ api/src/
+
+      - name: Statische Website bauen & Wrangler Dry-Run
+        run: |
+          npm run site:build
+          npm --prefix api run check
+
+      - name: Testsuite gegen lokalen Cloudflare Worker (wrangler dev)
+        run: npm test
