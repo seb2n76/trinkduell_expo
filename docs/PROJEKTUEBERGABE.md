@@ -258,7 +258,7 @@ Produktionsdatenbank gelandet.
   - `wrapAsync`-Workaround aus Express 4 — Hono fängt Promise-Fehler zentral über `app.onError`.
 
 - **Neue Fallen auf Cloudflare Workers (Free-Plan):**
-  - **10 ms CPU-Limit pro Request.** Reines JS-Hashing (`bcryptjs`) sprengt das Limit. Passwörter nutzen deshalb WebCrypto PBKDF2-SHA256 (`PBKDF2_ITERATIONS = 50_000` in `api/src/auth/password.ts`). Bei Wechsel auf Workers Paid auf `100_000` anheben.
+  - **10 ms CPU-Limit pro Request.** Reines JS-Hashing (`bcryptjs`) sprengt das Limit. Passwörter nutzen deshalb WebCrypto PBKDF2-SHA256 (`PBKDF2_ITERATIONS = 25_000` in `api/src/auth/password.ts`, ~3,2 ms pro Hash). Bei Wechsel auf Workers Paid auf `100_000` anheben.
   - **D1 / SQLite-Typen und `NOT NULL` bei Upserts.** SQLite kennt kein `JSONB`, `BOOLEAN` oder `TIMESTAMPTZ` (alles JSON-`TEXT`, `INTEGER` 0/1, ISO-8601-UTC-`TEXT`). Und: SQLite prüft `NOT NULL` auf `VALUES(...)` **vor** `ON CONFLICT DO UPDATE` — deshalb führt `saveUser()` ohne Passwortfeld ein explizites `UPDATE` statt eines `INSERT … ON CONFLICT` mit `NULL`-Passwort aus.
   - **Kein FK auf `posts.user_id`.** Systembeiträge (Level-Up, Quest-Abschluss, Admin-Broadcast) schreiben `user_id = 'system'`. Da D1 Foreign Keys erzwingt, trägt `posts.user_id` bewusst keinen FK auf `users(id)`, und `deleteUser()` löscht Nutzer-Beiträge explizit im Batch.
   - **Kein geteilter Prozessspeicher.** Spielräume leben als SQLite-Durable-Object (`GameRoom`, eins pro Raumcode, TTL & Phasen über Alarme); sicherheitsrelevante Rate-Limits liegen in D1 (`rate_hits`).

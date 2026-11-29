@@ -11,10 +11,14 @@
  * gespeicherte Wert unter PBKDF2_ITERATIONS liegt.
  */
 
-// Gewaehlt nach lokaler Messung in `wrangler dev` (workerd) fuer den
-// kostenlosen Workers-Plan (10 ms CPU-Limit pro Request, Untergrenze 10 000).
-// Bei Wechsel auf Workers Paid auf 100 000 (WebCrypto-Maximum in Workers) anheben!
-export const PBKDF2_ITERATIONS = 50_000;
+// Gewaehlt nach lokaler Messung (WebCrypto PBKDF2-SHA256):
+//   10 000 -> ~1,3 ms | 25 000 -> ~3,2 ms | 50 000 -> ~6,2 ms | 100 000 -> ~12,4 ms
+// Mit 25 000 bleibt sowohl ein Login/Registrieren (~3,2 ms) als auch ein
+// Passwortwechsel (Verify + Hash = ~6,3 ms) deutlich unter dem 10-ms-CPU-Limit
+// des kostenlosen Workers-Plans (Untergrenze 10 000).
+// Bei Wechsel auf Workers Paid auf 100 000 (WebCrypto-Maximum in Workers) anheben;
+// bestehende Hashes werden beim naechsten Login automatisch hochgestuft.
+export const PBKDF2_ITERATIONS = 25_000;
 
 const HASH_PREFIX = "pbkdf2-sha256";
 const SALT_BYTES = 16;

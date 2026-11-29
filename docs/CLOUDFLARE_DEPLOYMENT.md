@@ -134,6 +134,6 @@ npx wrangler rollback
 
 ## 6. Grenzen des kostenlosen Plans im Blick behalten
 
-- **10 ms CPU pro Request:** Passwörter nutzen PBKDF2-SHA256 über natives WebCrypto (`PBKDF2_ITERATIONS = 50_000` in `api/src/auth/password.ts`, deutlich unter 10 ms). Bei Wechsel auf Workers Paid auf `100_000` anheben (bestehende Hashes werden beim nächsten Login automatisch aktualisiert).
+- **10 ms CPU pro Request:** Passwörter nutzen PBKDF2-SHA256 über natives WebCrypto (`PBKDF2_ITERATIONS = 25_000` in `api/src/auth/password.ts`, ~3,2 ms pro Aufruf — auch `change-password` mit 2× PBKDF2 bleibt unter 10 ms). Bei Wechsel auf Workers Paid auf `100_000` anheben (bestehende Hashes werden beim nächsten Login automatisch aktualisiert).
 - **100 k D1-Writes/Tag:** Lese-Routen (z. B. Raum-Polling) vermeiden Schreibzugriffe. `GET /api/game-rooms/:code` schreibt nur bei 404-Fehlversuchen in `rate_hits` und nutzt ETag / `304 Not Modified`.
 - **50 Subrequests/Request:** Gruppen-Pushes werden gebündelt (bis 100 Empfänger pro Expo-Request) über `waitUntil` versendet; R2-Cleanup löscht in 1000er-Blöcken.

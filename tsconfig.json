@@ -15,5 +15,10 @@
     "**/*.ts",
     "**/*.tsx",
     "nativewind-env.d.ts"
+  ],
+  "exclude": [
+    "api",
+    "node_modules",
+    "dist"
   ]
 }
