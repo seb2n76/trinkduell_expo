@@ -186,7 +186,7 @@ export default function ScoreboardScreen() {
     bgColor: string,
     blockHeight: number
   ) => {
-    if (!user) return <View className="flex-1" />;
+    if (!user) return <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }} />;
     const name = displayName(user);
     const shortName = name.split(" ")[0];
     const valueLabel =
@@ -195,82 +195,90 @@ export default function ScoreboardScreen() {
         : `${user.periodAlcoholGrams.toFixed(1)} g`;
 
     return (
-      <Animated.View
-        layout={LinearTransition.springify().damping(15)}
+      // Die Spaltenbreite sitzt auf einer normalen View: Animated.View mit
+      // `layout` verliert auf dem Web die flex-Angaben, dann waechst die Spalte
+      // auf die volle Namensbreite und der Name ragt ueber den Nachbarblock.
+      <View
         key={user.id}
-        className={place === 1 ? "flex-[1.15] items-center mx-1" : "flex-1 items-center mx-1"}
+        className="mx-1"
+        style={{ flexGrow: place === 1 ? 1.15 : 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }}
       >
-        <TouchableOpacity
-          onPress={() => handleToggleExpand(user.id)}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel={`Platz ${place}: ${name}, Details anzeigen`}
+        <Animated.View
+          layout={LinearTransition.springify().damping(15)}
           className="w-full items-center"
         >
-          {place === 1 ? (
-            <Ionicons name="trophy" size={22} color={c.accentInk} style={{ marginBottom: 2 }} />
-          ) : (
-            <View style={{ height: 24 }} />
-          )}
-
-          <View
-            className="w-13 h-13 rounded-full items-center justify-center overflow-hidden mb-1.5"
-            style={{
-              width: 52,
-              height: 52,
-              backgroundColor: c.surface,
-              borderWidth: 2,
-              borderColor: c.ink,
-            }}
+          <TouchableOpacity
+            onPress={() => handleToggleExpand(user.id)}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={`Platz ${place}: ${name}, Details anzeigen`}
+            className="w-full items-center"
           >
-            {user.avatar ? (
-              <Image
-                source={{ uri: user.avatar }}
-                style={{ width: "100%", height: "100%" }}
-                contentFit="cover"
-              />
+            {place === 1 ? (
+              <Ionicons name="trophy" size={22} color={c.accentInk} style={{ marginBottom: 2 }} />
             ) : (
-              <Text className="font-display-bold text-base text-content">{initials(name)}</Text>
+              <View style={{ height: 24 }} />
             )}
-          </View>
 
-          <Text
-            className="text-content font-body-bold text-xs text-center mb-2 px-1 w-full"
-            numberOfLines={1}
-          >
-            {shortName}
-          </Text>
-
-          <View
-            className="w-full items-center pt-2.5 px-1"
-            style={[
-              blockShadow,
-              {
-                height: blockHeight,
-                backgroundColor: bgColor,
-                borderTopLeftRadius: 12,
-                borderTopRightRadius: 12,
-                borderBottomLeftRadius: 4,
-                borderBottomRightRadius: 4,
-              },
-            ]}
-          >
-            <Text
-              className="font-display-bold text-3xl leading-none"
-              style={{ color: c.onSticker }}
+            <View
+              className="w-13 h-13 rounded-full items-center justify-center overflow-hidden mb-1.5"
+              style={{
+                width: 52,
+                height: 52,
+                backgroundColor: c.surface,
+                borderWidth: 2,
+                borderColor: c.ink,
+              }}
             >
-              {place}
-            </Text>
+              {user.avatar ? (
+                <Image
+                  source={{ uri: user.avatar }}
+                  style={{ width: "100%", height: "100%" }}
+                  contentFit="cover"
+                />
+              ) : (
+                <Text className="font-display-bold text-base text-content">{initials(name)}</Text>
+              )}
+            </View>
+
             <Text
-              className="font-body-bold text-xs mt-1 text-center"
-              style={{ color: c.onSticker }}
+              className="text-content font-body-bold text-xs text-center mb-2 px-1 w-full"
               numberOfLines={1}
             >
-              {valueLabel}
+              {shortName}
             </Text>
-          </View>
-        </TouchableOpacity>
-      </Animated.View>
+
+            <View
+              className="w-full items-center pt-2.5 px-1"
+              style={[
+                blockShadow,
+                {
+                  height: blockHeight,
+                  backgroundColor: bgColor,
+                  borderTopLeftRadius: 12,
+                  borderTopRightRadius: 12,
+                  borderBottomLeftRadius: 4,
+                  borderBottomRightRadius: 4,
+                },
+              ]}
+            >
+              <Text
+                className="font-display-bold text-3xl leading-none"
+                style={{ color: c.onSticker }}
+              >
+                {place}
+              </Text>
+              <Text
+                className="font-body-bold text-xs mt-1 text-center"
+                style={{ color: c.onSticker }}
+                numberOfLines={1}
+              >
+                {valueLabel}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        </Animated.View>
+      </View>
     );
   };
 
@@ -512,7 +520,10 @@ export default function ScoreboardScreen() {
   return (
     <View className="flex-1 bg-bg">
       <FlatList
-        className="flex-1 px-5 pt-3"
+        className="flex-1"
+        // Rand nur am Inhalt: px-5 an der FlatList selbst landet auf dem Web
+        // doppelt (aeussere und innere ScrollView) und frisst 40 px Breite.
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12 }}
         data={listUsers}
         keyExtractor={(item) => item.id}
         renderItem={renderRow}

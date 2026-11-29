@@ -931,7 +931,10 @@ export default function LivePulseFeed() {
   return (
     <View className="flex-1 bg-bg">
       <FlatList
-        className="flex-1 px-5 pt-3"
+        className="flex-1"
+        // Rand nur am Inhalt: px-5 an der FlatList selbst landet auf dem Web
+        // doppelt (aeussere und innere ScrollView) und frisst 40 px Breite.
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12 }}
         data={loading ? [] : feedItems}
         keyExtractor={(item) => item.id}
         renderItem={renderFeedItem}
