@@ -176,7 +176,7 @@ export function WordBomb({
                   <Text className="text-content-muted text-xs font-bold text-center leading-relaxed">
                     {hatRunde
                       ? "Wer sie gehalten hat, ist raus. Antippen."
-                      : "Wer das Handy hält, nimmt einen Schluck."}
+                      : "Wer das Handy hält, nimmt 1 Schluck (auch Wasser) oder wählt die nächste Kategorie."}
                   </Text>
                 </>
               ) : (
@@ -211,7 +211,7 @@ export function WordBomb({
                   </Text>
                 </TouchableOpacity>
                 <Text className="text-content-faint text-[9px] font-medium mt-1.5 text-center px-6">
-                  Die Runde entscheidet per Zuruf. Wer verliert, nimmt einen Schluck.
+                  Die Runde entscheidet per Zuruf. Wer verliert, nimmt 1 Schluck (auch Wasser) oder setzt eine Runde aus.
                 </Text>
               </>
             )}

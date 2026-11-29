@@ -4,7 +4,7 @@
  */
 
 import type { Env } from "./types";
-import { isOwnStorageUrl } from "./storage";
+import { isOwnStorageUrl } from "./storage.ts";
 
 export const AVATAR_MAX_BYTES = 8 * 1024 * 1024;
 export const DEFAULT_MAX_BODY_BYTES = 256 * 1024;

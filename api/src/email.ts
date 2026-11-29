@@ -1,16 +1,98 @@
 /**
- * Transaktionale E-Mails ueber Resend (`fetch`).
+ * Transaktionale E-Mails fuer Passwort-Resets (zwei Anbieter gekapselt):
  *
- * `RESEND_API_KEY` ist optional — ohne Key bleibt der Beta-Rueckfall aktiv.
- * Logs enthalten keine E-Mail-Adressen.
+ * 1. `resend` (Standard auf Workers Free): HTTP-API via `RESEND_API_KEY`
+ *    (kostenloser Resend-Tarif funktioniert auch im Cloudflare Free-Plan).
+ * 2. `cloudflare` (ab Workers Paid): natives `send_email`-Binding (`env.EMAIL`).
+ *    Auf dem Free-Plan erlaubt Cloudflare Email Sending nur vorab verifizierte
+ *    Zieladressen — beliebige externe Nutzer setzen Workers Paid voraus.
+ *
+ * Steuerung ueber `EMAIL_PROVIDER` (`"auto"` | `"resend"` | `"cloudflare"`).
+ * Logs enthalten niemals E-Mail-Adressen.
  */
 
 import type { Env } from "./types";
 
-const RESEND_API_URL = "https://api.resend.com/emails";
+const DEFAULT_RESEND_API_URL = "https://api.resend.com/emails";
+const DEFAULT_FROM_EMAIL = "TrinkDuell <noreply@trinkduell.com>";
+
+export type ActiveEmailProvider = "resend" | "cloudflare" | "none";
+
+export function resolveEmailProvider(env: Env): ActiveEmailProvider {
+  const configured = (env.EMAIL_PROVIDER || "auto").toLowerCase().trim();
+  const hasResend = Boolean(env.RESEND_API_KEY);
+  const hasCloudflare = Boolean(env.EMAIL && typeof env.EMAIL.send === "function");
+
+  if (configured === "resend") return hasResend ? "resend" : "none";
+  if (configured === "cloudflare") return hasCloudflare ? "cloudflare" : "none";
+
+  // "auto": Resend zuerst (funktioniert auch auf Free-Plan), sonst Cloudflare Email Sending.
+  if (hasResend) return "resend";
+  if (hasCloudflare) return "cloudflare";
+  return "none";
+}
 
 export function isEmailConfigured(env: Env): boolean {
-  return Boolean(env.RESEND_API_KEY);
+  return resolveEmailProvider(env) !== "none";
+}
+
+function getFromHeader(env: Env): string {
+  return env.EMAIL_FROM || env.RESEND_FROM_EMAIL || DEFAULT_FROM_EMAIL;
+}
+
+function parseFromAddress(fromHeader: string): { email: string; name?: string } {
+  const match = /^(.*?)<([^>]+)>\s*$/.exec(fromHeader.trim());
+  if (!match) return { email: fromHeader.trim() };
+  const name = match[1].trim().replace(/^"|"$/g, "");
+  return name ? { email: match[2].trim(), name } : { email: match[2].trim() };
+}
+
+async function sendViaResend(
+  env: Env,
+  to: string,
+  subject: string,
+  html: string,
+  text: string
+): Promise<boolean> {
+  const endpoint = env.RESEND_API_URL || DEFAULT_RESEND_API_URL;
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: getFromHeader(env),
+      to,
+      subject,
+      html,
+      text,
+    }),
+  });
+
+  if (!res.ok) {
+    console.warn(`[Email] Resend responded ${res.status}`);
+    return false;
+  }
+  return true;
+}
+
+async function sendViaCloudflare(
+  env: Env,
+  to: string,
+  subject: string,
+  html: string,
+  text: string
+): Promise<boolean> {
+  if (!env.EMAIL) return false;
+  await env.EMAIL.send({
+    from: parseFromAddress(getFromHeader(env)),
+    to: [{ email: to }],
+    subject,
+    html,
+    text,
+  });
+  return true;
 }
 
 export async function sendEmail(
@@ -20,31 +102,19 @@ export async function sendEmail(
   html: string,
   text: string
 ): Promise<boolean> {
-  if (!isEmailConfigured(env)) return false;
+  const provider = resolveEmailProvider(env);
+  if (provider === "none") return false;
 
   try {
-    const res = await fetch(RESEND_API_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: env.RESEND_FROM_EMAIL || "TrinkDuell <onboarding@resend.dev>",
-        to,
-        subject,
-        html,
-        text,
-      }),
-    });
-
-    if (!res.ok) {
-      console.warn(`[Email] Resend responded ${res.status}`);
-      return false;
+    if (provider === "resend") {
+      return await sendViaResend(env, to, subject, html, text);
     }
-    return true;
+    return await sendViaCloudflare(env, to, subject, html, text);
   } catch (err) {
-    console.warn("[Email] Failed to send email:", err instanceof Error ? err.message : err);
+    console.warn(
+      `[Email] Failed to send email via ${provider}:`,
+      err instanceof Error ? err.message : err
+    );
     return false;
   }
 }

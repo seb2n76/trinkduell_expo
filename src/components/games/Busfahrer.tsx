@@ -568,7 +568,7 @@ export function Busfahrer({
                   ? "Durch! +50 Punkte"
                   : fahrtErgebnis === "correct"
                     ? "Richtig — weiter"
-                    : "Falsch — ein Schluck und von vorn"}
+                    : "Falsch — 1 Schluck (auch Wasser) oder kleine Aufgabe und von vorn"}
               </Text>
               <TouchableOpacity
                 onPress={fahrtWeiter}

@@ -2,17 +2,36 @@ export interface RateLimitBinding {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
+/**
+ * Cloudflare Email Service (`send_email` Binding, erfordert Workers Paid
+ * fuer beliebige externe Empfaenger).
+ */
+export interface SendEmailBinding {
+  send(message: {
+    from: string | { email: string; name?: string };
+    to: string | string[] | { email: string; name?: string }[];
+    subject: string;
+    html?: string;
+    text?: string;
+  }): Promise<unknown>;
+}
+
 export interface Env {
   DB: D1Database;
   UPLOADS: R2Bucket;
+  /** Privater Backup-Bucket (`trinkduell-backups`, OHNE Custom Domain / Public Access). */
+  BACKUPS?: R2Bucket;
   GAME_ROOMS: DurableObjectNamespace;
   LIMIT_GLOBAL?: RateLimitBinding;
+  EMAIL?: SendEmailBinding;
 
   ENVIRONMENT?: string;
   ALLOWED_ORIGINS?: string;
   ADMIN_USER_IDS?: string;
   PUBLIC_CDN_URL?: string;
   PUBLIC_API_URL?: string;
+  EMAIL_PROVIDER?: string;
+  EMAIL_FROM?: string;
 
   // Secrets (nicht in wrangler.jsonc)
   JWT_SECRET?: string;
@@ -22,6 +41,7 @@ export interface Env {
 
   // Test-/Entwicklungs-Schalter
   EXPO_PUSH_URL?: string;
+  RESEND_API_URL?: string;
   TRINKDUELL_ENABLE_FAULT_ROUTE?: string;
   TRINKDUELL_PHASE_SEC?: string;
 }

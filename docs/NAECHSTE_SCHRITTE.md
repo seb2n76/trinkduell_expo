@@ -1,11 +1,11 @@
 # TrinkDuell — Aufgaben für die nächste Session
 
-**Stand:** 29.11.2026 · Branch `feature/cloudflare-api` · Backend auf Cloudflare Workers (`api/`) portiert
+**Stand:** 29.11.2026 · Branch `feature/release-1.0` · Vorbereitung Store-Release 1.0 (komplett auf Cloudflare)
 
 Dieses Dokument ist die Arbeitsliste. Der Projektkontext steht in
-[`PROJEKTUEBERGABE.md`](./PROJEKTUEBERGABE.md) und das neue Worker-Deployment in
-[`CLOUDFLARE_DEPLOYMENT.md`](./CLOUDFLARE_DEPLOYMENT.md) sowie der Übergabebericht in
-[`UEBERGABE_CLOUDFLARE_API.md`](./UEBERGABE_CLOUDFLARE_API.md).
+[`PROJEKTUEBERGABE.md`](./PROJEKTUEBERGABE.md), das Worker-Deployment in
+[`CLOUDFLARE_DEPLOYMENT.md`](./CLOUDFLARE_DEPLOYMENT.md) und der Release-Übergabebericht in
+[`UEBERGABE_RELEASE_1.0.md`](./UEBERGABE_RELEASE_1.0.md).
 
 ---
 
@@ -34,20 +34,11 @@ npx expo-doctor                       # App-Konfiguration pruefen
 
 ---
 
-## 1. Offen (Agent nach Produktionsabnahme)
+## 1. Offen
 
-### 1.1 Altbestand `server/` nach Abnahme des Workers entfernen
+### 1.1 Store-Einreichung & Betreiber-Checkliste (Release 1.0)
 
-Sobald der Worker `trinkduell-api` unter `https://api.trinkduell.com` in
-Produktion abgenommen ist, in einem eigenen Aufräum-Commit entfernen:
-
-- Ordner `server/` (inkl. `index.js`, `db.js`, `gameRooms.js`, `docker-compose.yml`, `Dockerfile`, `migrate-*.js`, `cleanup-r2.js`)
-- `auto-update.sh`, `backup.sh` (falls vorhanden)
-- Alte Express-/Node-Backend-Abhängigkeiten aus der Root-`package.json`:
-  `express`, `pg`, `multer`, `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`,
-  `bcryptjs`, `jsonwebtoken`, `cors` (und Skript `"backend"`)
-- `tests/schema.test.js` (prüft das alte Postgres-`server/schema.sql`) durch einen
-  statischen Check auf `api/migrations/` ersetzen oder entfernen.
+Alle technischen Vorarbeiten sind in [`UEBERGABE_RELEASE_1.0.md`](./UEBERGABE_RELEASE_1.0.md) dokumentiert (inkl. exakter Deploy-Befehle für Betreiber-Agent und persönlicher Store-Checkliste: Bundle-ID, Apple/Google-Konten, 12-Tester-Testlauf, rechtliche Freigabe, Screenshots).
 
 ### 1.2 Story-Engine v3 Content-Pack & Client-Anbindung
 
@@ -58,6 +49,10 @@ Informationsschichten stehen als nächste Feature-Etappe aus (siehe `docs/STORY_
 ---
 
 ## Erledigt (Auswahl)
+
+### ~~Aufräumen & Store-Release 1.0 Vorbereitung~~ — **erledigt (29.11.2026)**
+
+`server/`, `auto-update.sh`, `backup.sh`, `netlify.toml`, Expo-Vorlagenreste und alte Node-Backend-Abhängigkeiten entfernt; Landingpage `site/`, GitHub-CI, gemeinsame Rechtstext-Quelle (`src/legal/content.ts`), Store-Texte (`docs/store/`), R2-Backup-Cron und E-Mail-Provider-Kapselung ergänzt. Details in [`UEBERGABE_RELEASE_1.0.md`](./UEBERGABE_RELEASE_1.0.md).
 
 ### ~~Cloudflare-Migration (`api/`)~~ — **erledigt (29.11.2026)**
 

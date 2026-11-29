@@ -12,8 +12,8 @@
  */
 
 import type { Env } from "./types";
-import { constantTimeEqual } from "./auth/password";
-import { randomHex } from "./validation";
+import { constantTimeEqual } from "./auth/password.ts";
+import { randomHex } from "./validation.ts";
 
 export const UPLOAD_URL_TTL_SECONDS = 5 * 60;
 export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
@@ -251,4 +251,37 @@ export async function deleteObjectByUrl(env: Env, url: string | null | undefined
   if (key) {
     await deleteObject(env, key);
   }
+}
+
+/**
+ * Entfernt alle zu einem Nutzer gehoerenden R2-Uploads (`avatar/<userId>/...`
+ * und `proof/<userId>/...`). Wird bei der Kontoloeschung (`DELETE /api/users/:id`)
+ * aufgerufen, damit Nutzerbilder nicht bis zum naechsten Cron-Lauf liegen bleiben.
+ */
+export async function deleteUserObjects(env: Env, userId: string): Promise<number> {
+  if (!env.UPLOADS || !userId) return 0;
+  let deleted = 0;
+
+  for (const kind of UPLOAD_KINDS) {
+    const prefix = `${kind}/${userId}/`;
+    let cursor: string | undefined;
+    try {
+      do {
+        const page = await env.UPLOADS.list({ prefix, cursor, limit: 1000 });
+        const keys = page.objects.map((o) => o.key);
+        if (keys.length > 0) {
+          await env.UPLOADS.delete(keys);
+          deleted += keys.length;
+        }
+        cursor = page.truncated ? page.cursor : undefined;
+      } while (cursor);
+    } catch (err) {
+      console.warn(
+        `[Storage] Nutzer-Objekte unter ${prefix} konnten nicht gelöscht werden:`,
+        err instanceof Error ? err.message : err
+      );
+    }
+  }
+
+  return deleted;
 }

@@ -19,7 +19,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#020617",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -78,7 +78,11 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "TrinkDuell speichert auf Wunsch den Ort deiner Getränke-Einträge, damit du deinen Verlauf auf der Karte siehst und deine Freunde sehen, wo ihr unterwegs seid. Du kannst das jederzeit in den Einstellungen ausschalten."
+          "locationWhenInUsePermission": "TrinkDuell speichert auf Wunsch den Ort deiner Getränke-Einträge, damit du deinen Verlauf auf der Karte siehst und deine Freunde sehen, wo ihr unterwegs seid. Du kannst das jederzeit in den Einstellungen ausschalten.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
         }
       ],
       "expo-web-browser"

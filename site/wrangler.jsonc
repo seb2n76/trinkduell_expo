@@ -1,0 +1,18 @@
+// Cloudflare Workers (Static Assets) — Statische Website fuer trinkduell.com
+//
+// Vor dem Deploy bauen: `node site/build.mjs` (erzeugt `site/dist/` aus den
+// gemeinsamen Rechtstexten in `src/legal/content.ts`).
+// KEINE "routes" / custom_domain eintragen — Domains (`trinkduell.com`,
+// `www.trinkduell.com`) werden durch den Betreiber-Agenten konfiguriert.
+{
+  "$schema": "../api/node_modules/wrangler/config-schema.json",
+  "name": "trinkduell-site",
+  "compatibility_date": "2026-11-01",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

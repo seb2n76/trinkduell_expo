@@ -1031,7 +1031,7 @@ export const apiService = {
           
           // Title calculation
           const getTitleForLevel = (lvl: number) => {
-            if (lvl >= 100) return "Alki";
+            if (lvl >= 100) return "Stammtisch-Legende";
             if (lvl >= 10) return "Braumeister";
             if (lvl >= 2) return "Trink-Anfänger";
             return "Neuling";

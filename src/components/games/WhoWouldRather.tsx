@@ -159,7 +159,7 @@ export function WhoWouldRather({
               ? `Tippt zuerst: Wen wählt die Runde? (${Object.keys(tipps).length}/${runde.length})`
               : phase === "ergebnis"
                 ? gewinner.length > 1
-                  ? "Gleichstand — alle Gewählten nehmen einen Schluck"
+                  ? "Gleichstand — alle Gewählten nehmen 1 Schluck (auch Wasser) oder halten eine kurze Rede"
                   : "Endgültig"
                 : zweiteRunde
                   ? `Zweite Abstimmung (${totalVotes}/${runde.length})`

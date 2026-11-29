@@ -37,7 +37,7 @@ export default function RegisterScreen() {
       return;
     }
 
-    // Must match the server's minimum (LIMITS.password in server/index.js) —
+    // Must match the server's minimum (LIMITS.password in api/src/validation.ts) —
     // otherwise the client waves a password through that the server rejects.
     if (password.length < 8) {
       await triggerHaptic("error");
@@ -198,7 +198,7 @@ export default function RegisterScreen() {
                 >
                   Nutzungsbedingungen
                 </Text>{" "}
-                und die{" "}
+                (inkl. Null-Toleranz gegen anstößige Inhalte) und die{" "}
                 <Text
                   className="text-accent-ink font-bold"
                   onPress={(e) => {

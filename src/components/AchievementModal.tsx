@@ -39,7 +39,7 @@ export const ACHIEVEMENTS_METADATA: Record<string, Omit<AchievementInfo, "id">> 
   },
   FRUEHSCHOPPEN: {
     title: "Frühschoppen 🌅",
-    description: "Kein Bier vor vier? Von wegen! Alkohol vor 12 Uhr mittags geloggt.",
+    description: "Früh gestartet! Du hast einen Eintrag vor 12 Uhr mittags geloggt.",
     icon: "🍳",
   },
   SAMMLER: {

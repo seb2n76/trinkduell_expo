@@ -68,6 +68,19 @@ app.get("/api/__fault/detached", (c) => {
   return c.json({ ok: true });
 });
 
+// Test-only R2-Inspektion (bei ENVIRONMENT !== "test" immer 404)
+app.get("/__test__/r2-head", async (c) => {
+  if (c.env.ENVIRONMENT !== "test") {
+    return c.json({ error: "Nicht gefunden." }, 404);
+  }
+  const key = c.req.query("key") || "";
+  if (!key || !c.env.UPLOADS) {
+    return c.json({ exists: false });
+  }
+  const obj = await c.env.UPLOADS.head(key);
+  return c.json({ exists: Boolean(obj), size: obj?.size ?? 0 });
+});
+
 // Fachrouten
 app.route("/api/auth", authRoutes);
 app.route("/api/users", userRoutes);

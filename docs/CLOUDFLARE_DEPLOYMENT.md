@@ -12,7 +12,7 @@ Das Backend läuft vollständig auf Cloudflare im kostenlosen Workers-Plan:
 | Bildspeicher | Cloudflare R2 | `UPLOADS` → `trinkduell-uploads` (`https://cdn.trinkduell.com`) |
 | Spielräume | Cloudflare Durable Objects (SQLite-Storage) | `GAME_ROOMS` → Klasse `GameRoom` (eins pro Raumcode) |
 | Flutbremse | Cloudflare Rate Limiting Binding | `LIMIT_GLOBAL` (3000 Req / 60 s pro IP) |
-| Aufräumen | Cron Triggers | `*/30 * * * *` (DB), `17 3 * * *` (DB + R2-Waisen) |
+| Aufräumen & Backup | Cron Triggers | `*/30 * * * *` (DB), `17 3 * * *` (DB + R2-Waisen), `17 4 * * 0` (wöchentliches D1-JSON-Backup nach privatem Bucket `BACKUPS`) |
 
 ---
 
@@ -132,8 +132,60 @@ npx wrangler rollback
 
 ---
 
-## 6. Grenzen des kostenlosen Plans im Blick behalten
+## 6. Backups & Wiederherstellung
 
-- **10 ms CPU pro Request:** Passwörter nutzen PBKDF2-SHA256 über natives WebCrypto (`PBKDF2_ITERATIONS = 25_000` in `api/src/auth/password.ts`, ~3,2 ms pro Aufruf — auch `change-password` mit 2× PBKDF2 bleibt unter 10 ms). Bei Wechsel auf Workers Paid auf `100_000` anheben (bestehende Hashes werden beim nächsten Login automatisch aktualisiert).
-- **100 k D1-Writes/Tag:** Lese-Routen (z. B. Raum-Polling) vermeiden Schreibzugriffe. `GET /api/game-rooms/:code` schreibt nur bei 404-Fehlversuchen in `rate_hits` und nutzt ETag / `304 Not Modified`.
+### 6.1 D1 Time Travel (eingebaut)
+
+Cloudflare D1 bietet automatisch **Time Travel** (7 Tage im Free-Plan, 30 Tage ab Workers Paid). Damit lässt sich die Datenbank auf jeden beliebigen Zeitpunkt (auf die Minute genau) zurücksetzen:
+
+```bash
+cd api
+npx wrangler d1 time-travel info trinkduell-db
+npx wrangler d1 time-travel restore trinkduell-db --timestamp="2026-11-29T12:00:00Z"
+```
+
+### 6.2 Wöchentliches JSON-Backup in privaten R2-Bucket (`trinkduell-backups`)
+
+Zusätzlich schreibt der Cron-Trigger `17 4 * * 0` (sonntags 04:17 UTC) einen vollständigen JSON-Export aller 16 Kerntabellen nach `backups/YYYY-MM-DD.json` in das optionale Binding **`BACKUPS`** und bereinigt Backups älter als 8 Wochen.
+
+> **Sicherheitshinweis:** Das Backup schreibt **niemals** in den öffentlichen Bild-Bucket `trinkduell-uploads`, weil dessen Custom Domain `cdn.trinkduell.com` alle Keys des Buckets öffentlich ausliefert. Stattdessen wird ein eigener **privater** R2-Bucket ohne Custom Domain und ohne `r2.dev`-Freigabe angelegt:
+
+```bash
+cd api
+# 1. Privaten Backup-Bucket anlegen (keine Custom Domain / kein Public Access aktivieren!)
+npx wrangler r2 bucket create trinkduell-backups --location weur
+
+# 2. In api/wrangler.jsonc das BACKUPS-Binding unter r2_buckets einkommentieren und deployen:
+npx wrangler deploy
+```
+
+**Wiederherstellung aus einem R2-JSON-Backup:**
+1. Backup lokal herunterladen: `npx wrangler r2 object get trinkduell-backups/backups/YYYY-MM-DD.json --file restore.json --remote`
+2. Falls ein kompletter Rollback in ein leeres D1 nötig ist: zuerst `npx wrangler d1 migrations apply DB --remote` ausführen und anschließend die Tabellen in FK-Reihenfolge (`users`, `drinks`, `user_drinks`, `drink_logs`, `friendships`, `groups`, `events`, `posts`, `post_reactions`, `duels`, `group_quests`, `messages`, `conversation_reads`, `blocks`, `reports`, `game_settlements`) per SQL-Import (`npx wrangler d1 execute DB --remote --file ...`) einspielen. Für kurzfristige Fehler (< 7 Tage) ist **D1 Time Travel** immer schneller und verlustfrei.
+
+---
+
+## 7. Free-Plan-Grenzen, Monitoring & Wechsel auf Workers Paid
+
+| Ressource | Workers Free Limit | Wo im Cloudflare Dashboard sichtbar | Upgrade-Schwelle für Workers Paid (\$5/Monat) |
+|---|---|---|---|
+| **Worker Requests** | 100.000 / Tag | Workers & Pages → `trinkduell-api` → Metrics | Ab ~60.000 Requests/Tag dauerhaft (ca. 30–50 % Puffer lassen) |
+| **Worker CPU-Zeit** | **10 ms / Request** | Workers & Pages → `trinkduell-api` → Metrics → CPU Time (p99) | Sobald p99 > 7 ms oder bei gehäuften `1102 Exceeded CPU Limit`-Fehlern |
+| **D1 Reads** | 5 Mio. Zeilen / Tag | Storage & Databases → D1 → `trinkduell-db` → Metrics | Ab ~3 Mio. gelesenen Zeilen/Tag |
+| **D1 Writes** | **100.000 Zeilen / Tag** | Storage & Databases → D1 → `trinkduell-db` → Metrics | Engster Free-Plan-Wert! Ab ~60.000 Writes/Tag (z. B. aktive Gruppenchats/Logs) |
+| **D1 Storage** | 500 MB / DB (5 GB gesamt) | D1 → `trinkduell-db` → Overview | Ab ~350 MB (Base64-Avatare vermeiden, R2 nutzen!) |
+| **Durable Objects** | 100.000 Requests/Tag, 13.000 GB-s/Tag | Workers → Durable Objects → `GameRoom` | Ab vielen gleichzeitigen Live-Story-Lobbys (> 50.000 Polls/Tag) |
+| **R2 Storage / Ops** | 10 GB Speicher, 1 Mio. Class A, 10 Mio. Class B / Monat | R2 Object Storage → `trinkduell-uploads` → Metrics | R2 ist erst ab > 10 GB kostenpflichtig (sehr günstiger Pay-as-you-go-Tarif) |
+| **E-Mail (Cloudflare `send_email`)** | Nur vorab verifizierte Empfänger | Email → Email Service | Beliebige externe Empfänger erst ab Workers Paid (vorher Resend nutzen) |
+
+### Checkliste beim Upgrade auf Workers Paid (\$5/Monat)
+
+1. Im Cloudflare-Dashboard Workers Paid aktivieren (erhöht CPU auf 30 s, 10 Mio. Requests/Monat, 25 Mrd. D1-Reads, 50 Mio. D1-Writes, 30 Tage Time Travel).
+2. In `api/src/auth/password.ts` `PBKDF2_ITERATIONS` von `25_000` auf **`100_000`** anheben und deployen — bestehende Passwort-Hashes werden beim nächsten Login automatisch transparent neu gehasht (`needsRehash()`).
+3. Optional: `EMAIL_PROVIDER` auf `"cloudflare"` umstellen und `"send_email": [{ "name": "EMAIL" }]` aktivieren, falls Resend abgelöst werden soll.
+
+### Technische Schutzmaßnahmen im Code (schon aktiv)
+
+- **10 ms CPU:** WebCrypto PBKDF2-SHA256 (`25_000` Iterationen, ~3,2 ms CPU pro Aufruf; auch `change-password` mit 2× PBKDF2 bleibt unter 10 ms).
+- **100 k D1-Writes/Tag:** Lese-Routen (z. B. Raum-Polling `GET /api/game-rooms/:code`) erzeugen 0 Writes (nur 404-Fehlversuche schreiben in `rate_hits`) und nutzen ETag / `304 Not Modified`.
 - **50 Subrequests/Request:** Gruppen-Pushes werden gebündelt (bis 100 Empfänger pro Expo-Request) über `waitUntil` versendet; R2-Cleanup löscht in 1000er-Blöcken.
