@@ -21,10 +21,10 @@
     }
   ],
   "r2_buckets": [
-    { "binding": "UPLOADS", "bucket_name": "trinkduell-uploads" }
+    { "binding": "UPLOADS", "bucket_name": "trinkduell-uploads" },
     // Privater Backup-Bucket (OHNE Custom Domain / Public Access!).
-    // Einkommentieren, nachdem `wrangler r2 bucket create trinkduell-backups` gelaufen ist:
-    // , { "binding": "BACKUPS", "bucket_name": "trinkduell-backups" }
+    // Angelegt am 29.11.2026 mit `wrangler r2 bucket create trinkduell-backups --location weur`.
+    { "binding": "BACKUPS", "bucket_name": "trinkduell-backups" }
   ],
   "durable_objects": {
     "bindings": [{ "name": "GAME_ROOMS", "class_name": "GameRoom" }]
