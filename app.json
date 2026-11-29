@@ -85,7 +85,21 @@
           "isAndroidBackgroundLocationEnabled": false
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Fredoka_500Medium.ttf",
+            "./assets/fonts/Fredoka_600SemiBold.ttf",
+            "./assets/fonts/Fredoka_700Bold.ttf",
+            "./assets/fonts/Figtree_400Regular.ttf",
+            "./assets/fonts/Figtree_500Medium.ttf",
+            "./assets/fonts/Figtree_600SemiBold.ttf",
+            "./assets/fonts/Figtree_700Bold.ttf"
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false,

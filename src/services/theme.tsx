@@ -3,24 +3,24 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useColorScheme } from "nativewind";
 
 /**
- * Farbschema der App.
+ * Farbschema der App (Design-Richtung C: Party-Sticker).
  *
  * Zwei Wege fuehren zur selben Farbe, weil React Native beide braucht:
  *
- *   Klassen  `bg-surface`, `text-content`   → CSS-Variablen (global.css)
+ *   Klassen  `bg-surface`, `text-content`   → CSS-Variablen (tailwind.config.js)
  *   Werte    `color={c.accent}` bei Icons   → useThemeColors()
  *
  * Ionicons und Inline-Styles nehmen keine Tailwind-Klasse entgegen, sondern
  * einen echten Farbwert. Die beiden Listen muessen deshalb uebereinstimmen —
- * global.css ist die Quelle, PALETTE hier die Spiegelung davon.
+ * `node scripts/check-contrast.mjs` prueft Kontraste und Synchronitaet.
  */
 
 export type ThemePreference = "system" | "light" | "dark";
 
 const STORAGE_KEY = "trinkduell_theme_preference";
 
-/** Bisheriges Verhalten bleibt die Vorgabe: wer nichts einstellt, bekommt Dunkel. */
-const DEFAULT_PREFERENCE: ThemePreference = "dark";
+/** Grundzustand von Party-Sticker ist Hell; wer Dunkel waehlt, bekommt den Partykeller. */
+const DEFAULT_PREFERENCE: ThemePreference = "light";
 
 export interface ThemeColors {
   bg: string;
@@ -28,6 +28,7 @@ export interface ThemeColors {
   surfaceAlt: string;
   line: string;
   lineStrong: string;
+  ink: string;
   content: string;
   contentMuted: string;
   contentFaint: string;
@@ -39,45 +40,64 @@ export interface ThemeColors {
   warning: string;
   danger: string;
   onAccent: string;
+  onAccent2: string;
+  stickerSun: string;
+  stickerMint: string;
+  stickerPink: string;
+  stickerSky: string;
+  onSticker: string;
 }
 
 const PALETTE: Record<"light" | "dark", ThemeColors> = {
   light: {
-    bg: "#f8fafc",
+    bg: "#fff6e5",
     surface: "#ffffff",
-    surfaceAlt: "#f1f5f9",
-    line: "#e2e8f0",
-    lineStrong: "#cbd5e1",
-    content: "#0f172a",
-    contentMuted: "#475569",
-    contentFaint: "#64748b",
-    accent: "#0891b2",
-    accentInk: "#0e7490",
-    accent2: "#9333ea",
-    accent2Ink: "#7e22ce",
-    // emerald-700 statt -600: auf Weiss kommt -600 nur auf 3.77:1.
-    success: "#047857",
-    warning: "#b45309",
-    danger: "#e11d48",
-    onAccent: "#ffffff",
+    surfaceAlt: "#ffebc7",
+    line: "#e5d4b3",
+    lineStrong: "#1b1a17",
+    ink: "#1b1a17",
+    content: "#1b1a17",
+    contentMuted: "#4d4740",
+    contentFaint: "#635b52",
+    accent: "#f54e2a",
+    accentInk: "#b83214",
+    accent2: "#3d5afe",
+    accent2Ink: "#2641d4",
+    success: "#16794b",
+    warning: "#8f5b00",
+    danger: "#c62828",
+    onAccent: "#1b1a17",
+    onAccent2: "#ffffff",
+    stickerSun: "#ffc93c",
+    stickerMint: "#3dd598",
+    stickerPink: "#ff9bcb",
+    stickerSky: "#b9c4ff",
+    onSticker: "#1b1a17",
   },
   dark: {
-    bg: "#020617",
-    surface: "#0f172a",
-    surfaceAlt: "#020617",
-    line: "#1e293b",
-    lineStrong: "#334155",
-    content: "#ffffff",
-    contentMuted: "#94a3b8",
-    contentFaint: "#64748b",
-    accent: "#22d3ee",
-    accentInk: "#22d3ee",
-    accent2: "#c084fc",
-    accent2Ink: "#c084fc",
-    success: "#34d399",
-    warning: "#fbbf24",
-    danger: "#f43f5e",
-    onAccent: "#020617",
+    bg: "#1c1a24",
+    surface: "#2a2735",
+    surfaceAlt: "#23202d",
+    line: "#3d384d",
+    lineStrong: "#0b0a0f",
+    ink: "#0b0a0f",
+    content: "#fff4e2",
+    contentMuted: "#d4cbbd",
+    contentFaint: "#aba294",
+    accent: "#ff6a48",
+    accentInk: "#ff8a6e",
+    accent2: "#6f82ff",
+    accent2Ink: "#9aa8ff",
+    success: "#5fe0a8",
+    warning: "#ffc93c",
+    danger: "#ff7a7a",
+    onAccent: "#1b1a17",
+    onAccent2: "#0b0a0f",
+    stickerSun: "#ffc93c",
+    stickerMint: "#3dd598",
+    stickerPink: "#ff9bcb",
+    stickerSky: "#b9c4ff",
+    onSticker: "#1b1a17",
   },
 };
 
@@ -92,8 +112,8 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue>({
   preference: DEFAULT_PREFERENCE,
-  scheme: "dark",
-  colors: PALETTE.dark,
+  scheme: "light",
+  colors: PALETTE.light,
   setPreference: async () => {},
 });
 
@@ -106,9 +126,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const { colorScheme, setColorScheme } = useColorScheme();
   const [preference, setPreferenceState] = useState<ThemePreference>(DEFAULT_PREFERENCE);
 
-  // Gespeicherte Wahl anwenden. Bis sie geladen ist, gilt die Vorgabe —
-  // dadurch startet die App im selben Aussehen wie bisher und schaltet
-  // hoechstens einmal um, statt hell aufzublitzen.
   useEffect(() => {
     (async () => {
       let gespeichert: ThemePreference = DEFAULT_PREFERENCE;
@@ -125,9 +142,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setPreference = useCallback(
     async (next: ThemePreference) => {
-      // Erst umschalten, dann speichern: die Anzeige soll nicht auf die
-      // Festplatte warten, und ein fehlgeschlagenes Speichern ist kein Grund,
-      // die Wahl zu verweigern.
       setPreferenceState(next);
       setColorScheme(next);
       try {
@@ -140,7 +154,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   );
 
   // colorScheme kommt von NativeWind und hat "system" bereits aufgeloest.
-  const scheme: "light" | "dark" = colorScheme === "light" ? "light" : "dark";
+  const scheme: "light" | "dark" = colorScheme === "dark" ? "dark" : "light";
 
   return (
     <ThemeContext.Provider

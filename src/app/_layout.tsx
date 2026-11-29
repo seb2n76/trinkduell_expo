@@ -1,6 +1,7 @@
 import "../../global.css";
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
+import { useFonts } from "expo-font";
 import { apiService, cacheUser, setUnauthorizedHandler } from "@/services/api";
 import { User } from "@/services/mockData";
 import { ActivityIndicator, View, Text, TouchableOpacity } from "react-native";
@@ -14,6 +15,7 @@ import * as Notifications from "expo-notifications";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { UnreadProvider } from "@/components/UnreadProvider";
 import { ThemeProvider, useThemeColors, type ThemeColors } from "@/services/theme";
+import { BrandLogo, Button, StickerSurface } from "@/components/ui";
 
 // expo-router legt eine aus einer Route exportierte ErrorBoundary um genau
 // diese Route. Hier an der Wurzel ist sie das letzte Netz: Ohne sie endete
@@ -35,8 +37,13 @@ const screenHeader = (c: ThemeColors) =>
   ({
     headerShown: true,
     headerStyle: { backgroundColor: c.bg },
-    headerTintColor: c.accent,
-    headerTitleStyle: { color: c.content },
+    headerShadowVisible: false,
+    headerTintColor: c.accentInk,
+    headerTitleStyle: {
+      color: c.content,
+      fontFamily: "Fredoka_700Bold",
+      fontSize: 20,
+    },
   }) as const;
 
 function AgeGate({ children }: { children: React.ReactNode }) {
@@ -73,15 +80,19 @@ function AgeGate({ children }: { children: React.ReactNode }) {
 
   if (status === "declined") {
     return (
-      <View className="flex-1 bg-bg items-center justify-center px-8">
-        <View className="bg-surface border border-line p-4 rounded-3xl mb-6">
-          <Ionicons name="lock-closed" size={40} color={c.contentFaint} />
-        </View>
-        <Text className="text-content text-lg font-black text-center mb-3">Zugang nicht möglich</Text>
-        <Text className="text-content-muted text-sm text-center leading-relaxed">
-          TrinkDuell dreht sich um alkoholische Getränke und ist ausschließlich für Erwachsene ab 18 Jahren
-          gedacht. Du kannst die App leider nicht nutzen.
-        </Text>
+      <View className="flex-1 bg-bg items-center justify-center px-6">
+        <StickerSurface tone="surface" radius="sheet" className="w-full max-w-sm p-6 items-center">
+          <StickerSurface tone="sun" radius="pill" shadow={2} className="w-16 h-16 items-center justify-center mb-5">
+            <Ionicons name="lock-closed" size={30} color={c.onSticker} />
+          </StickerSurface>
+          <Text className="text-content font-display-bold text-2xl text-center mb-3">
+            Zugang nicht möglich
+          </Text>
+          <Text className="text-content-muted font-body text-sm text-center leading-relaxed">
+            TrinkDuell dreht sich um alkoholische Getränke und ist ausschließlich für Erwachsene ab 18 Jahren
+            gedacht. Du kannst die App leider nicht nutzen.
+          </Text>
+        </StickerSurface>
       </View>
     );
   }
@@ -89,42 +100,44 @@ function AgeGate({ children }: { children: React.ReactNode }) {
   // status === "pending"
   return (
     <View className="flex-1 bg-bg items-center justify-center px-6">
-      <View className="w-full max-w-sm bg-surface border border-line rounded-3xl p-6 shadow-2xl">
+      <StickerSurface tone="surface" radius="sheet" className="w-full max-w-sm p-6">
         <View className="items-center mb-5">
-          <View className="bg-gradient-to-tr from-cyan-400 to-fuchsia-500 p-3.5 rounded-3xl mb-4 shadow-lg shadow-cyan-500/20">
-            <Ionicons name="beer" size={32} color={c.content} />
+          <View className="mb-4">
+            <BrandLogo size="sm" />
           </View>
-          <Text className="text-content text-xl font-black text-center tracking-wide">Altersbestätigung</Text>
+          <Text className="text-content font-display-bold text-2xl text-center">Altersbestätigung</Text>
         </View>
 
-        <Text className="text-content-muted text-sm text-center leading-relaxed mb-4">
+        <Text className="text-content-muted font-body-medium text-base text-center leading-relaxed mb-4">
           TrinkDuell dreht sich um alkoholische Getränke und ist nur für Erwachsene gedacht.
-          Bist du <Text className="text-accent-ink font-black">18 Jahre oder älter</Text>?
+          Bist du <Text className="text-accent-ink font-body-bold">18 Jahre oder älter</Text>?
         </Text>
 
-        <View className="bg-surface-alt border border-line rounded-2xl p-4 mb-6">
-          <Text className="text-content-muted text-[11px] text-center leading-relaxed">
+        <View
+          className="bg-surface-alt rounded-sticker p-4 mb-6"
+          style={{ borderWidth: 1.5, borderColor: c.line }}
+        >
+          <Text className="text-content-muted font-body text-xs text-center leading-relaxed">
             Bitte trinke verantwortungsvoll. TrinkDuell soll Spaß mit Freunden fördern — nicht exzessiven
             Alkoholkonsum. Kenne deine Grenzen und die deiner Freunde.
           </Text>
         </View>
 
-        <TouchableOpacity
+        <Button
+          label="Ja, ich bin 18 Jahre oder älter"
+          variant="primary"
           onPress={handleConfirm}
-          className="w-full bg-accent py-4 rounded-2xl items-center shadow-lg active:scale-95 mb-3"
-        >
-          <Text className="text-on-accent font-black text-sm uppercase tracking-wider">
-            Ja, ich bin 18 Jahre oder älter
-          </Text>
-        </TouchableOpacity>
+          className="mb-3"
+        />
 
         <TouchableOpacity
           onPress={() => setStatus("declined")}
-          className="w-full py-3 rounded-2xl items-center"
+          className="w-full py-3 rounded-sticker items-center justify-center"
+          style={{ minHeight: 44 }}
         >
-          <Text className="text-content-faint font-bold text-xs uppercase tracking-wider">Nein</Text>
+          <Text className="text-content-muted font-body-semibold text-sm">Nein</Text>
         </TouchableOpacity>
-      </View>
+      </StickerSurface>
     </View>
   );
 }
@@ -152,6 +165,16 @@ export function useAuth() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    Fredoka_500Medium: require("../../assets/fonts/Fredoka_500Medium.ttf"),
+    Fredoka_600SemiBold: require("../../assets/fonts/Fredoka_600SemiBold.ttf"),
+    Fredoka_700Bold: require("../../assets/fonts/Fredoka_700Bold.ttf"),
+    Figtree_400Regular: require("../../assets/fonts/Figtree_400Regular.ttf"),
+    Figtree_500Medium: require("../../assets/fonts/Figtree_500Medium.ttf"),
+    Figtree_600SemiBold: require("../../assets/fonts/Figtree_600SemiBold.ttf"),
+    Figtree_700Bold: require("../../assets/fonts/Figtree_700Bold.ttf"),
+  });
+
   useEffect(() => {
     // Service Worker + Manifest (nur Web, sonst No-op)
     setupPwa();
@@ -169,6 +192,14 @@ export default function RootLayout() {
 
     return () => unsubscribe();
   }, []);
+
+  if (!fontsLoaded && !fontError) {
+    return (
+      <View className="flex-1 bg-bg items-center justify-center">
+        <ActivityIndicator size="large" color="#f54e2a" />
+      </View>
+    );
+  }
 
   return (
     <SafeAreaProvider>
