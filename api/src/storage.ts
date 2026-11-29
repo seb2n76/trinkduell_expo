@@ -12,8 +12,8 @@
  */
 
 import type { Env } from "./types";
-import { constantTimeEqual } from "./auth/password";
-import { randomHex } from "./validation";
+import { constantTimeEqual } from "./auth/password.ts";
+import { randomHex } from "./validation.ts";
 
 export const UPLOAD_URL_TTL_SECONDS = 5 * 60;
 export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
