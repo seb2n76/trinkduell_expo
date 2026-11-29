@@ -5,7 +5,10 @@
 JWT_SECRET=replace-with-at-least-32-random-characters-for-local-dev
 UPLOAD_SIGNING_SECRET=replace-with-another-32-random-characters-for-local-dev
 
-# Optional: Resend-API-Key fuer echten E-Mail-Versand beim Passwort-Reset.
-# Ohne Key bleibt der Beta-Rueckfall aktiv (Reset-Code wird nur bei ENVIRONMENT=test geloggt).
+# Fuer lokale Web-Entwicklung (`npx expo start --web`) zusaetzlich localhost erlauben:
+ALLOWED_ORIGINS=https://webapp.trinkduell.com,https://cloud.trinkduell.com,https://trinkduell.com,https://www.trinkduell.com,http://localhost:8081,http://localhost:19006
+
+# Optional: E-Mail-Versand beim Passwort-Reset (Resend).
+# Ohne Key wird in Produktion kein Code geloggt (nur bei ENVIRONMENT=test im Server-Log).
 # RESEND_API_KEY=re_...
 # RESEND_FROM_EMAIL=TrinkDuell <noreply@trinkduell.com>

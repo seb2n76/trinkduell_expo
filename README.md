@@ -1,57 +1,54 @@
+# TrinkDuell
 
-# Welcome to your Expo app 👋
+**TrinkDuell** ist eine soziale Spiele- und Getränke-Tracker-App für Freunde (ab 18 Jahren) — mit Ranglisten, Gruppen, Events, Quests, Feed, optionaler Karte, Barcode-Scanner und 8 Partyspielen (inkl. Story-Engine). Die App setzt auf einen verantwortungsvollen Rahmen mit Hydrations-Bonus (+25 % XP nach Wasser) und freiwilligen Spiel-Alternativen.
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+## Architektur
 
-## Get started
+| Bereich | Ordner | Technologie / Ziel |
+|---|---|---|
+| Mobile & Web-App | `src/` | Expo SDK 55, React Native 0.83, TypeScript, NativeWind, expo-router (`cloud.trinkduell.com` / `webapp.trinkduell.com` auf Cloudflare Workers Static Assets) |
+| Backend-API | `api/` | Cloudflare Worker `trinkduell-api` (Hono, TypeScript), D1 (EU), R2 (`cdn.trinkduell.com`), Durable Objects (`GameRoom`), Cron Triggers (`https://api.trinkduell.com`) |
+| Landingpage & Rechtstexte | `site/` | Statischer Cloudflare Worker `trinkduell-site` (`https://trinkduell.com`), Rechtstexte aus gemeinsamer Quelle (`src/legal/content.ts`) |
+| Automatisierte Tests | `tests/` | `node:test` gegen echten lokalen `wrangler dev --local` (D1 + R2 + Durable Objects) |
 
-1. Install dependencies
+## Lokal starten
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Voraussetzung: Node.js 22+ (empfohlen Node 24) und npm.
 
 ```bash
-npm run reset-project
+# 1. Abhängigkeiten installieren (App + Worker)
+npm install
+npm --prefix api install
+
+# 2. Lokale Worker-Secrets anlegen (Datei api/.dev.vars ist gitignored)
+cp api/.dev.vars.example api/.dev.vars
+
+# 3. Lokale D1-Datenbank migrieren & seeden
+npm --prefix api run db:migrate:local
+
+# 4. API-Worker lokal starten (http://localhost:8787)
+npm run api:dev
+
+# 5. App im zweiten Terminal starten
+#    Hinweis: Fuer lokale API in src/services/config.ts kurz ACTIVE_ENV = "local"
+#    setzen (und vor einem Commit wieder auf "production" zurueckstellen!).
+npx expo start --web
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Tests & Qualitätssicherung
 
-### Other setup steps
+```bash
+npm test                          # volle Testsuite gegen lokalen Cloudflare Worker
+npx tsc --noEmit                  # Typprüfung Expo-App
+npm --prefix api run typecheck    # Typprüfung Cloudflare Worker
+npx eslint src/ tests/ api/src/   # Linting
+npm --prefix api run check        # Wrangler Bundle-Dry-Run
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Dokumentation
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [`docs/PROJEKTUEBERGABE.md`](./docs/PROJEKTUEBERGABE.md) — Architektur, Konventionen und bekannte Fallen
+- [`docs/CLOUDFLARE_DEPLOYMENT.md`](./docs/CLOUDFLARE_DEPLOYMENT.md) — Bindings, Secrets, D1-Migrationen, Deploy, Backups, Rollback & Free-Plan-Limits
+- [`docs/NAECHSTE_SCHRITTE.md`](./docs/NAECHSTE_SCHRITTE.md) — Aktuelle Arbeitsliste
+- [`docs/EMAIL_SETUP.md`](./docs/EMAIL_SETUP.md) — E-Mail-Versand für Passwort-Resets
+- [`docs/store/`](./docs/store/) — Store-Texte, Review-Notizen, Datenschutz- und Altersfreigabe-Angaben für App Store & Google Play

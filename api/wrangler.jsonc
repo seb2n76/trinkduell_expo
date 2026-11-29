@@ -7,7 +7,7 @@
   "observability": { "enabled": true },
   "vars": {
     "ENVIRONMENT": "production",
-    "ALLOWED_ORIGINS": "https://webapp.trinkduell.com,https://cloud.trinkduell.com,http://localhost:8081,http://localhost:19006",
+    "ALLOWED_ORIGINS": "https://webapp.trinkduell.com,https://cloud.trinkduell.com,https://trinkduell.com,https://www.trinkduell.com",
     "ADMIN_USER_IDS": "user-1795967545868-114227",
     "PUBLIC_CDN_URL": "https://cdn.trinkduell.com",
     "PUBLIC_API_URL": "https://api.trinkduell.com"

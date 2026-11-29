@@ -4,7 +4,7 @@
 > → [`NAECHSTE_SCHRITTE.md`](./NAECHSTE_SCHRITTE.md) ist die Arbeitsliste.
 > Dieses Dokument hier erklärt das Projekt und die Fallen — lies es zuerst.
 
-**Stand:** 18.08.2026 · letzter Commit `fcbd097` · alles gepusht
+**Stand:** 29.11.2026 · Branch `feature/release-1.0` · komplett auf Cloudflare Workers
 **Repo:** https://github.com/seb2n76/trinkduell_expo (öffentlich)
 
 Dieses Dokument ist so geschrieben, dass jemand ohne Vorwissen weiterarbeiten
@@ -23,7 +23,7 @@ die App in den App/Play Store soll und dort sonst durchfällt: Alters-Gate 18+,
 „Kater-Schutz" (Bonus-XP nach Wasser), Hydrations-Hinweise, und in allen
 Spieltexten immer eine Wahl („oder trinke") statt Trinkzwang.
 
-**Zielgruppe aktuell:** Beta mit Freunden des Betreibers.
+**Zielgruppe:** Öffentliches Release 1.0 (iOS App Store, Google Play, Web).
 
 ---
 
@@ -33,27 +33,26 @@ Spieltexten immer eine Wahl („oder trinke") statt Trinkzwang.
 |---|---|
 | App | Expo SDK 55, React Native 0.83, TypeScript (strict), expo-router |
 | Styling | NativeWind (Tailwind-Klassen) |
-| Backend | Cloudflare Worker `trinkduell-api` (Hono, TypeScript, Ordner `api/`). Altbestand `server/` bleibt bis zur Produktionsabnahme als Referenz erhalten. |
+| Backend | Cloudflare Worker `trinkduell-api` (Hono, TypeScript, Ordner `api/`). |
 | Datenbank | Cloudflare D1 (SQLite, **EU-Jurisdiktion**, Schema in `api/migrations/`) |
 | Spielräume | Cloudflare Durable Objects (`GameRoom`, SQLite-Storage, eins pro Raumcode) |
 | Bildspeicher | Cloudflare R2 (Binding `UPLOADS`, signierte Worker-PUT-Route, Auslieferung über `cdn.trinkduell.com`) |
 | Auth | JWT (HS256 über WebCrypto, 30 Tage), Passwörter PBKDF2-SHA256 über WebCrypto |
-| E-Mail | Resend (optional, nur Passwort-Reset) |
+| E-Mail | Resend oder Cloudflare Email Sending (konfigurierbar, für Passwort-Reset) |
 | Karte | Leaflet + CARTO-„Dark Matter"-Kacheln (OSM-basiert, kein API-Key) |
+| Landingpage | Cloudflare Worker `trinkduell-site` (`site/`, `https://trinkduell.com`) |
 
 ### Infrastruktur
 
 - **Backend:** Cloudflare Worker `trinkduell-api` (Ordner `api/`), Free-Plan (10 ms CPU/Request, D1 EU, R2-Binding, Durable Object `GameRoom` mit SQLite-Storage, Cron Triggers).
-- **Öffentlich:** `https://api.trinkduell.com` (Custom Domain auf den Worker; der frühere Proxmox-LXC + Cloudflare Tunnel ist abgelöst).
-- **Web-App:** zwei Hosts, beide bauen automatisch bei jedem Push auf `main`:
-  `https://webapp.trinkduell.com` (Netlify) und `https://cloud.trinkduell.com`
-  (Cloudflare Workers, Worker `trinkduell-expo`). Der SPA-Fallback ist pro Host konfiguriert, siehe
-  Abschnitt 6.
+- **Öffentlich:** `https://api.trinkduell.com` (Custom Domain auf den Worker; der frühere Proxmox-LXC + Cloudflare Tunnel ist abgelöst und `server/` wurde entfernt).
+- **Web-App:** Cloudflare Workers Static Assets (Worker `trinkduell-expo`, `wrangler.jsonc`), bedient `https://cloud.trinkduell.com` und `https://webapp.trinkduell.com` (Netlify ist abgelöst).
+- **Landingpage & Rechtstexte:** Cloudflare Worker `trinkduell-site` (`site/`), bedient `https://trinkduell.com` und `https://www.trinkduell.com`.
 
 Details in [`CLOUDFLARE_DEPLOYMENT.md`](./CLOUDFLARE_DEPLOYMENT.md) und
 [`EMAIL_SETUP.md`](./EMAIL_SETUP.md).
 
-> **Backend-Änderungen sind erst nach `wrangler deploy` live.** Netlify/Web-Worker aktualisieren
+> **Backend-Änderungen sind erst nach `wrangler deploy` live.** Der Web-Worker aktualisiert
 > nur das Frontend. Wenn eine neue API-Route „nicht funktioniert", ist fast
 > immer der Worker `trinkduell-api` noch alt.
 
@@ -340,32 +339,33 @@ Ich hab noch nie, Wer würde eher, Wortbombe, Busfahrer.
 ### Tests
 
 ```bash
-npm test          # 75 Tests, ca. 25 Sekunden
+npm test          # 456+ Tests gegen echten lokalen Cloudflare Worker (wrangler dev)
 ```
 
-`node --test` startet für jede Testdatei den **echten** Server in einem
-eigenen Prozess — gegen eine Wegwerf-Datenbank in `os.tmpdir()`, die danach
-gelöscht wird. `server/db.json` wird dabei nie angefasst (siehe
-`TRINKDUELL_DB_FILE` in `server/db.js`). Keine zusätzliche Abhängigkeit,
-alles über Node's eingebauten Test-Runner.
+`node --test --test-concurrency=4` startet für jede Testdatei den **echten**
+Cloudflare Worker (`api/`) über `wrangler dev --local` gegen eine isolierte
+Wegwerf-D1/R2/DO-Instanz in `os.tmpdir()`, die danach gelöscht wird. Keine
+zusätzliche Test-Abhängigkeit, alles über Node's eingebauten Test-Runner.
 
 | Datei | Inhalt |
 |---|---|
-| `tests/asyncerrors.test.js` | Ein Routenfehler beendet den Server nicht |
-| `tests/auth.test.js` | Passwort-Reset, Rate-Limiting, Session-Invalidierung |
+| `tests/admin.test.js` | Admin-Konsole, Zugriffsschutz (404), Ban, Reset, Broadcast, Räume |
+| `tests/asyncerrors.test.js` | Routenfehler fangen, Fault-Routen in Produktion aus |
+| `tests/auth.test.js` | Registrierung, PBKDF2-Latenz, Passwort-Reset, Rate-Limiting, Session-Invalidierung |
 | `tests/authorization.test.js` | Wer darf was sehen und ändern |
 | `tests/barcode.test.js` | EAN-Prüfung, Community-Datenbank |
 | `tests/changepassword.test.js` | Passwort ändern, Wirkung auf Sitzungen |
 | `tests/eventsquests.test.js` | Events, Beitritt per Code, Quest-Fortschritt |
+| `tests/feedgroups.test.js`, `feedreactions.test.js` | Freunde-/Gruppen-Feed und Reaktionen |
+| `tests/gameengine.test.js`, `gamerooms.test.js` | Durable-Object-Spielräume, ETag/304, Neustart-Persistenz |
+| `tests/groupinvite.test.js`, `groupmembers.test.js` | Einladungscode, Mitgliederverwaltung, Verlassen |
 | `tests/hiddendrinks.test.js` | Ausgeblendete Getränke: nicht wählbar, aber auflösbar |
-| `tests/groupinvite.test.js` | Einladungscode, Beitritt, Rotation |
-| `tests/groupmembers.test.js` | Mitglieder hinzufügen/entfernen, Gruppe verlassen |
-| `tests/moderation.test.js` | Blockieren und Melden |
-| `tests/moderationview.test.js` | Zugriffsschutz der Meldungsansicht, Statuswechsel |
-| `tests/push.test.js` | Push-Versand, Empfängerauswahl |
+| `tests/moderation.test.js`, `moderationview.test.js` | Blockieren, Melden, Meldungsansicht |
+| `tests/push.test.js` | Gebündelter Push-Versand, Empfängerauswahl |
 | `tests/quickpicks.test.js` | Katalog-Sichtbarkeit, persönliche Schnellwahl |
-| `tests/schema.test.js` | Indizes stehen nicht vor ihren `ALTER`-Zeilen |
-| `tests/uploads.test.js` | Presigned URLs, Bildvalidierung, EXIF |
+| `tests/schema.test.js` | D1-Migrationsnummerierung, Index-Reihenfolge, `posts`-FK-Regel |
+| `tests/storyGraph.test.js`, `storylets.test.js` | Story-Engine v1–v3 |
+| `tests/uploads.test.js` | Signierte Worker-PUT-URLs, HMAC, Ablauf, Magic-Bytes, R2 |
 | `tests/unread.test.js` | Ungelesen-Zähler, Lesestände |
 | `tests/validation.test.js` | Eingabegrenzen, Body-Größe, CORS, Fehlerform |
 
@@ -408,58 +408,28 @@ Der wirksame Hebel für „lädt beim zweiten Mal sofort" ist **Caching per
 Service Worker**, nicht Splitting — und der ist inzwischen umgesetzt (siehe
 unten).
 
-### Web-Hosting (Netlify und Cloudflare Workers)
+### Web-Hosting (Cloudflare Workers Static Assets)
 
 `expo export --platform web` erzeugt **echte HTML-Dateien pro Route**
 (`feed.html`, `login.html`, …), Deep Links funktionieren also ohne
 Zusatzregel. Ein Fallback braucht es nur für Pfade, zu denen keine Datei
 gehört.
 
-**Der Fallback ist pro Host verschieden konfiguriert — und das muss so sein:**
+| Datei | Zweck |
+|---|---|
+| `public/_headers` | `sw.js` nie cachen, gehashte Assets ewig, Basis-Header |
+| `wrangler.jsonc` | Worker `trinkduell-expo` mit `not_found_handling: "single-page-application"` |
 
-| Datei | Gilt für | Zweck |
-|---|---|---|
-| `public/_headers` | beide | `sw.js` nie cachen, gehashte Assets ewig, Basis-Header |
-| `wrangler.jsonc` | Cloudflare | `not_found_handling: "single-page-application"` |
-| `netlify.toml` | Netlify | `[[redirects]]` mit `status = 200` |
+`wrangler.jsonc` liegt bewusst im Repo: es fixiert `compatibility_date` und
+`not_found_handling: "single-page-application"`, damit Workers Static Assets
+unbekannte Routen ohne Weiterleitung an `/index.html` übergibt (in `_redirects`
+sind bei Workers Static Assets keine 200-Rewrites erlaubt). Netlify (`netlify.toml`)
+wurde mit dem Umzug auf Cloudflare abgelöst.
 
-Bis 18.08.2026 stand der Fallback als `/*  /index.html  200` in
-`public/_redirects` und galt für beide. Das ließ das Cloudflare-Deploy
-scheitern:
-
-> Invalid _redirects configuration: Line 10: Infinite loop detected in this
-> rule.
-
-Zwei Gründe, jeder für sich ausreichend:
-
-1. **Workers Static Assets unterstützt in `_redirects` keine Rewrites.**
-   Erlaubt sind dort ausschließlich echte Weiterleitungen (301/302/303/307/308).
-   Ein 200er ist etwas anderes als eine Weiterleitung und wird abgewiesen.
-2. Das automatische `html_handling` normalisiert `/index.html` zu `/` — was
-   die Regel `/*` sofort wieder auslöst. Daher die Schleifenmeldung.
-
-`netlify.toml` liegt bewusst im **Stammverzeichnis** und nicht in `public/`:
-so wandert es nicht nach `dist/` und Wrangler bekommt es nie zu sehen. Wäre es
-in `public/`, wäre nichts gewonnen — beide Hosts bekommen dasselbe `dist/`.
-
-**`wrangler.jsonc` gehört ins Repo**, obwohl `wrangler deploy` auch ohne läuft.
-Ohne die Datei erzeugt Wrangler bei jedem Build eine neue Konfiguration, setzt
-dabei `compatibility_date` auf den **Build-Tag** (das Laufzeitverhalten ändert
-sich also von Deploy zu Deploy, ohne dass im Repo eine Zeile anders wäre) und
-kennt kein `not_found_handling`. Nebenbei hat dieser Automatismus bei jedem
-Lauf die `.gitignore` verändert; `.wrangler/` steht deshalb jetzt dort drin.
-
-**Neue Domain → CORS anpassen.** Das ist der Schritt, der beim Umzug vergessen
-wird: eine neue Hosting-Domain wird von der API abgewiesen, bis ihre Origin in
-der Allow-List steht. Zwei Stellen:
-
-1. `DEFAULT_ALLOWED_ORIGINS` in `server/index.js` (für frische Klone)
-2. `ALLOWED_ORIGINS` in `server/.env` auf dem Server — **ersetzt** die
-   Standardliste, ergänzt sie nicht. Alle Domains müssen also aufgezählt
-   werden.
-
-Aktuell live: `webapp.trinkduell.com` (Netlify) und `cloud.trinkduell.com`
-(Cloudflare Workers, Worker-Name `trinkduell-expo`).
+**Neue Domain → CORS anpassen.** Jede Web-Hosting-Domain muss in
+`ALLOWED_ORIGINS` in `api/wrangler.jsonc` stehen (für lokale Entwicklung in
+`api/.dev.vars`). Aktuell konfiguriert: `webapp.trinkduell.com`,
+`cloud.trinkduell.com`, `trinkduell.com`, `www.trinkduell.com`.
 
 `public/_headers` liefert seit 18.08.2026 eine **Report-Only**-CSP: der
 Browser meldet Verstösse in der Konsole und blockiert nichts. Sie blind
@@ -650,7 +620,7 @@ Beides ist im Browser prinzipiell nicht testbar und daher noch nie gelaufen:
 ### Lokal testen
 
 ```bash
-node server/index.js          # Backend auf :5000 (nutzt db.json)
+npm run api:dev               # Cloudflare Worker lokal auf :8787 (braucht api/.dev.vars)
 npx expo start --web          # App auf :8081
 ```
 
@@ -663,17 +633,21 @@ Dabei `ACTIVE_ENV` in `src/services/config.ts` auf `"local"` stellen — und
 
 | Datei | Inhalt |
 |---|---|
-| `server/index.js` | Alle API-Routen |
-| `server/db.js` | Datenzugriff, **beide** DB-Modi |
-| `tests/helpers/server.js` | Startet den echten Server für die Tests |
+| `api/src/index.ts` | Cloudflare Worker Entry, Middleware, Router, Cron |
+| `api/src/db/` | D1-Datenzugriff (`users`, `drinks`, `logs`, `social`, `feed`, `messages`, `games`) |
+| `api/src/games/GameRoom.ts` | SQLite-Durable-Object für Multiplayer-Spielräume |
+| `tests/helpers/server.js` | Startet `wrangler dev --local` für isolierte Tests |
+| `src/legal/content.ts` | Gemeinsame Quelle für Datenschutz, AGB und Impressum (App + Landingpage) |
+| `site/` | Statischer Cloudflare Worker `trinkduell-site` (`trinkduell.com`) |
 | `src/services/api.ts` | API-Client, Circuit Breaker, Offline-Fallbacks |
 | `src/services/mockData.ts` | Lokale DB + Typen (`User`, `FeedItem`, …) |
 | `src/services/config.ts` | `ACTIVE_ENV`, API-URLs |
 | `src/services/location.ts` | Standort-Modi |
 | `src/games/content.ts` | Alle Spieltexte (Fragen/Kategorien) |
 | `src/app/(tabs)/games.tsx` | Spiele-Übersicht + `GAME_CATALOG` |
-| `docs/PROXMOX_DEPLOYMENT.md` | Server-Setup |
-| `docs/EMAIL_SETUP.md` | Resend-Konfiguration |
+| `docs/CLOUDFLARE_DEPLOYMENT.md` | Worker-Setup, Secrets, Migrationen, Backups, Free-Plan-Limits |
+| `docs/EMAIL_SETUP.md` | E-Mail-Konfiguration (Resend / Cloudflare Email Sending) |
+| `docs/store/` | Store-Texte, Review-Notizen, Datenschutz- & Altersfreigabe-Angaben |
 
 **Neues Spiel hinzufügen:** Eintrag in `GAME_CATALOG` (`games.tsx`),
 Komponente unter `src/components/games/` mit `GameShell`, Texte in

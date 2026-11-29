@@ -1,114 +1,85 @@
-// Reihenfolge der Schema-Migration.
+// Statische Prüfung der D1-Migrationen unter `api/migrations/`.
 //
-// Statische Prüfung, keine echte Datenbank: die Testsuite läuft im
-// JSON-Modus, ein Postgres steht hier nicht zur Verfügung. Der Fehler, den
-// dieser Test verhindert, ist aber rein struktureller Natur und damit auch
-// statisch erkennbar.
-//
-// Der Fall, der auf dem Produktionsserver zugeschlagen hat:
-// `schema.sql` enthielt einen Index auf `drinks(ean)`, während die Spalte
-// selbst erst per ALTER TABLE in db.js nachgerüstet wurde. Auf einer
-// bestehenden Datenbank existierte die Spalte nicht, der Index schlug fehl —
-// und weil schema.sql als EIN Query läuft, riss er alle folgenden Anweisungen
-// mit, inklusive der ALTER-Zeile, die die Spalte angelegt hätte. Ergebnis: ein
-// Server, der läuft, aber ein unvollständiges Schema hat.
+// Stellt sicher, dass:
+// 1. Alle Migrationen sauber fortlaufend nummeriert sind (`0001_...`, `0002_...`).
+// 2. Jeder CREATE INDEX nur auf Tabellen zeigt, die davor angelegt wurden.
+// 3. `posts.user_id` bewusst keinen Foreign Key auf `users(id)` trägt (System-Posts).
+// 4. Die beiden bekannten Getränke-Dubletten im Seed ausgeblendet (`hidden = 1`) bleiben.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const SERVER_DIR = path.join(__dirname, "..", "server");
-const schemaSql = fs.readFileSync(path.join(SERVER_DIR, "schema.sql"), "utf8");
-const dbJs = fs.readFileSync(path.join(SERVER_DIR, "db.js"), "utf8");
+const MIGRATIONS_DIR = path.join(__dirname, "..", "api", "migrations");
 
-/** Spalten, die nur per ALTER TABLE entstehen — auf alten DBs also fehlen. */
-function columnsAddedByAlter() {
-  return [...dbJs.matchAll(/ALTER TABLE (\w+) ADD COLUMN IF NOT EXISTS (\w+)/g)].map((m) => ({
-    table: m[1],
-    column: m[2],
+function readMigrations() {
+  const files = fs
+    .readdirSync(MIGRATIONS_DIR)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  return files.map((file) => ({
+    file,
+    sql: fs.readFileSync(path.join(MIGRATIONS_DIR, file), "utf8"),
   }));
 }
 
-/** Indizes, die schema.sql anlegt. */
-function indexesInSchemaSql() {
-  return [
-    ...schemaSql.matchAll(/CREATE\s+(?:UNIQUE\s+)?INDEX[^;]*?ON\s+(\w+)\s*\(([^)]*)\)[^;]*;/gi),
-  ].map((m) => ({
-    table: m[1],
-    columns: m[2].split(",").map((c) => c.trim()),
-    statement: m[0].replace(/\s+/g, " ").slice(0, 80),
-  }));
-}
+test("D1-Schema-Migrationen", async (t) => {
+  const migrations = readMigrations();
 
-test("Schema-Migration", async (t) => {
-  await t.test("kein Index in schema.sql hängt von einer nachgerüsteten Spalte ab", () => {
-    const added = columnsAddedByAlter();
-    assert.ok(added.length > 0, "Die ALTER-Zeilen sollten gefunden werden");
+  await t.test("sind fortlaufend nummeriert (`0001_...`, `0002_...`, ...)", () => {
+    assert.ok(migrations.length >= 2, "Mindestens Init- und Seed-Migration erwartet");
+    migrations.forEach((m, idx) => {
+      const expectedPrefix = `${String(idx + 1).padStart(4, "0")}_`;
+      assert.ok(
+        m.file.startsWith(expectedPrefix),
+        `Migration ${m.file} muss mit ${expectedPrefix} beginnen`
+      );
+    });
+  });
 
-    const offenders = [];
-    for (const index of indexesInSchemaSql()) {
-      for (const column of index.columns) {
-        if (added.some((a) => a.table === index.table && a.column === column)) {
-          offenders.push(`${index.table}(${column}): ${index.statement}`);
+  await t.test("legen Indizes nur auf zuvor erzeugten Tabellen an", () => {
+    const knownTables = new Set();
+    for (const { file, sql } of migrations) {
+      const statements = sql.split(";");
+      for (const raw of statements) {
+        const stmt = raw.trim();
+        if (!stmt) continue;
+        const createTable = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)/i.exec(stmt);
+        if (createTable) {
+          knownTables.add(createTable[1].toLowerCase());
+          continue;
+        }
+        const createIndex = /CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?\w+\s+ON\s+(\w+)\s*\(/i.exec(
+          stmt
+        );
+        if (createIndex) {
+          const table = createIndex[1].toLowerCase();
+          assert.ok(
+            knownTables.has(table),
+            `Index in ${file} verweist auf unbekannte Tabelle '${table}'`
+          );
         }
       }
     }
+  });
 
-    assert.deepEqual(
-      offenders,
-      [],
-      "Solche Indizes gehören in die Migrationsphase von initPgSchema(), nicht in schema.sql —\n" +
-        "sonst scheitern sie auf bestehenden Datenbanken und verhindern die ALTER-Zeilen:\n  " +
-        offenders.join("\n  ")
+  await t.test("`posts.user_id` trägt keinen Foreign Key auf `users(id)` (Systembeiträge)", () => {
+    const init = migrations[0].sql;
+    const postsBlock = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?posts\s*\(([\s\S]*?)\);/i.exec(
+      init
     );
-  });
-
-  await t.test("Indizes auf nachgerüsteten Spalten stehen nach ihrem ALTER", () => {
-    // Jeder Index in db.js muss nach dem ALTER stehen, das seine Spalte anlegt.
-    const indexMatches = [
-      ...dbJs.matchAll(/CREATE\s+(?:UNIQUE\s+)?INDEX[^"]*?ON\s+(\w+)\s*\(([^)]*)\)/gi),
-    ];
-    assert.ok(indexMatches.length > 0, "In db.js sollte mindestens ein Index angelegt werden");
-
-    for (const match of indexMatches) {
-      const table = match[1];
-      const columns = match[2].split(",").map((c) => c.trim());
-      const indexPos = match.index;
-
-      for (const column of columns) {
-        const alterPattern = new RegExp(
-          `ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${column}\\b`
-        );
-        const alterMatch = alterPattern.exec(dbJs);
-        if (!alterMatch) continue; // Spalte kommt aus schema.sql, unkritisch
-
-        assert.ok(
-          alterMatch.index < indexPos,
-          `Index auf ${table}(${column}) wird angelegt, bevor die Spalte existiert`
-        );
-      }
-    }
-  });
-
-  await t.test("markiert die Initialisierung erst bei Erfolg als erledigt", () => {
-    // Vorher stand `pgInitialized = true` VOR dem await: ein einmaliger
-    // Fehlschlag bedeutete, dass nie wieder versucht wurde und der Server
-    // dauerhaft mit kaputtem Schema weiterlief.
+    assert.ok(postsBlock, "Tabelle `posts` muss in 0001_init.sql definiert sein");
     assert.ok(
-      /pgInitialized = await initPgSchema\(\)/.test(dbJs),
-      "initPgSchema() muss den Erfolg zurückgeben und pgInitialized daraus gesetzt werden"
-    );
-    assert.ok(
-      !/pgInitialized = true;\s*\n\s*await initPgSchema/.test(dbJs),
-      "pgInitialized darf nicht vor dem await gesetzt werden"
+      !/REFERENCES\s+users\s*\(/i.test(postsBlock[1]),
+      "System-Posts schreiben user_id='system' — posts darf keinen FK auf users(id) haben"
     );
   });
 
-  await t.test("initPgSchema meldet Erfolg und Misserfolg zurück", () => {
-    const body = dbJs.slice(dbJs.indexOf("async function initPgSchema"));
-    const untilNextFn = body.slice(0, body.indexOf("\nasync function loadDb"));
-
-    assert.ok(/return true;/.test(untilNextFn), "Erfolgsfall muss true liefern");
-    assert.ok(/return false;/.test(untilNextFn), "Fehlerfall muss false liefern");
+  await t.test("Seed blendet bekannte Getränke-Dubletten über `hidden = 1` aus", () => {
+    const seed = migrations.find((m) => m.file.includes("seed"));
+    assert.ok(seed, "Seed-Migration erwartet");
+    assert.match(seed.sql, /drink-beer-500/, "Dublette drink-beer-500 muss im Seed stehen");
+    assert.match(seed.sql, /drink-beer-pils/, "Dublette drink-beer-pils muss im Seed stehen");
+    assert.match(seed.sql, /hidden\s*=\s*1/i, "Dubletten müssen im Seed ausgeblendet sein");
   });
 });
