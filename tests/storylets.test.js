@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const engine = require("../server/games/storyEngine");
+const engine = require("../api/src/games/storyEngine.ts");
 
 /**
  * Regeln der Storylet-Engine, direkt am Modul geprüft.

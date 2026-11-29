@@ -1,6 +1,8 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { shuffle, renderTemplate } = require("./template");
+const storyGraph = require("./storyGraph");
 
 /**
  * Story-Engine für die Multi-Device-RPGs.
@@ -35,6 +37,25 @@ function loadStories() {
     try {
       const raw = fs.readFileSync(path.join(STORY_DIR, file), "utf-8");
       const story = JSON.parse(raw);
+
+      // Drittes Format (v3): der kausale Erzählgraph. Strukturfehler sind
+      // tödlich für DIESE Story — ein Graph mit totem Verweis oder einem Ast,
+      // der vor Runde 10 endet, würde mitten im Spiel hängen bleiben.
+      if (story.format === "graph") {
+        const { errors, warnings } = storyGraph.validateGraph(story);
+        if (errors.length > 0) {
+          console.error(
+            `[StoryEngine] ${file}: Story-Graph ungültig — übersprungen:\n  - ${errors.join("\n  - ")}`
+          );
+          continue;
+        }
+        if (warnings.length > 0) {
+          console.warn(`[StoryEngine] ${file}: ${warnings.length} Hinweise (Textlängen, ungenutzte Wahlen).`);
+        }
+        stories.set(story.id, Object.freeze(story));
+        continue;
+      }
+
       // Zwei Formate: die festen Drei-Akt-Spiele über `chapters`, und der
       // Storylet-Pool über `storylets` + `structure`.
       const hatKapitel = Array.isArray(story.chapters) && story.chapters.length > 0;
@@ -82,7 +103,9 @@ function listStories() {
     icon: s.icon,
     tagline: s.tagline,
     description: s.description,
-    chapterCount: Array.isArray(s.chapters)
+    chapterCount: storyGraph.isGraphFormat(s)
+      ? storyGraph.TOTAL_ROUNDS
+      : Array.isArray(s.chapters)
       ? s.chapters.length
       : s.structure && Array.isArray(s.structure.acts)
         ? s.structure.acts.reduce((sum, a) => sum + (a.count || 0), 0)
@@ -90,99 +113,8 @@ function listStories() {
   }));
 }
 
-/**
- * Fisher-Yates mit crypto. Das frühere `sort(() => Math.random() - 0.5)` war
- * kein Mischen: es liefert je nach Sortieralgorithmus messbar ungleiche
- * Verteilungen — und wer welche Rolle bekommt, ist die eine Sache in diesem
- * Spiel, die wirklich zufällig sein muss.
- */
-function shuffle(list) {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = crypto.randomInt(i + 1);
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-
-/**
- * Ersetzt die Platzhalter einer Vorlage.
- *
- *   {{player:2|Ersatz}}  Name des 2. Spielers der übergebenen Reihenfolge
- *   {{randomPlayer}}     zufälliger Spieler — innerhalb EINES Aufrufs stabil,
- *                        damit „X wirkt seltsam. Ist X besessen?" dieselbe
- *                        Person meint
- *   {{lastPlayer}}       letzter Spieler der Reihenfolge
- *   {{pick:key}}         zufälliger Eintrag aus chapter.picks[key]
- *   {{role}}             Rollenname (nur in Rollen-Prompts)
- *   {{traitor}} {{condemned}}   Namen im Finale
- *   {{var:name}}         Story-Variable im Finale
- */
-function renderTemplate(template, ctx) {
-  if (typeof template !== "string") return "";
-
-  const players = ctx.players || [];
-  // Einmal ziehen, nicht pro Vorkommen.
-  const randomName = players.length
-    ? players[crypto.randomInt(players.length)].name
-    : null;
-
-  return template.replace(/\{\{([^}]+)\}\}/g, (match, body) => {
-    const [token, fallback] = body.split("|");
-    const [kind, arg] = token.trim().split(":");
-
-    let value = null;
-    switch (kind) {
-      case "player": {
-        const index = Number.parseInt(arg, 10) - 1;
-        value = players[index] ? players[index].name : null;
-        break;
-      }
-      case "randomPlayer":
-        value = randomName;
-        break;
-      case "lastPlayer":
-        value = players.length ? players[players.length - 1].name : null;
-        break;
-      case "pick": {
-        const options = (ctx.picks && ctx.picks[arg]) || [];
-        value = options.length ? options[crypto.randomInt(options.length)] : null;
-        break;
-      }
-      case "role":
-        value = ctx.role || null;
-        break;
-      case "other":
-        value = ctx.other || null;
-        break;
-      case "traitor":
-        value = ctx.traitor || null;
-        break;
-      case "condemned":
-        value = ctx.condemned || null;
-        break;
-      case "var":
-        value = ctx.variables && ctx.variables[arg] !== undefined
-          ? String(ctx.variables[arg])
-          : null;
-        break;
-      // Rückgriff auf das Sitzungsgedächtnis: der Name der Person, die
-      // zuletzt etwas dieser Art getan hat.
-      case "memory": {
-        const treffer = (ctx.memory || []).filter((m) => m.kind === arg);
-        value = treffer.length ? treffer[treffer.length - 1].playerName : null;
-        break;
-      }
-      default:
-        value = null;
-    }
-
-    if (value === null || value === undefined || value === "") {
-      return fallback !== undefined ? fallback : match;
-    }
-    return value;
-  });
-}
+// shuffle() und renderTemplate() liegen seit Engine v3 in ./template.js —
+// beide Formate (Storylets und Erzählgraph) teilen sie sich.
 
 /**
  * Verteilt die Rollen. Die festen Rollen gehen der Reihe nach an die
@@ -717,6 +649,8 @@ module.exports = {
   initialVariables,
   applyChoice,
   evaluateFinale,
+  // Erzählgraph (v3) — die Laufzeit liegt in ./storyGraph.js
+  isGraphFormat: storyGraph.isGraphFormat,
   // Für Tests
   _renderTemplate: renderTemplate,
   _shuffle: shuffle,

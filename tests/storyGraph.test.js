@@ -1,0 +1,574 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const graph = require("../api/src/games/storyGraph.ts");
+
+/**
+ * Regeln der Story-Engine v3 (Erzählgraph), direkt am Modul geprüft.
+ *
+ * Getestet wird gegen einen Mini-Graphen mit Kurztexten — die Textlängen
+ * prüft der Validator dabei nur als Warnung. Das echte Content-Pack bekommt
+ * in Phase 2 einen eigenen Test mit `strictText: true`.
+ */
+
+const AB = [
+  { id: "a", label: "Option A" },
+  { id: "b", label: "Option B" },
+];
+
+function hook(type, extra = {}) {
+  return { type, publicInstruction: "Alle stoßen an.", sips: 1, jokerAllowed: true, ...extra };
+}
+
+function branch(id, trigger, nextNodeId, stateChanges) {
+  const b = { id, trigger, resolutionText: `Folge von ${id}.`, nextNodeId };
+  if (stateChanges) b.stateChanges = stateChanges;
+  return b;
+}
+
+function miniGraph() {
+  const nodes = {};
+  const add = (n) => {
+    nodes[n.id] = {
+      privateInsights: [],
+      title: `Titel ${n.id}`,
+      publicNarrative: `Szene ${n.id}: {{player:1|Jemand}} schaut aus dem Fenster.`,
+      act: graph.actOfRound(n.round),
+      ...n,
+    };
+  };
+
+  add({
+    id: "n1",
+    round: 1,
+    drinkingHook: hook("alibi_toast"),
+    interaction: { mode: "majority_branch", deadlineSec: 60, discussionPrompt: "Was tut ihr?", choices: AB },
+    branches: [
+      branch("n1_a", { type: "choice_majority", choiceId: "a" }, "n2a", { hinweiseDelta: 1, setFlags: ["searched"] }),
+      branch("n1_b", { type: "choice_majority", choiceId: "b" }, "n2b", { panikDelta: -5 }),
+      branch("n1_fb", { type: "fallback" }, "n2b", { panikDelta: 10 }),
+    ],
+  });
+
+  for (const id of ["n2a", "n2b"]) {
+    add({
+      id,
+      round: 2,
+      privateInsights: id === "n2a" ? [{ forRole: "murderer", secretText: "Du weißt, wo der Schlüssel liegt." }] : [],
+      drinkingHook:
+        id === "n2a"
+          ? hook("nerve_check", { reward: { secretText: "Ein blutiger Schlüssel.", grantFlag: "has_bloody_key" } })
+          : hook("alibi_toast"),
+      interaction: {
+        mode: "role_sabotage_check",
+        deadlineSec: 60,
+        discussionPrompt: "Welches Abteil?",
+        choices: [
+          { id: "x", label: "Durchsuchen" },
+          { id: "y", label: "Warten" },
+          { id: "sabotage", label: "Spur verwischen", onlyForRole: "murderer", coverAs: "x" },
+          { id: "bold", label: "Mutig vorgehen", requiresSipsOrJoker: 2 },
+        ],
+      },
+      branches: [
+        branch(`${id}_sab`, { type: "choice_selected_by_any", choiceId: "sabotage" }, "n3", {
+          panikDelta: 20,
+          setFlags: ["sabotaged"],
+        }),
+        branch(`${id}_x`, { type: "choice_majority", choiceId: "x" }, "n3", { hinweiseDelta: 1 }),
+        branch(`${id}_fb`, { type: "fallback" }, "n3"),
+      ],
+    });
+  }
+
+  add({
+    id: "n3",
+    round: 3,
+    drinkingHook: hook("interrogation_bailout", {
+      publicInstruction: "{{hookTarget}} packt aus oder trinkt.",
+      onComplete: { misstrauenDelta: 10 },
+    }),
+    interaction: { mode: "suspect_vote", deadlineSec: 60, discussionPrompt: "Wen verdächtigt ihr?", choices: [] },
+    branches: [
+      branch("n3_caught", { type: "suspect_has_allegiance", allegiance: "traitor" }, "n4", {
+        hinweiseDelta: 1,
+        setFlags: ["caught_early"],
+      }),
+      branch("n3_fb", { type: "fallback" }, "n4", {
+        misstrauenDelta: 20,
+        grantPlayerFlags: [{ to: "suspect", flag: "wrongly_accused" }],
+        rememberEvent: { kind: "accused", text: "{{suspect|Niemand}} wurde verdächtigt." },
+      }),
+    ],
+  });
+
+  add({
+    id: "n4",
+    round: 4,
+    drinkingHook: hook("secret_pact", {
+      publicInstruction: "Zwei von euch haben eine geheime Anweisung.",
+      privateInstruction: "Stoß unauffällig mit {{pactPartner}} an.",
+      onComplete: { grantPlayerFlags: [{ to: "hookTargets", flag: "pact_protected" }] },
+    }),
+    interaction: { mode: "majority_branch", deadlineSec: 60, discussionPrompt: "Weiter?", choices: AB },
+    branches: [
+      branch("n4_a", { type: "choice_majority", choiceId: "a" }, "n5", { panikDelta: 20 }),
+      branch("n4_b", { type: "choice_threshold", choiceId: "b", minShare: 0.5 }, "n5"),
+      branch("n4_fb", { type: "fallback" }, "n5"),
+    ],
+  });
+
+  for (let r = 5; r <= 9; r++) {
+    add({
+      id: `n${r}`,
+      round: r,
+      privateInsights: r === 5 ? [{ requiresFlag: "has_bloody_key", secretText: "Der Schlüssel passt zu Abteil 7." }] : [],
+      drinkingHook: hook("alibi_toast"),
+      interaction: { mode: "majority_branch", deadlineSec: 60, discussionPrompt: "Weiter?", choices: AB },
+      branches: [
+        branch(`n${r}_a`, { type: "choice_majority", choiceId: "a" }, `n${r + 1}`, { panikDelta: 20, hinweiseDelta: 1 }),
+        branch(`n${r}_fb`, { type: "fallback" }, `n${r + 1}`),
+      ],
+    });
+  }
+
+  add({
+    id: "n10",
+    round: 10,
+    drinkingHook: hook("alibi_toast"),
+    interaction: { mode: "suspect_vote", deadlineSec: 90, discussionPrompt: "Die Anklage.", choices: [] },
+    branches: [branch("n10_fb", { type: "fallback" }, graph.END_NODE)],
+  });
+
+  return {
+    id: "mini",
+    format: "graph",
+    title: "Mini-Express",
+    minPlayers: 4,
+    maxPlayers: 8,
+    jokersPerPlayer: 2,
+    startNodeId: "n1",
+    roles: [
+      { id: "murderer", name: "Mörder", allegiance: "traitor", secretPrompt: "Du warst es." },
+      { id: "detective", name: "Detektiv", allegiance: "town", secretPrompt: "Finde den Täter." },
+      { id: "doctor", name: "Leibarzt", allegiance: "town", minPlayers: 5, secretPrompt: "Untersuche die Leiche." },
+      {
+        id: "accomplice",
+        name: "Komplize",
+        allegiance: "traitor",
+        minPlayers: 6,
+        secretPrompt: "Du deckst {{rolePlayer:murderer|den Mörder}}.",
+      },
+      { id: "passenger", name: "Passagier", allegiance: "town", filler: true, secretPrompt: "Du reist mit." },
+    ],
+    nodes,
+    endings: [
+      {
+        id: "caught",
+        title: "Gefasst",
+        winnerTeam: "Passagiere",
+        winnerAllegiance: "town",
+        conditions: [{ suspectAllegiance: "traitor" }],
+        summary: "{{condemned}} war es.",
+        penalties: [{ who: "allegiance:traitor", sips: 3, reason: "Erwischt" }],
+        rewards: [{ who: "winners", points: 50 }],
+      },
+      {
+        id: "chaos",
+        title: "Chaos",
+        winnerTeam: "Mörder",
+        winnerAllegiance: "traitor",
+        conditions: [{ var: "panik", atLeast: 80 }],
+        summary: "Panik regiert.",
+      },
+      { id: "escaped", title: "Entkommen", winnerTeam: "Mörder", winnerAllegiance: "traitor", summary: "{{traitor}} entkommt." },
+    ],
+  };
+}
+
+function setup(n = 6, mutate) {
+  const story = miniGraph();
+  if (mutate) mutate(story);
+  const players = Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `Spieler${i}`, points: 0, sipsTaken: 0 }));
+  const { assignments, seatOrder } = graph.assignGraphRoles(story, players);
+  for (const a of assignments) {
+    Object.assign(players.find((p) => p.id === a.playerId), {
+      roleId: a.roleId,
+      role: a.role,
+      allegiance: a.allegiance,
+      secretPrompt: a.secretPrompt,
+    });
+  }
+  const gs = graph.createGraphState(story, players, seatOrder);
+  const murderer = players.find((p) => p.roleId === "murderer");
+  const innocents = players.filter((p) => p.allegiance !== "traitor");
+  return { story, players, gs, murderer, innocents };
+}
+
+function choose(ctx, playerList, choiceId, payWith) {
+  for (const p of playerList) graph.submitChoice(ctx.story, ctx.gs, ctx.players, p.id, { choiceId, payWith });
+}
+
+function accuse(ctx, playerList, target) {
+  for (const p of playerList) graph.submitChoice(ctx.story, ctx.gs, ctx.players, p.id, { targetPlayerId: target.id });
+}
+
+function step(ctx) {
+  const res = graph.resolveNode(ctx.story, ctx.gs, ctx.players);
+  graph.advanceGraph(ctx.story, ctx.gs, ctx.players);
+  return res;
+}
+
+function errorsOf(mutate) {
+  const story = miniGraph();
+  mutate(story);
+  return graph.validateGraph(story).errors.join("\n");
+}
+
+// ─── Validator ───────────────────────────────────────────────────────────────
+
+test("Validator: der Mini-Graph ist strukturell gültig, Kurztexte sind nur Warnungen", () => {
+  const story = miniGraph();
+  const lax = graph.validateGraph(story);
+  assert.deepEqual(lax.errors, [], lax.errors.join("\n"));
+  assert.ok(lax.warnings.some((w) => w.includes("publicNarrative")), "Kurze Szenentexte werden angemahnt");
+
+  const strict = graph.validateGraph(story, { strictText: true });
+  assert.equal(strict.ok, false, "Mit strictText sind zu kurze Texte Fehler");
+});
+
+test("Validator: Kausalkette — tote Verweise, Rundensprünge und vorzeitiges Ende werden abgelehnt", () => {
+  assert.match(errorsOf((s) => (s.nodes.n1.branches[0].nextNodeId = "gibts_nicht")), /existiert nicht/);
+  assert.match(errorsOf((s) => (s.nodes.n1.branches[0].nextNodeId = "n3")), /springt von Runde 1 nach Runde 3/);
+  assert.match(errorsOf((s) => (s.nodes.n5.branches[0].nextNodeId = graph.END_NODE)), /darf kein Ast das Spiel beenden/);
+  assert.match(errorsOf((s) => (s.nodes.n10.branches[0].nextNodeId = "n1")), /muss auf EVALUATE_ENDING zeigen/);
+  assert.match(errorsOf((s) => (s.nodes.n4.act = 1)), /gehört zu Akt 2/);
+  assert.match(
+    errorsOf((s) => {
+      s.nodes.n2b.branches.forEach((b) => (b.nextNodeId = "n3"));
+      s.nodes.n1.branches.forEach((b) => (b.nextNodeId = "n2a"));
+    }),
+    /n2b: vom Start aus nicht erreichbar/
+  );
+});
+
+test("Validator: jede Runde braucht einen Fallback als letzten Ast", () => {
+  assert.match(errorsOf((s) => s.nodes.n1.branches.pop()), /letzte Ast muss `fallback` sein/);
+  assert.match(
+    errorsOf((s) => s.nodes.n1.branches.unshift(branch("früh", { type: "fallback" }, "n2a"))),
+    /`fallback` muss der letzte Ast sein/
+  );
+});
+
+test("Validator: Effekte über dem Rundenbudget sind Fehler", () => {
+  assert.match(errorsOf((s) => (s.nodes.n1.branches[0].stateChanges.hinweiseDelta = 2)), /hinweiseDelta` = 2/);
+  assert.match(errorsOf((s) => (s.nodes.n1.branches[1].stateChanges.panikDelta = 25)), /panikDelta` = 25/);
+  assert.match(errorsOf((s) => (s.nodes.n1.branches[1].stateChanges.panikDelta = -20)), /panikDelta` = -20/);
+  assert.match(errorsOf((s) => (s.nodes.n1.branches[1].stateChanges.panikDelt = 5)), /unbekanntes Feld `panikDelt`/);
+});
+
+test("Validator: Geheimnisse dürfen nicht in öffentliche Texte und Auszählungen", () => {
+  assert.match(
+    errorsOf((s) => (s.nodes.n1.publicNarrative = "{{rolePlayer:murderer}} steht am Fenster.")),
+    /privaten Platzhalter/
+  );
+  assert.match(errorsOf((s) => delete s.nodes.n2a.interaction.choices[2].coverAs), /braucht `coverAs`/);
+  assert.match(
+    errorsOf((s) => (s.nodes.n4.drinkingHook.publicInstruction = "{{hookTarget}} und jemand.")),
+    /darf die Partner nicht nennen/
+  );
+  assert.match(errorsOf((s) => (s.nodes.n2a.privateInsights[0].forRole = "butler")), /unbekannte Rolle `butler`/);
+  assert.match(errorsOf((s) => (s.nodes.n5.privateInsights[0].requiresFlag = "has_bloddy_key")), /wird nirgends gesetzt/);
+});
+
+test("Validator: Enden brauchen ein bedingungsloses Auffang-Ende", () => {
+  assert.match(
+    errorsOf((s) => (s.endings[2].conditions = [{ var: "panik", atMost: 10 }])),
+    /letzte Ende darf keine Bedingungen haben/
+  );
+});
+
+// ─── Rollen ──────────────────────────────────────────────────────────────────
+
+test("Rollen: Mörder immer dabei, Zusatzrollen erst ab ihrer Spielerzahl", () => {
+  for (let i = 0; i < 20; i++) {
+    const four = setup(4);
+    assert.equal(four.players.filter((p) => p.roleId === "murderer").length, 1);
+    assert.ok(!four.players.some((p) => p.roleId === "doctor"), "Leibarzt erst ab 5");
+    assert.ok(four.players.every((p) => p.roleId), "Jeder hat eine Rolle");
+  }
+  const six = setup(6);
+  assert.ok(six.players.some((p) => p.roleId === "doctor"));
+  const komplize = six.players.find((p) => p.roleId === "accomplice");
+  assert.ok(komplize.secretPrompt.includes(six.murderer.name), "Der Komplize kennt den Mörder");
+});
+
+// ─── Aggregation ─────────────────────────────────────────────────────────────
+
+test("Aggregation: sechs gleiche Stimmen ergeben EIN Effekt-Paket, nicht sechs", () => {
+  const ctx = setup(6);
+  choose(ctx, ctx.players, "a");
+  const res = step(ctx);
+  assert.equal(res.branchId, "n1_a");
+  assert.equal(ctx.gs.variables.hinweise, 1, "+1 Hinweis, egal wie viele zustimmen");
+  assert.equal(ctx.gs.nodeId, "n2a", "Die Wahl führt kausal in den passenden Folgeknoten");
+  assert.ok(ctx.gs.flags.includes("searched"));
+});
+
+test("Aggregation: Gleichstand und Schweigen landen im Fallback", () => {
+  const tie = setup(6);
+  choose(tie, tie.players.slice(0, 3), "a");
+  choose(tie, tie.players.slice(3), "b");
+  assert.equal(step(tie).branchId, "n1_fb");
+  assert.equal(tie.gs.variables.panik, 10);
+
+  const silent = setup(6);
+  assert.equal(step(silent).branchId, "n1_fb", "Fristablauf ohne Stimmen");
+});
+
+test("Sabotage schlägt die Mehrheit — und versteckt sich in der Auszählung", () => {
+  const ctx = setup(6);
+  choose(ctx, ctx.players, "a");
+  step(ctx);
+  assert.equal(ctx.gs.nodeId, "n2a");
+
+  const others = ctx.players.filter((p) => p.id !== ctx.murderer.id);
+  for (const p of others) {
+    assert.throws(
+      () => graph.submitChoice(ctx.story, ctx.gs, ctx.players, p.id, { choiceId: "sabotage" }),
+      /UNKNOWN_CHOICE/,
+      "Wer nicht Mörder ist, kennt die Sabotage nicht einmal"
+    );
+  }
+  choose(ctx, others, "x");
+  choose(ctx, [ctx.murderer], "sabotage");
+
+  const res = step(ctx);
+  assert.equal(res.branchId, "n2a_sab");
+  assert.deepEqual(res.tally, { x: 6 }, "Öffentlich sieht es aus wie sechs Stimmen für x");
+  const pub = graph.publicNodeState(ctx.gs);
+  assert.ok(!JSON.stringify(pub).includes("sabotage"), "Kein Wort von Sabotage in der öffentlichen Sicht");
+});
+
+test("Schwellenwert-Trigger: choice_threshold greift ab dem Anteil", () => {
+  const ctx = setup(4);
+  // n1 -> n2b -> n3 -> n4
+  choose(ctx, ctx.players, "b");
+  step(ctx);
+  step(ctx);
+  step(ctx);
+  assert.equal(ctx.gs.nodeId, "n4");
+  choose(ctx, ctx.players.slice(0, 2), "a");
+  choose(ctx, ctx.players.slice(2), "b");
+  assert.equal(step(ctx).branchId, "n4_b", "2 von 4 für b erreicht minShare 0.5, obwohl keine Mehrheit");
+});
+
+// ─── Verdacht ────────────────────────────────────────────────────────────────
+
+test("Verdächtigung: der Ast folgt der echten Gesinnung der verdächtigten Person", () => {
+  const ctx = setup(5);
+  choose(ctx, ctx.players, "b");
+  step(ctx);
+  step(ctx);
+  assert.equal(ctx.gs.nodeId, "n3");
+  accuse(ctx, ctx.players, ctx.murderer);
+  const res = step(ctx);
+  assert.equal(res.branchId, "n3_caught");
+  assert.equal(res.suspectId, ctx.murderer.id);
+
+  const wrong = setup(5);
+  choose(wrong, wrong.players, "b");
+  step(wrong);
+  step(wrong);
+  const opfer = wrong.innocents[0];
+  accuse(wrong, wrong.players, opfer);
+  const res2 = step(wrong);
+  assert.equal(res2.branchId, "n3_fb");
+  assert.ok(wrong.gs.playerFlags[opfer.id].includes("wrongly_accused"));
+  assert.ok(wrong.gs.memory.at(-1).text.includes(opfer.name), "Das Ereignis merkt sich den Namen");
+});
+
+// ─── Rundenbudget ────────────────────────────────────────────────────────────
+
+test("Rundenbudget: Ast und Hook zusammen überschreiten das Limit nicht", () => {
+  const ctx = setup(5);
+  choose(ctx, ctx.players, "b");
+  step(ctx);
+  step(ctx);
+  // n3: Hook-Ziel ist zufällig (noch kein Verdacht) — es bestätigt.
+  const target = ctx.gs.hook.targetIds[0];
+  graph.confirmHook(ctx.story, ctx.gs, ctx.players, target, { payWith: "sips" });
+  accuse(ctx, ctx.players, ctx.innocents[0]);
+  step(ctx);
+  // Fallback +20 Misstrauen, Hook +10 — gedeckelt auf +20.
+  assert.equal(ctx.gs.variables.misstrauen, 20);
+});
+
+test("Kein vorzeitiges Ende: Extremwerte beenden das Spiel nie vor Runde 10", () => {
+  const ctx = setup(8);
+  const rounds = [];
+  for (let i = 0; i < 30 && !ctx.gs.ended; i++) {
+    rounds.push(ctx.gs.round);
+    const node = ctx.story.nodes[ctx.gs.nodeId];
+    if (node.interaction.mode === "suspect_vote") accuse(ctx, ctx.players, ctx.innocents[0]);
+    else choose(ctx, ctx.players, node.interaction.choices[0].id);
+    step(ctx);
+  }
+  assert.deepEqual(rounds, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Genau zehn Runden, in Reihenfolge");
+  assert.equal(ctx.gs.variables.panik, 100, "Panik am Anschlag — und trotzdem lief es bis Runde 10");
+  assert.ok(ctx.gs.variables.hinweise <= 10);
+  assert.equal(ctx.gs.history.length, 10);
+  assert.equal(ctx.gs.ending.endingId, "chaos");
+});
+
+// ─── Enden ───────────────────────────────────────────────────────────────────
+
+function playTo10(ctx, firstChoice = "b") {
+  choose(ctx, ctx.players, firstChoice);
+  step(ctx);
+  while (ctx.gs.round < 10) step(ctx);
+}
+
+test("Enden: richtige Anklage in Runde 10 schlägt alles andere", () => {
+  const ctx = setup(6);
+  playTo10(ctx);
+  accuse(ctx, ctx.players, ctx.murderer);
+  step(ctx);
+  assert.equal(ctx.gs.ended, true);
+  assert.equal(ctx.gs.ending.endingId, "caught");
+  assert.ok(ctx.gs.ending.summary.includes(ctx.murderer.name));
+  assert.ok(ctx.gs.ending.drinkPenalties.some((d) => d.playerName === ctx.murderer.name && d.sips === 3));
+  assert.ok(ctx.innocents.every((p) => p.points === 50), "Die Gewinner bekommen Punkte");
+});
+
+test("Enden: falsche Anklage bei ruhiger Lage — der Mörder entkommt", () => {
+  const ctx = setup(6);
+  playTo10(ctx);
+  accuse(ctx, ctx.players, ctx.innocents[0]);
+  step(ctx);
+  assert.equal(ctx.gs.ending.endingId, "escaped");
+  assert.throws(() => graph.resolveNode(ctx.story, ctx.gs, ctx.players), /GAME_OVER/);
+});
+
+// ─── Geheimwissen & Trinkmechanik ────────────────────────────────────────────
+
+test("Geheimwissen: nach Rolle und nach erkauftem Flag", () => {
+  const ctx = setup(6);
+  choose(ctx, ctx.players, "a");
+  step(ctx);
+  assert.equal(ctx.gs.nodeId, "n2a");
+
+  for (const p of ctx.players) {
+    const own = graph.privateNodeState(ctx.gs, ctx.players, p.id);
+    assert.equal(own.insights.length, p.roleId === "murderer" ? 1 : 0, `${p.roleId} sieht das falsche Wissen`);
+    assert.equal(own.secretChoices.length, p.roleId === "murderer" ? 1 : 0);
+  }
+
+  // nerve_check: wer trinkt, bekommt den Hinweis SOFORT.
+  const mutig = ctx.innocents[0];
+  graph.confirmHook(ctx.story, ctx.gs, ctx.players, mutig.id, { payWith: "sips" });
+  assert.equal(mutig.sipsTaken, 1);
+  assert.ok(graph.privateNodeState(ctx.gs, ctx.players, mutig.id).insights.some((i) => i.kind === "reward"));
+
+  choose(ctx, ctx.players.filter((p) => p !== ctx.murderer), "y");
+  choose(ctx, [ctx.murderer], "y");
+  step(ctx); // -> n3
+  step(ctx); // -> n4
+  step(ctx); // -> n5
+  assert.equal(ctx.gs.nodeId, "n5");
+  for (const p of ctx.players) {
+    const n = graph.privateNodeState(ctx.gs, ctx.players, p.id).insights.length;
+    assert.equal(n, p.id === mutig.id ? 1 : 0, "Nur wer den Schlüssel hat, sieht das Folgewissen");
+  }
+});
+
+test("Joker & Schlucke: Bezahlpflicht, Joker-Limit, Joker-Verbot", () => {
+  const ctx = setup(4);
+  choose(ctx, ctx.players, "a");
+  step(ctx);
+  const [p0, p1, p2] = ctx.players;
+
+  assert.throws(() => graph.submitChoice(ctx.story, ctx.gs, ctx.players, p0.id, { choiceId: "bold" }), /PAYMENT_REQUIRED/);
+  graph.submitChoice(ctx.story, ctx.gs, ctx.players, p0.id, { choiceId: "bold", payWith: "sips" });
+  assert.equal(p0.sipsTaken, 2);
+  graph.submitChoice(ctx.story, ctx.gs, ctx.players, p1.id, { choiceId: "bold", payWith: "joker" });
+  assert.equal(ctx.gs.jokers[p1.id], 1);
+  assert.equal(p1.sipsTaken, 0);
+  assert.throws(() => graph.submitChoice(ctx.story, ctx.gs, ctx.players, p1.id, { choiceId: "x" }), /ALREADY_CHOSE/);
+
+  // Zweiter und dritter Joker im Hook
+  graph.confirmHook(ctx.story, ctx.gs, ctx.players, p1.id, { payWith: "joker" });
+  assert.equal(ctx.gs.jokers[p1.id], 0);
+  ctx.gs.hook.confirmations = {};
+  assert.throws(
+    () => graph.confirmHook(ctx.story, ctx.gs, ctx.players, p1.id, { payWith: "joker" }),
+    /NO_JOKERS_LEFT/
+  );
+
+  const strict = setup(4, (s) => (s.nodes.n1.drinkingHook.jokerAllowed = false));
+  assert.throws(
+    () => graph.confirmHook(strict.story, strict.gs, strict.players, p2.id, { payWith: "joker" }),
+    /JOKER_NOT_ALLOWED/
+  );
+});
+
+test("Geheimer Pakt: zwei Partner, privat benannt, Schutz nur wenn beide anstoßen", () => {
+  const ctx = setup(6);
+  choose(ctx, ctx.players, "b");
+  step(ctx);
+  step(ctx);
+  step(ctx);
+  assert.equal(ctx.gs.nodeId, "n4");
+
+  const [a, b] = ctx.gs.hook.targetIds;
+  assert.equal(ctx.gs.hook.targetIds.length, 2);
+  assert.notEqual(a, b);
+  const nameB = ctx.players.find((p) => p.id === b).name;
+  assert.ok(graph.privateNodeState(ctx.gs, ctx.players, a).hook.privateInstruction.includes(nameB));
+
+  const pub = graph.publicNodeState(ctx.gs);
+  assert.deepEqual(pub.drinkingHook.publicTargetIds, [], "Öffentlich unbekannt, wer im Pakt ist");
+
+  const fremd = ctx.players.find((p) => p.id !== a && p.id !== b);
+  assert.throws(() => graph.confirmHook(ctx.story, ctx.gs, ctx.players, fremd.id, { payWith: "sips" }), /NOT_HOOK_TARGET/);
+
+  graph.confirmHook(ctx.story, ctx.gs, ctx.players, a, { payWith: "sips" });
+  graph.confirmHook(ctx.story, ctx.gs, ctx.players, b, { payWith: "sips" });
+  assert.deepEqual(graph.publicNodeState(ctx.gs).drinkingHook.confirmedIds, [], "Auch Bestätigungen bleiben geheim");
+  step(ctx);
+  assert.ok(ctx.gs.playerFlags[a].includes("pact_protected"));
+  assert.ok(ctx.gs.playerFlags[b].includes("pact_protected"));
+  assert.ok(!ctx.gs.playerFlags[fremd.id].includes("pact_protected"));
+});
+
+// ─── Darstellung & Persistenz ────────────────────────────────────────────────
+
+test("Vier Informationsschichten: Rückblick, Szene, Geheimwissen, Interaktion + Hook", () => {
+  const ctx = setup(6);
+  const first = graph.publicNodeState(ctx.gs);
+  assert.equal(first.previousResolution, null, "Runde 1 hat keinen Rückblick");
+  assert.equal(first.round, 1);
+  assert.equal(first.totalRounds, 10);
+  assert.ok(!first.publicNarrative.includes("{{"), "Platzhalter sind ersetzt");
+  assert.ok(first.interaction.choices.length === 2);
+  assert.equal(first.drinkingHook.type, "alibi_toast");
+
+  choose(ctx, ctx.players, "a");
+  step(ctx);
+  const second = graph.publicNodeState(ctx.gs);
+  assert.equal(second.previousResolution, "Folge von n1_a.");
+  assert.ok(!second.interaction.choices.some((c) => c.id === "sabotage"), "Geheime Wahl nicht öffentlich");
+  assert.ok(!JSON.stringify(second).includes("murderer"), "Keine Rollen in der öffentlichen Sicht");
+});
+
+test("Der Zustand übersteht JSON-Persistenz mitten im Spiel", () => {
+  const ctx = setup(5);
+  choose(ctx, ctx.players, "a");
+  step(ctx);
+  choose(ctx, ctx.players.slice(0, 2), "x");
+
+  ctx.gs = JSON.parse(JSON.stringify(ctx.gs));
+  choose(ctx, ctx.players.slice(2).filter((p) => p !== ctx.murderer), "x");
+  const res = step(ctx);
+  assert.ok(res.branchId === "n2a_x" || res.branchId === "n2a_fb");
+  assert.equal(ctx.gs.nodeId, "n3");
+});

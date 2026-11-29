@@ -1,21 +1,20 @@
 import { Platform } from "react-native";
 
-// Central configuration for Trinkduell API endpoints.
-// Flip to "production" once your Proxmox/Docker backend is reachable, so the
-// app talks to your real server instead of a local dev machine.
+// Zentrale API-Konfiguration fuer TrinkDuell.
+// In Produktion spricht die App den Cloudflare Worker `trinkduell-api` unter
+// https://api.trinkduell.com an. Fuer lokales Testen gegen `npm run api:dev`
+// (`wrangler dev` auf Port 8787) kurz auf "local" umstellen und vor dem Commit
+// wieder auf "production" zuruecksetzen.
 export const ACTIVE_ENV: "local" | "production" = "production";
 
 // Set to true to bypass network requests entirely and use local mock data instantly
 export const USE_MOCK_ONLY = false;
 
-// TODO: fill in your Proxmox/Docker backend's real address (e.g. its public
-// domain or the LXC container's reachable IP), then set ACTIVE_ENV above to
-// "production" to use it.
 const PRODUCTION_API_URL = "https://api.trinkduell.com";
 
-// Express server base URL for local development
-// (use 10.0.2.2 for Android Emulator, localhost for iOS/Web)
-const LOCAL_API_URL = Platform.OS === "android" ? "http://10.0.2.2:5000" : "http://localhost:5000";
+// Lokaler Cloudflare Worker (`wrangler dev`, Standard-Port 8787;
+// 10.0.2.2 im Android-Emulator, localhost fuer iOS/Web)
+const LOCAL_API_URL = Platform.OS === "android" ? "http://10.0.2.2:8787" : "http://localhost:8787";
 
 function resolveApiUrl(env: "local" | "production"): string {
   return env === "production" ? PRODUCTION_API_URL : LOCAL_API_URL;

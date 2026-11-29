@@ -105,3 +105,15 @@ test("Fehlerinjektion ist ohne die Umgebungsvariable nicht erreichbar", async (t
     assert.equal(res.status, 404, `${pfad} darf ohne die Variable nicht existieren`);
   }
 });
+
+test("Fehlerinjektion ist bei ENVIRONMENT=production selbst mit Flag nicht erreichbar", async (t) => {
+  const server = await startTestServer({
+    env: { ENVIRONMENT: "production", TRINKDUELL_ENABLE_FAULT_ROUTE: "1" },
+  });
+  t.after(() => server.stop());
+
+  for (const pfad of ["/__fault/async", "/__fault/sync", "/__fault/detached"]) {
+    const res = await server.call("GET", pfad);
+    assert.equal(res.status, 404, `${pfad} darf in Produktion niemals aktiv sein`);
+  }
+});

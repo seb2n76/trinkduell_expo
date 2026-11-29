@@ -8,7 +8,6 @@
 // Mitglieds wirkungslos: wer den alten Code noch hat, tritt einfach wieder bei.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
 const { startTestServer } = require("./helpers/server");
 
 async function gruppeAnlegen(call, admin, name = "Codegruppe") {
@@ -65,10 +64,8 @@ test("Gruppenbeitritt per Einladungscode", async (t) => {
       const group = await gruppeAnlegen(call, admin);
 
       // Zustand herstellen, den die API nicht mehr erzeugt: eine Gruppe ohne
-      // Code. Genau das sind die Bestandsgruppen auf dem Produktionsserver.
-      const daten = JSON.parse(fs.readFileSync(server.dbFile, "utf8"));
-      daten.groups.find((g) => g.id === group.id).inviteCode = null;
-      fs.writeFileSync(server.dbFile, JSON.stringify(daten, null, 2), "utf8");
+      // Code. Genau das sind die Bestandsgruppen aus der Zeit vor den Codes.
+      server.executeD1(`UPDATE groups SET invite_code = NULL WHERE id = '${group.id}'`);
 
       const code = await codeHolen(call, admin, group.id);
       assert.match(code, /^[0-9A-F]{8}$/, "Der Abruf legt ihn an, statt zu scheitern");

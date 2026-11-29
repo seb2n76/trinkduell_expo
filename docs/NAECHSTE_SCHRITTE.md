@@ -1,63 +1,72 @@
 # TrinkDuell — Aufgaben für die nächste Session
 
-**Stand:** 17.08.2026 · Commit `8e28451` · alles gepusht · 147 Tests grün
+**Stand:** 29.11.2026 · Branch `feature/cloudflare-api` · Backend auf Cloudflare Workers (`api/`) portiert
 
 Dieses Dokument ist die Arbeitsliste. Der Projektkontext steht in
-[`PROJEKTUEBERGABE.md`](./PROJEKTUEBERGABE.md) — **lies die zuerst**, besonders
-Abschnitt 3 („Fallen, die schon zugeschlagen haben") und die Sicherheits-
-historie. Mehrere dort beschriebene Fehler sind zweimal passiert.
+[`PROJEKTUEBERGABE.md`](./PROJEKTUEBERGABE.md) und das neue Worker-Deployment in
+[`CLOUDFLARE_DEPLOYMENT.md`](./CLOUDFLARE_DEPLOYMENT.md) sowie der Übergabebericht in
+[`UEBERGABE_CLOUDFLARE_API.md`](./UEBERGABE_CLOUDFLARE_API.md).
 
 ---
 
 ## 0. Vor der ersten Zeile Code
 
 ```bash
-npm test                              # 147 Tests, ca. 30 s
-npx tsc --noEmit                      # muss 0 Fehler zeigen
-npx eslint src/ server/ tests/        # muss 0 Fehler zeigen (Warnungen sind Altbestand)
-npx expo-doctor                       # muss 20/20 zeigen
+npm test                              # volle Testsuite gegen lokalen Cloudflare Worker (wrangler dev)
+npx tsc --noEmit                      # App-Typpruefung (0 Fehler)
+npm --prefix api run typecheck        # Worker-Typpruefung (0 Fehler)
+npx eslint src/ tests/ api/src/       # 0 Fehler
+npx expo-doctor                       # App-Konfiguration pruefen
 ```
-
-Läuft davon etwas nicht durch, ist das **vor** jeder neuen Arbeit zu klären.
-Der Zustand war beim Schreiben dieses Dokuments sauber.
 
 ### Regeln, die nicht verhandelbar sind
 
-1. **`server/db.json` niemals anfassen.** Enthält echte Nutzerdaten
-   (E-Mails, Passwort-Hashes), ist gitignored. Tests benutzen
-   `TRINKDUELL_DB_FILE` mit einer Wegwerf-Datenbank.
-2. **`ACTIVE_ENV` in `src/services/config.ts` steht auf `"production"`.** Zum
-   lokalen Testen auf `"local"` stellen und **vor dem Commit zurücksetzen**.
-   Ein `git status` vor jedem Commit fängt das.
-3. **Jede Datenänderung in BEIDE DB-Modi** (`if (pool) {...}` für Postgres,
-   darunter der JSON-Zweig). Zuletzt vergessen bei `posts.image` — der
-   JSON-Modus behielt das Feld, Postgres verwarf es stillschweigend.
-4. **Neue Spalte = `ALTER TABLE` in `initPgSchema()`**, und Indizes darauf
-   **danach**, nie in `schema.sql`. `tests/schema.test.js` prüft die Regel.
-5. **Neue Umgebungsvariable = zwei Einträge:** `server/docker-compose.yml`
-   (`environment:`) **und** `server/.env.example`.
-6. **Nichts auf dem Server editieren, was im Repo liegt.** Bricht den
-   stündlichen Auto-Update-Cronjob.
-7. **Verifizieren statt behaupten.** Fast jeder Fehler dieser Sessions wurde
-   beim Ausprobieren sichtbar, nicht beim Lesen. Backend mit einem isolierten
-   Testserver, Frontend im Browser.
-8. **Teste deine Tests.** Baue die Lücke absichtlich wieder ein und sieh nach,
-   ob der Test fehlschlägt. Mehrfach hat das gezeigt, dass ein Test nichts
-   prüfte.
-9. **Deutsche UI-Texte, englische oder deutsche Code-Kommentare** (beides
-   kommt vor, bleib bei der Datei konsistent).
+1. **`ACTIVE_ENV` in `src/services/config.ts` steht auf `"production"`.** Zum
+   lokalen Testen gegen `npm run api:dev` (`localhost:8787`) auf `"local"`
+   stellen und **vor dem Commit zurücksetzen**.
+2. **Keine Secrets ins Repo.** Das Repo ist öffentlich. `api/.dev.vars` und
+   `server/db.json` sind gitignored und dürfen niemals committet werden.
+3. **D1-Schemaänderungen immer als neue nummerierte Migration** unter
+   `api/migrations/0003_....sql` anlegen (additiv/abwärtskompatibel).
+4. **Verifizieren statt behaupten & Teste deine Tests.** Jede Änderung gegen
+   den echten lokalen Worker (`wrangler dev`) testen.
+5. **Deutsche UI-Texte**, konsistente Code-Kommentare.
 
 ---
 
-## 1. Aufgaben, die der Agent allein erledigen kann
+## 1. Offen (Agent nach Produktionsabnahme)
 
-> **Nichts Offenes mehr auf dieser Liste.** Was noch aussteht, kann nur der
-> Betreiber (Abschnitt 2) — plus eine Entscheidung: Meldungen zusätzlich per
-> E-Mail?
+### 1.1 Altbestand `server/` nach Abnahme des Workers entfernen
+
+Sobald der Worker `trinkduell-api` unter `https://api.trinkduell.com` in
+Produktion abgenommen ist, in einem eigenen Aufräum-Commit entfernen:
+
+- Ordner `server/` (inkl. `index.js`, `db.js`, `gameRooms.js`, `docker-compose.yml`, `Dockerfile`, `migrate-*.js`, `cleanup-r2.js`)
+- `auto-update.sh`, `backup.sh` (falls vorhanden)
+- Alte Express-/Node-Backend-Abhängigkeiten aus der Root-`package.json`:
+  `express`, `pg`, `multer`, `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`,
+  `bcryptjs`, `jsonwebtoken`, `cors` (und Skript `"backend"`)
+- `tests/schema.test.js` (prüft das alte Postgres-`server/schema.sql`) durch einen
+  statischen Check auf `api/migrations/` ersetzen oder entfernen.
+
+### 1.2 Story-Engine v3 Content-Pack & Client-Anbindung
+
+Die Engine-v3-Logik (`api/src/games/storyGraph.ts`) ist portiert und getestet;
+das vollständige v3-Story-Pack und die Client-Darstellung der vier
+Informationsschichten stehen als nächste Feature-Etappe aus (siehe `docs/STORY_ENGINE_V3.md`).
 
 ---
 
-## Erledigt
+## Erledigt (Auswahl)
+
+### ~~Cloudflare-Migration (`api/`)~~ — **erledigt (29.11.2026)**
+
+Kompletter Umzug des Backends von Express/Postgres/Home-Server auf Cloudflare
+Workers (`trinkduell-api`, Hono, D1 EU, R2-Binding mit HMAC-PUT, Durable Object
+`GameRoom` mit SQLite-Storage + Alarme, PBKDF2-SHA256 + WebCrypto-JWT,
+D1-Rate-Limiting, gebündelte Expo-Pushes, Cron-Cleanup) samt Store-Lücken in
+`app.json` und aktualisiertem Datenschutz-Entwurf in `src/app/legal/privacy.tsx`.
+Details und Deploy-Checkliste in [`UEBERGABE_CLOUDFLARE_API.md`](./UEBERGABE_CLOUDFLARE_API.md).
 
 ### ~~1.12 Doppelte Getränke im Katalog~~ — **erledigt (Code), Betreiber muss migrieren**
 

@@ -50,3 +50,7 @@ server/db.json
 # Wrangler legt das beim Deploy an. Stand es nicht hier, hat der
 # Cloudflare-Build bei jedem Lauf selbst die .gitignore veraendert.
 .wrangler/
+
+# Lokale Worker-Secrets (niemals committen)
+.dev.vars
+!.dev.vars.example

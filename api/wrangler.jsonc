@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "trinkduell-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "vars": {
+    "ENVIRONMENT": "production",
+    "ALLOWED_ORIGINS": "https://webapp.trinkduell.com,https://cloud.trinkduell.com,http://localhost:8081,http://localhost:19006",
+    "ADMIN_USER_IDS": "user-1795967545868-114227",
+    "PUBLIC_CDN_URL": "https://cdn.trinkduell.com",
+    "PUBLIC_API_URL": "https://api.trinkduell.com"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "trinkduell-db",
+      "database_id": "3acf5507-7739-4e41-832e-7130b002f16d",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "UPLOADS", "bucket_name": "trinkduell-uploads" }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "GAME_ROOMS", "class_name": "GameRoom" }]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["GameRoom"] }
+  ],
+  "ratelimits": [
+    { "name": "LIMIT_GLOBAL", "namespace_id": "5101", "simple": { "limit": 3000, "period": 60 } }
+  ],
+  "triggers": {
+    "crons": ["17 3 * * *", "*/30 * * * *"]
+  }
+  // KEINE "routes" / custom_domain eintragen — das Routing auf
+  // api.trinkduell.com macht der Betreiber-Agent nach der Abnahme.
+}

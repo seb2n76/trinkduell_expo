@@ -1,20 +1,45 @@
-// Test harness: starts the real backend in a child process against a
-// throwaway JSON database, and hands the test a small API client.
-//
-// Deliberately the real server, not a stub — these tests exist to prove the
-// authorization and validation rules that live in server/index.js actually
-// hold over HTTP, which is the only place they matter.
-const { spawn } = require("node:child_process");
+// Test harness: startet den echten Cloudflare Worker (`api/`) lokal ueber
+// `wrangler dev --local` gegen eine frische Wegwerf-Persistenz (D1, R2, DO)
+// und stellt den Tests einen kleinen HTTP-Client bereit.
+const { execFileSync, spawn } = require("node:child_process");
 const net = require("node:net");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const SERVER_ENTRY = path.join(__dirname, "..", "..", "server", "index.js");
-const STARTUP_TIMEOUT_MS = 20000;
+const API_DIR = path.join(__dirname, "..", "..", "api");
+const WRANGLER_BIN = path.join(API_DIR, "node_modules", "wrangler", "bin", "wrangler.js");
+const STARTUP_TIMEOUT_MS = 30000;
 
-// Ask the OS for a free port, then release it again. A fixed port would make
-// two test files running in parallel collide.
+// Einmal pro Test-Prozess migrierte Vorlage — Kopieren dauert ~5 ms statt ~2 s
+// fuer jeden `wrangler d1 migrations apply`-Aufruf.
+let migratedTemplateDir = null;
+
+function ensureMigratedTemplate() {
+  if (migratedTemplateDir && fs.existsSync(migratedTemplateDir)) {
+    return migratedTemplateDir;
+  }
+  const tplDir = fs.mkdtempSync(path.join(os.tmpdir(), "trinkduell-d1-tpl-"));
+  execFileSync(
+    process.execPath,
+    [WRANGLER_BIN, "d1", "migrations", "apply", "DB", "--local", "--persist-to", tplDir],
+    {
+      cwd: API_DIR,
+      env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" },
+      stdio: "pipe",
+    }
+  );
+  migratedTemplateDir = tplDir;
+  process.once("exit", () => {
+    try {
+      fs.rmSync(tplDir, { recursive: true, force: true });
+    } catch {
+      // ignore cleanup errors on process exit
+    }
+  });
+  return tplDir;
+}
+
 function findFreePort() {
   return new Promise((resolve, reject) => {
     const probe = net.createServer();
@@ -28,57 +53,111 @@ function findFreePort() {
 }
 
 /**
- * Starts a backend instance. Returns a handle with:
- *   base        - http://127.0.0.1:<port>/api
- *   call()      - fetch wrapper returning { status, json }
- *   register()  - creates a user and returns { token, user, ... }
- *   serverLog() - everything the server printed so far (stdout + stderr)
- *   stop()      - kills the server and deletes the throwaway database
+ * Fuehrt ein SQL-Statement direkt gegen die lokale D1-Instanz eines
+ * `persistDir` aus (Ersatz fuer direkte Manipulationen an `db.json`).
  */
-async function startTestServer({ env: extraEnv } = {}) {
-  const port = await findFreePort();
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "trinkduell-test-"));
-  const dbFile = path.join(tmpDir, "db.json");
+function executeD1(persistDir, sql) {
+  execFileSync(
+    process.execPath,
+    [
+      WRANGLER_BIN,
+      "d1",
+      "execute",
+      "DB",
+      "--local",
+      "--persist-to",
+      persistDir,
+      "--command",
+      sql,
+    ],
+    {
+      cwd: API_DIR,
+      env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" },
+      stdio: "pipe",
+    }
+  );
+}
 
-  const env = { ...process.env };
-  // JSON mode, never Postgres: the tests must not reach a real database, and
-  // DATABASE_URL is also what makes index.js enforce a production JWT secret.
-  delete env.DATABASE_URL;
-  // No mail provider, so the reset code goes to the log where a test can
-  // read it — exactly the path a beta deployment without Resend uses.
-  delete env.RESEND_API_KEY;
-  // R2 aus der Umgebung des Testlaufs fernhalten, damit ein lokal gesetzter
-  // Zugang nicht versehentlich in einen Test hineinwirkt.
-  for (const key of Object.keys(env)) {
-    if (key.startsWith("R2_")) delete env[key];
+/**
+ * Startet eine lokale Worker-Instanz ueber `wrangler dev --local`.
+ *
+ * Optionen:
+ *   env         - zusaetzliche Worker-Vars/Secrets (z. B. ADMIN_USER_IDS, EXPO_PUSH_URL)
+ *   persistDir  - optional bestehendes Persistenzverzeichnis (fuer Neustart-Tests)
+ */
+async function startTestServer({ env: extraEnv, persistDir: existingPersistDir } = {}) {
+  const port = await findFreePort();
+  const inspectorPort = await findFreePort();
+
+  const ownsPersistDir = !existingPersistDir;
+  let persistDir = existingPersistDir;
+  if (!persistDir) {
+    const templateDir = ensureMigratedTemplate();
+    persistDir = fs.mkdtempSync(path.join(os.tmpdir(), "trinkduell-test-"));
+    fs.cpSync(templateDir, persistDir, { recursive: true });
   }
 
-  env.PORT = String(port);
-  env.TRINKDUELL_DB_FILE = dbFile;
-  env.JWT_SECRET = "test-secret-not-used-anywhere-else";
+  const workerVars = {
+    ENVIRONMENT: "test",
+    JWT_SECRET: "test-secret-not-used-anywhere-else-32chars",
+    PUBLIC_API_URL: `http://127.0.0.1:${port}`,
+    // Standardmaessig leer -> Uploads deaktiviert bis Tests ein Secret setzen
+    // (analog zum bisherigen Verhalten ohne R2_*-Umgebungsvariablen).
+    UPLOAD_SIGNING_SECRET: "",
+    ADMIN_USER_IDS: "",
+    RESEND_API_KEY: "",
+    TRINKDUELL_ENABLE_FAULT_ROUTE: "",
+    ...(extraEnv || {}),
+  };
 
-  // Testspezifische Zusätze zuletzt, damit sie gezielt überschreiben können.
-  Object.assign(env, extraEnv || {});
+  const wranglerArgs = [
+    WRANGLER_BIN,
+    "dev",
+    "--local",
+    "--ip",
+    "127.0.0.1",
+    "--port",
+    String(port),
+    "--inspector-port",
+    String(inspectorPort),
+    "--persist-to",
+    persistDir,
+    "--log-level",
+    "info",
+    "--show-interactive-dev-session=false",
+  ];
 
-  const child = spawn(process.execPath, [SERVER_ENTRY], {
-    env,
+  for (const [key, value] of Object.entries(workerVars)) {
+    if (value === undefined || value === null) continue;
+    wranglerArgs.push("--var", `${key}:${String(value)}`);
+  }
+
+  const childEnv = {
+    ...process.env,
+    CI: "1",
+    WRANGLER_SEND_METRICS: "false",
+    NO_COLOR: "1",
+  };
+  // Keine zufaellig lokal gesetzten Produktiv-Vars in den Worker durchreichen.
+  delete childEnv.RESEND_API_KEY;
+
+  const child = spawn(process.execPath, wranglerArgs, {
+    cwd: API_DIR,
+    env: childEnv,
     stdio: ["ignore", "pipe", "pipe"],
   });
 
   let log = "";
-  child.stdout.on("data", (chunk) => { log += chunk.toString(); });
-  child.stderr.on("data", (chunk) => { log += chunk.toString(); });
+  child.stdout.on("data", (chunk) => {
+    log += chunk.toString();
+  });
+  child.stderr.on("data", (chunk) => {
+    log += chunk.toString();
+  });
 
   const base = `http://127.0.0.1:${port}/api`;
-
   await waitUntilReady(base, child, () => log);
 
-  // `ip` sets X-Forwarded-For, which is how the server identifies a client
-  // (see clientIp in server/index.js). Tests use it to act as separate
-  // machines where that is what a real run would look like.
-  // `extraHeaders` und die zurückgegebenen `headers` sind für Prüfungen da,
-  // die nicht am Rumpf hängen — etwa das ETag der Spielraum-Abfrage, das aus
-  // einer unveränderten Antwort ein leeres 304 macht.
   async function call(method, routePath, body, token, ip, extraHeaders) {
     const res = await fetch(base + routePath, {
       method,
@@ -94,24 +173,14 @@ async function startTestServer({ env: extraEnv } = {}) {
     try {
       json = await res.json();
     } catch {
-      // Some responses legitimately have no body.
+      // Einige Antworten haben absichtlich keinen Rumpf (z. B. 304 Not Modified).
     }
     return { status: res.status, json, headers: res.headers };
   }
 
-  // Unique per call so tests never collide on usernames or emails.
-  //
-  // Each registration comes from its own simulated IP. The signup limit is 20
-  // per hour per IP and a full suite creates far more accounts than that — so
-  // without this the rate limiter (correctly) blocks the tests themselves.
-  // Simulating separate devices is the honest fix; weakening the limit for
-  // tests would mean the limit is no longer the one running in production.
   let seq = 0;
   async function register(prefix = "user") {
     seq += 1;
-    // Must stay inside the server's 24-character username limit while still
-    // being unique across runs (the throwaway database is new each time, but
-    // a shared one would otherwise collide).
     const name = `${prefix.slice(0, 12)}${Date.now().toString(36).slice(-5)}${seq}`;
     const res = await call(
       "POST",
@@ -136,22 +205,52 @@ async function startTestServer({ env: extraEnv } = {}) {
     };
   }
 
-  async function stop() {
+  async function stop({ keepPersistDir = false, removePersistDir = false } = {}) {
     await new Promise((resolve) => {
       if (child.exitCode !== null || child.signalCode !== null) return resolve();
       child.once("exit", resolve);
-      child.kill();
-      // Don't hang the whole run if the process refuses to go.
-      setTimeout(resolve, 3000).unref();
+      if (process.platform === "win32" && child.pid) {
+        try {
+          execFileSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+        } catch {
+          child.kill();
+        }
+      } else {
+        child.kill("SIGTERM");
+      }
+      setTimeout(resolve, 4000).unref();
     });
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+
+    if ((ownsPersistDir || removePersistDir) && !keepPersistDir) {
+      try {
+        fs.rmSync(persistDir, { recursive: true, force: true, maxRetries: 6, retryDelay: 120 });
+      } catch {
+        // Auf Windows kann workerd Dateihandles minimal verzoegert freigeben.
+      }
+    }
   }
 
-  // dbFile ist heraus, damit ein Test einen Zustand herstellen kann, den die
-  // API selbst nicht mehr erzeugt — etwa eine Gruppe aus der Zeit vor den
-  // Einladungscodes. Nur lesend/schreibend auf die WEGWERF-Datei, nie auf
-  // server/db.json.
-  return { base, call, register, stop, dbFile, serverLog: () => log };
+  return {
+    base,
+    call,
+    register,
+    stop,
+    persistDir,
+    executeD1: (sql) => executeD1(persistDir, sql),
+    serverLog: () => log,
+    // wrangler dev reicht console-Ausgaben asynchron ueber stdout weiter. Unter
+    // Last (--test-concurrency) kommt die Zeile oft erst NACH der HTTP-Antwort
+    // an — ein sofortiges serverLog().match() greift dann ins Leere. Deshalb
+    // kurz warten, bis die Zeile da ist. Gibt den Match oder null zurueck.
+    waitForLog: async (regex, timeoutMs = 5000) => {
+      const deadline = Date.now() + timeoutMs;
+      for (;;) {
+        const match = log.match(regex);
+        if (match || Date.now() > deadline) return match;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+    },
+  };
 }
 
 async function waitUntilReady(base, child, getLog) {
@@ -159,19 +258,17 @@ async function waitUntilReady(base, child, getLog) {
 
   while (Date.now() < deadline) {
     if (child.exitCode !== null) {
-      throw new Error(`Server ist beim Start beendet worden (Code ${child.exitCode}):\n${getLog()}`);
+      throw new Error(`Worker ist beim Start beendet worden (Code ${child.exitCode}):\n${getLog()}`);
     }
     try {
-      // Any answer at all means the HTTP server is accepting connections; 401
-      // is the expected one for an unauthenticated request.
-      await fetch(`${base}/users`);
-      return;
+      const res = await fetch(`${base}/health`);
+      if (res.ok) return;
     } catch {
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 150));
     }
   }
 
-  throw new Error(`Server war nach ${STARTUP_TIMEOUT_MS} ms nicht erreichbar:\n${getLog()}`);
+  throw new Error(`Worker war nach ${STARTUP_TIMEOUT_MS} ms nicht erreichbar:\n${getLog()}`);
 }
 
-module.exports = { startTestServer };
+module.exports = { startTestServer, executeD1 };

@@ -33,34 +33,29 @@ Spieltexten immer eine Wahl („oder trinke") statt Trinkzwang.
 |---|---|
 | App | Expo SDK 55, React Native 0.83, TypeScript (strict), expo-router |
 | Styling | NativeWind (Tailwind-Klassen) |
-| Backend | Express (`server/index.js`, ~1900 Zeilen) |
-| Datenbank | PostgreSQL — mit automatischem Fallback auf `server/db.json` |
-| Auth | JWT (30 Tage), Passwörter bcrypt-gehasht |
-| E-Mail | Resend (nur Passwort-Reset) |
+| Backend | Cloudflare Worker `trinkduell-api` (Hono, TypeScript, Ordner `api/`). Altbestand `server/` bleibt bis zur Produktionsabnahme als Referenz erhalten. |
+| Datenbank | Cloudflare D1 (SQLite, **EU-Jurisdiktion**, Schema in `api/migrations/`) |
+| Spielräume | Cloudflare Durable Objects (`GameRoom`, SQLite-Storage, eins pro Raumcode) |
+| Bildspeicher | Cloudflare R2 (Binding `UPLOADS`, signierte Worker-PUT-Route, Auslieferung über `cdn.trinkduell.com`) |
+| Auth | JWT (HS256 über WebCrypto, 30 Tage), Passwörter PBKDF2-SHA256 über WebCrypto |
+| E-Mail | Resend (optional, nur Passwort-Reset) |
 | Karte | Leaflet + CARTO-„Dark Matter"-Kacheln (OSM-basiert, kein API-Key) |
-
-**Wichtig:** `server/db.js` bedient **zwei** Datenbank-Modi. Jede Änderung an
-Datenzugriffen muss in **beiden** Zweigen gemacht werden (`if (pool) {...}` für
-Postgres, darunter der JSON-Zweig). Das wurde mehrfach übersehen.
 
 ### Infrastruktur
 
-- **Backend:** Proxmox LXC-Container 103 („trinkDuell"), Docker Compose
-  (`trinkduell-db` + `trinkduell-backend`), Code unter `/opt/trinkduell`
-- **Öffentlich:** `https://api.trinkduell.com` via Cloudflare Tunnel
-  (`trinkduell-lxctunnel`, als systemd-Dienst)
+- **Backend:** Cloudflare Worker `trinkduell-api` (Ordner `api/`), Free-Plan (10 ms CPU/Request, D1 EU, R2-Binding, Durable Object `GameRoom` mit SQLite-Storage, Cron Triggers).
+- **Öffentlich:** `https://api.trinkduell.com` (Custom Domain auf den Worker; der frühere Proxmox-LXC + Cloudflare Tunnel ist abgelöst).
 - **Web-App:** zwei Hosts, beide bauen automatisch bei jedem Push auf `main`:
   `https://webapp.trinkduell.com` (Netlify) und `https://cloud.trinkduell.com`
-  (Cloudflare Workers). Der SPA-Fallback ist pro Host konfiguriert, siehe
+  (Cloudflare Workers, Worker `trinkduell-expo`). Der SPA-Fallback ist pro Host konfiguriert, siehe
   Abschnitt 6.
-- **Auto-Update:** stündlicher Cronjob auf dem Server (`git pull` + Rebuild)
 
-Details in [`PROXMOX_DEPLOYMENT.md`](./PROXMOX_DEPLOYMENT.md) und
+Details in [`CLOUDFLARE_DEPLOYMENT.md`](./CLOUDFLARE_DEPLOYMENT.md) und
 [`EMAIL_SETUP.md`](./EMAIL_SETUP.md).
 
-> **Backend-Änderungen sind erst nach Server-Update live.** Netlify aktualisiert
+> **Backend-Änderungen sind erst nach `wrangler deploy` live.** Netlify/Web-Worker aktualisieren
 > nur das Frontend. Wenn eine neue API-Route „nicht funktioniert", ist fast
-> immer der Server noch alt.
+> immer der Worker `trinkduell-api` noch alt.
 
 ---
 
@@ -256,11 +251,20 @@ Produktionsdatenbank gelandet.
 
   Betrifft **beide** Upload-Wege: Profilbilder und Beweisfotos.
 
-- **Handgebaute `db.json`-Dateien sind eine Fehlerquelle.** Die Sammlung heißt
-  `logs`, nicht `drinkLogs` — ein selbst geschriebenes Test-Fixture mit dem
-  falschen Schlüssel hat genau den Absturz oben ausgelöst. Den Server die
-  Datei selbst anlegen lassen (einfach löschen und neu starten), statt sie
-  von Hand zu schreiben.
+- **Was mit dem Umzug auf Cloudflare Workers (29.11.2026) ENTFÄLLT:**
+  - Doppelter DB-Modus (`server/db.js` Postgres + `db.json`) — es gibt nur noch D1 (SQLite).
+  - `docker-compose.yml`-Doppeleintrag für Umgebungsvariablen und Auto-Update-Cronjob auf dem Home-Server.
+  - R2-Bucket-CORS für Browser-Uploads — Uploads laufen jetzt über die signierte Worker-Route (`PUT /api/uploads/put/...`), deren CORS der Worker selbst beantwortet.
+  - `wrapAsync`-Workaround aus Express 4 — Hono fängt Promise-Fehler zentral über `app.onError`.
+
+- **Neue Fallen auf Cloudflare Workers (Free-Plan):**
+  - **10 ms CPU-Limit pro Request.** Reines JS-Hashing (`bcryptjs`) sprengt das Limit. Passwörter nutzen deshalb WebCrypto PBKDF2-SHA256 (`PBKDF2_ITERATIONS = 25_000` in `api/src/auth/password.ts`, ~3,2 ms pro Hash). Bei Wechsel auf Workers Paid auf `100_000` anheben.
+  - **D1 / SQLite-Typen und `NOT NULL` bei Upserts.** SQLite kennt kein `JSONB`, `BOOLEAN` oder `TIMESTAMPTZ` (alles JSON-`TEXT`, `INTEGER` 0/1, ISO-8601-UTC-`TEXT`). Und: SQLite prüft `NOT NULL` auf `VALUES(...)` **vor** `ON CONFLICT DO UPDATE` — deshalb führt `saveUser()` ohne Passwortfeld ein explizites `UPDATE` statt eines `INSERT … ON CONFLICT` mit `NULL`-Passwort aus.
+  - **Kein FK auf `posts.user_id`.** Systembeiträge (Level-Up, Quest-Abschluss, Admin-Broadcast) schreiben `user_id = 'system'`. Da D1 Foreign Keys erzwingt, trägt `posts.user_id` bewusst keinen FK auf `users(id)`, und `deleteUser()` löscht Nutzer-Beiträge explizit im Batch.
+  - **Kein geteilter Prozessspeicher.** Spielräume leben als SQLite-Durable-Object (`GameRoom`, eins pro Raumcode, TTL & Phasen über Alarme); sicherheitsrelevante Rate-Limits liegen in D1 (`rate_hits`).
+  - **D1 Free-Plan-Writes (100 k/Tag) und 50 Subrequests/Request.** Lese-Routen (z. B. `GET /api/game-rooms/:code`) dürfen nicht bei jedem Poll schreiben; Gruppen-Pushes werden gebündelt (bis 100 pro Expo-Request) über `waitUntil` verschickt.
+  - **`CF-Connecting-IP` in `wrangler dev`.** Lokal setzt `wrangler dev` immer `CF-Connecting-IP: 127.0.0.1`. `clientIp()` in `api/src/rateLimit.ts` wertet `X-Forwarded-For` deshalb nur bei `ENVIRONMENT=test` vorrangig aus (in Produktion strikt nur `CF-Connecting-IP`).
+  - **Keine Geheimnisse in `api/wrangler.jsonc`.** Das Repo ist öffentlich — `JWT_SECRET`, `UPLOAD_SIGNING_SECRET` und `RESEND_API_KEY` gehören ausschließlich in `wrangler secret put` (lokal `api/.dev.vars`, gitignored).
 ---
 
 ## 4. Was fertig ist

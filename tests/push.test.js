@@ -18,7 +18,12 @@ async function startPushCatcher() {
     req.on("data", (chunk) => (body += chunk));
     req.on("end", () => {
       try {
-        received.push(JSON.parse(body));
+        const parsed = JSON.parse(body);
+        if (Array.isArray(parsed)) {
+          received.push(...parsed);
+        } else {
+          received.push(parsed);
+        }
       } catch {
         // Ein unlesbarer Body ist für den Test uninteressant.
       }

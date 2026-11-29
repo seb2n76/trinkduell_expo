@@ -1,8 +1,5 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const os = require("node:os");
-const path = require("node:path");
 const { startTestServer } = require("./helpers/server");
 
 /**
@@ -49,27 +46,6 @@ async function raumMitDreiSpielern(call, gameId, hostAuthToken) {
 async function naechstesKapitel(call, code, hostToken) {
   await call("POST", `/game-rooms/${code}/next`, { playerToken: hostToken });
   await call("POST", `/game-rooms/${code}/next`, { playerToken: hostToken });
-}
-
-/**
- * Wartet, bis der Raum wirklich in der Wegwerf-Datenbank steht.
- *
- * Das Sichern läuft absichtlich nebenläufig (siehe persist() in
- * server/gameRooms.js) — ein Test darf deshalb nicht raten, wie lange das
- * dauert, sondern muss nachsehen.
- */
-async function wartenBisRaumGespeichert(dbFile, code, maxMs = 5000) {
-  const ende = Date.now() + maxMs;
-  while (Date.now() < ende) {
-    try {
-      const inhalt = JSON.parse(fs.readFileSync(dbFile, "utf8"));
-      if ((inhalt.gameRooms || []).some((r) => r.code === code)) return;
-    } catch {
-      // Datei gerade nicht lesbar (wird geschrieben) — gleich nochmal.
-    }
-    await new Promise((r) => setTimeout(r, 50));
-  }
-  throw new Error(`Raum ${code} war nach ${maxMs} ms nicht in ${dbFile} gespeichert`);
 }
 
 /**
@@ -408,16 +384,10 @@ test("Eine abgelaufene Frist loest von selbst auf (P1)", async (t) => {
 });
 
 test("Spielräume überleben einen Serverneustart (B2)", async (t) => {
-  // Eigene Datenbankdatei, damit zwei Serverläufe sie sich teilen. Die
-  // Wegwerf-Datei des Helfers ist pro Lauf eine andere — genau das, was hier
-  // nicht sein darf.
-  const dbFile = path.join(
-    fs.mkdtempSync(path.join(os.tmpdir(), "trinkduell-neustart-")),
-    "db.json"
-  );
-  t.after(() => fs.rmSync(path.dirname(dbFile), { recursive: true, force: true }));
-
-  const ersterLauf = await startTestServer({ env: { TRINKDUELL_DB_FILE: dbFile } });
+  // Gemeinsames Persistenzverzeichnis (Durable-Object-SQLite + D1), das den
+  // Worker-Neustart ueberlebt.
+  const ersterLauf = await startTestServer();
+  const persistDir = ersterLauf.persistDir;
   const { code, spieler } = await raumMitDreiSpielern(ersterLauf.call, "haunted_manor");
   const host = spieler[0];
 
@@ -428,15 +398,11 @@ test("Spielräume überleben einen Serverneustart (B2)", async (t) => {
     payload: { choiceId: "panic_run" },
   });
 
-  // Der Raum wird nebenläufig gesichert. Auf die tatsächliche Bedingung
-  // warten statt auf eine geschätzte Zeitspanne: eine feste Wartezeit von
-  // 250 ms lief unter Last gelegentlich ab, bevor die Datei geschrieben war —
-  // der Test schlug dann fehl, obwohl die Persistenz funktionierte.
-  await wartenBisRaumGespeichert(dbFile, code);
-  await ersterLauf.stop();
+  // DO-Storage schreibt synchron vor der HTTP-Antwort — Neustart direkt danach.
+  await ersterLauf.stop({ keepPersistDir: true });
 
-  const zweiterLauf = await startTestServer({ env: { TRINKDUELL_DB_FILE: dbFile } });
-  t.after(() => zweiterLauf.stop());
+  const zweiterLauf = await startTestServer({ persistDir });
+  t.after(() => zweiterLauf.stop({ removePersistDir: true }));
 
   await t.test("der Raum ist nach dem Neustart noch da", async () => {
     const sicht = await zweiterLauf.call("GET", `/game-rooms/${code}?playerToken=${host.token}`);

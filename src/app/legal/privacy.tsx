@@ -7,8 +7,11 @@
 //   - Der Text muss zusätzlich unter einer öffentlichen URL erreichbar sein.
 //     Beide Stores verlangen im Formular einen Link, nicht nur den Text in der
 //     App. Anbieten würde sich https://webapp.trinkduell.com/legal/privacy.
-//   - Der Auftragsverarbeitungsvertrag mit Cloudflare (Abschnitt 6) ist zu
-//     prüfen bzw. abzuschließen.
+//   - Der Auftragsverarbeitungsvertrag (AVV / DPA) mit Cloudflare für
+//     Cloudflare Workers, D1 (EU-Jurisdiktion), Durable Objects und R2
+//     (Abschnitt 6) ist vor einer öffentlichen Veröffentlichung zu prüfen bzw.
+//     abzuschließen.
+//   - Abschnitt 6 ist ausdrücklich ein ENTWURF und muss anwaltlich geprüft werden.
 import React from "react";
 import { View, Text, ScrollView } from "react-native";
 
@@ -71,14 +74,19 @@ const SECTIONS: Section[] = [
       "z. B. um dir dein Konto und die App-Funktionen bereitzustellen.",
   },
   {
-    title: "6. Weitergabe an Dritte",
+    title: "6. Hosting & Weitergabe an Dritte (Entwurf)",
     body:
-      "Die App-Daten liegen auf einem vom Verantwortlichen selbst betriebenen Server in Deutschland " +
-      "(Privatanschrift des Verantwortlichen, siehe Abschnitt 1). Sie werden über " +
-      "Cloudflare (Tunnel/DNS) öffentlich erreichbar gemacht. Cloudflare verarbeitet dabei technisch " +
-      "Verbindungsdaten als Auftragsverarbeiter. Ein entsprechender Auftragsverarbeitungsvertrag (AVV) mit " +
-      "Cloudflare ist vor Veröffentlichung zu prüfen/abzuschließen. Eine darüber hinausgehende Weitergabe " +
-      "deiner Daten an Dritte findet nicht statt.",
+      "Hinweis: Dieser Abschnitt ist ein Entwurf und ersetzt keine anwaltliche Prüfung.\n\n" +
+      "Das Backend und die Daten der App werden bei Cloudflare (Cloudflare, Inc. / Cloudflare Germany GmbH) " +
+      "als Auftragsverarbeiter betrieben:\n" +
+      "• API-Verarbeitung: Cloudflare Workers (und Cloudflare Durable Objects für aktive Spielräume).\n" +
+      "• Datenbank: Cloudflare D1 mit aktivierter EU-Jurisdiktion (Speicherung in der Europäischen Union).\n" +
+      "• Hochgeladene Bilder (Profilbilder und Beweisfotos): Cloudflare R2.\n\n" +
+      "Cloudflare verarbeitet dabei technisch Verbindungs- und Inhaltsdaten im Rahmen der Auftragsverarbeitung. " +
+      "Ein entsprechender Auftragsverarbeitungsvertrag (AVV / Data Processing Addendum) mit Cloudflare ist vor " +
+      "einer öffentlichen Veröffentlichung zu prüfen bzw. abzuschließen. Sofern für den Passwort-Reset der " +
+      "E-Mail-Versand aktiviert ist, wird hierfür Resend genutzt (E-Mail-Adresse und Reset-Code). " +
+      "Eine darüber hinausgehende Weitergabe deiner Daten an Dritte findet nicht statt.",
   },
   {
     title: "7. Speicherdauer & Löschung",
@@ -105,8 +113,9 @@ const SECTIONS: Section[] = [
   {
     title: "Stand",
     body:
-      "Entwurf, Stand August 2026 — noch nicht rechtlich geprüft. Diese Version dient der Beta-Phase mit " +
-      "bekannten Testern und ersetzt keine anwaltliche Prüfung vor einer öffentlichen Veröffentlichung.",
+      "Entwurf, Stand November 2026 (aktualisiert für Cloudflare Workers / D1 / R2) — noch nicht rechtlich " +
+      "geprüft. Diese Version dient der Beta-Phase mit bekannten Testern und ersetzt keine anwaltliche " +
+      "Prüfung vor einer öffentlichen Veröffentlichung.",
   },
 ];
 

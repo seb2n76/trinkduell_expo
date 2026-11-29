@@ -1,0 +1,11 @@
+# Lokale Secrets fuer `wrangler dev` — echte Datei `api/.dev.vars` ist gitignored.
+# Niemals echte Secrets ins Repo committen!
+# Erzeugen z. B. mit: openssl rand -hex 32
+
+JWT_SECRET=replace-with-at-least-32-random-characters-for-local-dev
+UPLOAD_SIGNING_SECRET=replace-with-another-32-random-characters-for-local-dev
+
+# Optional: Resend-API-Key fuer echten E-Mail-Versand beim Passwort-Reset.
+# Ohne Key bleibt der Beta-Rueckfall aktiv (Reset-Code wird nur bei ENVIRONMENT=test geloggt).
+# RESEND_API_KEY=re_...
+# RESEND_FROM_EMAIL=TrinkDuell <noreply@trinkduell.com>
