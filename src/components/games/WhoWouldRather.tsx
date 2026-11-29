@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { triggerHaptic } from "@/services/haptics";
@@ -48,6 +48,16 @@ export function WhoWouldRather({
   const [tipps, setTipps] = useState<Record<string, string>>({});
   const [angeklagt, setAngeklagt] = useState<string | null>(null);
   const [zweiteRunde, setZweiteRunde] = useState(false);
+  const [defenseSecondsLeft, setDefenseSecondsLeft] = useState(30);
+
+  useEffect(() => {
+    if (phase !== "verteidigung") return;
+    setDefenseSecondsLeft(30);
+    const id = setInterval(() => {
+      setDefenseSecondsLeft((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [phase]);
 
   const runde = session?.players?.length ? session.players : players;
   const totalVotes = Object.values(votes).reduce((a, b) => a + b, 0);
@@ -78,9 +88,11 @@ export function WhoWouldRather({
         for (const [voterId, zielId] of Object.entries(tipps)) {
           if (zielId === getroffen.id) session.award(voterId, 10);
         }
+      } else {
+        // Endgueltige Wahl erst nach der Verteidigungsrede werten & ins Dossier schreiben.
+        session.award(getroffen.id, 5);
+        session.remember(getroffen.id, "gewaehlt", `wurde gewählt: „${prompt}"`);
       }
-      session.award(getroffen.id, 5);
-      session.remember(getroffen.id, "gewaehlt", `wurde gewählt: „${prompt}"`);
     }
 
     // Nach der zweiten Abstimmung ist Schluss — sonst dreht sich das ewig.
@@ -134,7 +146,9 @@ export function WhoWouldRather({
           <View className="bg-surface border-2 border-warning/50 rounded-3xl p-6 w-full items-center">
             <Ionicons name="megaphone-outline" size={32} color={c.warning} />
             <Text className="text-warning text-[10px] font-black uppercase tracking-widest mt-3 mb-1">
-              30 Sekunden Verteidigung
+              {defenseSecondsLeft > 0
+                ? `Verteidigung · noch ${defenseSecondsLeft}s`
+                : "Zeit um — jetzt abstimmen!"}
             </Text>
             <Text className="text-content text-lg font-black text-center mb-2">
               {angeklagtName}

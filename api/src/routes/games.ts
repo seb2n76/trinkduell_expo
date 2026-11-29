@@ -281,6 +281,8 @@ gameRoutes.post("/:code/next", async (c) => {
       nextStatus: body.nextStatus,
       nextChapterData: body.nextChapterData,
       outcomeSummary: body.outcomeSummary,
+      expectedRevision:
+        typeof body.expectedRevision === "number" ? body.expectedRevision : undefined,
     }),
   });
 

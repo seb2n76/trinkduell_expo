@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Richtung C · Party-Sticker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mockup.css">
+<script type="module" src="https://unpkg.com/ionicons@7.4.0/dist/ionicons/ionicons.esm.js"></script>
+<script src="mockup.js"></script>
+<style>
+  :root { --font-display: "Fredoka"; --font-body: "Figtree"; }
+
+  /* Hell: warmes Weiss, dicke Konturen, kraeftige Grundfarben */
+  .theme-light {
+    --bg: #FFF6E5; --surface: #FFFFFF; --surface-alt: #FFEBC7;
+    --line: #E9DCC3; --line-strong: #1B1A17; --ink: #1B1A17;
+    --content: #1B1A17; --content-muted: #4D4740; --content-faint: #655D54;
+    --accent: #FF5A36; --accent-ink: #C23A1B; --on-accent: #1B1A17;
+    --accent-2: #3D5AFE; --accent-2-ink: #2F49D8; --on-accent-2: #FFFFFF;
+    --sun: #FFC93C; --mint: #3DD598; --pink: #FF9BCB;
+    --success: #1E7F52; --warning: #8F5B00; --danger: #C62828;
+  }
+  /* Dunkel: Partykeller – Farben bleiben, Konturen werden schwarz */
+  .theme-dark {
+    --bg: #1C1A24; --surface: #2A2735; --surface-alt: #23202D;
+    --line: #3A3647; --line-strong: #0B0A0F; --ink: #0B0A0F;
+    --content: #FFF4E2; --content-muted: #D4CBBD; --content-faint: #ADA496;
+    --accent: #FF6A48; --accent-ink: #FF8466; --on-accent: #1B1A17;
+    --accent-2: #6F82FF; --accent-2-ink: #9AA8FF; --on-accent-2: #0B0A0F;
+    --sun: #FFC93C; --mint: #3DD598; --pink: #FF9BCB;
+    --success: #5FE0A8; --warning: #FFC93C; --danger: #FF7A7A;
+  }
+  .phone { --r-s: 12px; --r-l: 24px; }
+
+  .stk { border: 2.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); border-radius: var(--r-s); }
+  .disp { font-family: var(--font-display); }
+  .label { font-size: 14px; font-weight: 600; display: block; margin-bottom: 6px; }
+  .field { height: 52px; background: var(--surface); display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 16px; color: var(--content); }
+  .field ion-icon { font-size: 20px; color: var(--content-muted); }
+  .btn { height: 56px; background: var(--accent); color: var(--on-accent); font-family: var(--font-display); font-weight: 600; font-size: 19px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn.blue { background: var(--accent-2); color: var(--on-accent-2); }
+  .btn.white { background: var(--surface); color: var(--content); }
+  .link { color: var(--accent-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+
+  /* Login */
+  .login { padding: 40px 26px 0; display: flex; flex-direction: column; height: 100%; }
+  .logo { display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin: 8px 0 22px 6px; }
+  .logo span { font-family: var(--font-display); font-weight: 700; font-size: 44px; line-height: 1; padding: 6px 16px 8px; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); border-radius: var(--r-s); color: var(--ink); }
+  .logo .a { background: var(--sun); transform: rotate(-4deg); }
+  .logo .b { background: var(--accent); transform: rotate(3deg) translate(58px, -6px); }
+  .login .tag { font-size: 16px; color: var(--content-muted); margin-bottom: 26px; font-weight: 500; }
+  .login h2 { font-family: var(--font-display); font-weight: 600; font-size: 28px; line-height: 1.1; margin-bottom: 18px; }
+  .stack { display: grid; gap: 16px; }
+  .login .foot { margin-top: auto; padding: 0 0 36px; text-align: center; font-size: 16px; color: var(--content-muted); }
+
+  /* App */
+  .appbar { display: flex; align-items: center; justify-content: space-between; padding: 4px 16px 0; height: 52px; }
+  .iconbtn { width: 44px; height: 44px; display: grid; place-items: center; font-size: 22px; background: var(--surface); position: relative; border-radius: 50%; color: var(--content); }
+  .badge { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--accent); color: var(--on-accent); border: 2.5px solid var(--ink); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .page { padding: 4px 20px 0; }
+  .hey { font-family: var(--font-display); font-weight: 700; font-size: 32px; line-height: 1.05; }
+  .hey + p { color: var(--content-muted); font-weight: 500; margin-top: 2px; }
+
+  .hero { background: var(--sun); color: #1B1A17; border-radius: var(--r-l); padding: 14px 16px; margin: 16px 0 18px; display: flex; gap: 14px; align-items: center; transform: rotate(-1deg); }
+  .hero .n { font-family: var(--font-display); font-weight: 700; font-size: 60px; line-height: .9; }
+  .hero .t { flex: 1; font-weight: 600; font-size: 15px; }
+  .xp { height: 14px; border: 2.5px solid #1B1A17; border-radius: 7px; background: #fff; overflow: hidden; margin: 6px 0 8px; }
+  .xp i { display: block; height: 100%; background: var(--accent-2); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; background: var(--mint); border: 2px solid #1B1A17; border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 700; color: #1B1A17; }
+
+  .sec { display: flex; justify-content: space-between; align-items: center; margin: 0 0 10px; }
+  .sec h3 { font-family: var(--font-display); font-weight: 600; font-size: 22px; }
+  .sec span { font-size: 14px; font-weight: 600; color: var(--content-muted); }
+  .favs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .fav { padding: 12px 10px 10px; color: #1B1A17; text-align: left; }
+  .fav ion-icon { font-size: 28px; }
+  .fav b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 17px; margin-top: 4px; }
+  .fav small { font-size: 13px; font-weight: 600; }
+  .fav.f1 { background: var(--pink); transform: rotate(-2deg); }
+  .fav.f2 { background: #B9C4FF; transform: rotate(1.5deg); }
+  .fav.f3 { background: var(--mint); transform: rotate(-1deg); }
+  .two { display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; margin: 16px 0 20px; }
+  .two .btn { height: 50px; font-size: 17px; }
+  .duel { background: var(--surface); padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+  .duel .ic { width: 44px; height: 44px; border-radius: 50%; background: var(--sun); border: 2.5px solid var(--ink); display: grid; place-items: center; font-size: 22px; color: #1B1A17; }
+  .duel .t { flex: 1; font-weight: 600; } .duel .t small { display: block; font-weight: 500; font-size: 14px; color: var(--content-muted); }
+  .duel .sc { font-family: var(--font-display); font-weight: 700; font-size: 24px; }
+
+  /* Rangliste */
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; background: var(--surface); border-radius: 999px; padding: 4px; margin: 14px 0 10px; }
+  .seg span { text-align: center; padding: 8px 0; font-size: 14px; font-weight: 600; color: var(--content-muted); border-radius: 999px; }
+  .seg .on { background: var(--content); color: var(--bg); }
+  .chips { display: flex; gap: 8px; margin-bottom: 8px; }
+  .chip { font-size: 14px; font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 2.5px solid var(--ink); background: var(--surface); color: var(--content); }
+  .chip.on { background: var(--accent-2); color: var(--on-accent-2); }
+  .podium { display: grid; grid-template-columns: 1fr 1.1fr 1fr; gap: 10px; align-items: end; height: 218px; margin: 6px 0 14px; }
+  .pod { display: flex; flex-direction: column; align-items: center; }
+  .pod .av { width: 52px; height: 52px; border-radius: 50%; border: 2.5px solid var(--ink); background: var(--surface); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 18px; margin-bottom: 4px; position: relative; color: var(--content); }
+  .pod .nm { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+  .pod .blk { width: 100%; border: 2.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); border-radius: var(--r-s) var(--r-s) 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 8px; color: #1B1A17; }
+  .pod .blk b { font-family: var(--font-display); font-size: 30px; font-weight: 700; line-height: 1; }
+  .pod .blk small { font-size: 13px; font-weight: 700; }
+  .p1 .blk { background: var(--accent); height: 110px; } .p2 .blk { background: #B9C4FF; height: 80px; } .p3 .blk { background: var(--sun); height: 62px; }
+  .crown { position: absolute; top: -20px; font-size: 22px; color: var(--accent-ink); }
+  .rl { background: var(--surface); padding: 10px 14px; display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .rl .p { font-family: var(--font-display); font-weight: 700; font-size: 20px; width: 20px; }
+  .rl .t { flex: 1; font-weight: 600; } .rl .t small { display: block; font-weight: 500; font-size: 13px; color: var(--content-muted); }
+  .rl .c { font-family: var(--font-display); font-weight: 700; font-size: 22px; }
+  .rl.me { background: var(--mint); color: #1B1A17; } .rl.me .t small { color: #1B1A17; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="sheet-head">
+    <div>
+      <div class="kicker">TrinkDuell · Design-Richtung C von 3</div>
+      <h1>Party-Sticker</h1>
+      <p class="haltung">Wie ein vollgeklebter Kühlschrank auf der WG-Party: laut, bunt, ein bisschen schief – aber jede Farbe hat einen Job. Dicke Konturen, harte Schatten, Sticker statt Glaskarten.</p>
+      <p class="note" style="margin-top:14px">Signatur: <b>leicht verdrehte Sticker</b> mit 2,5-px-Kontur und hartem Versatzschatten, Siegertreppchen als Klötze. Tomate ist die Aktionsfarbe, Blau die Auswahl, Gelb/Mint/Rosa sind Sticker-Farben (eigene Tokens). Hell ist der Grundzustand.</p>
+    </div>
+    <div class="facts">
+      <div class="fact"><h3>Palette Hell</h3>
+        <div class="swatches">
+          <div class="sw"><i style="background:#FFF6E5"></i>bg<br>#FFF6E5</div>
+          <div class="sw"><i style="background:#1B1A17"></i>content/Kontur<br>#1B1A17</div>
+          <div class="sw"><i style="background:#FF5A36"></i>accent<br>Tomate</div>
+          <div class="sw"><i style="background:#3D5AFE"></i>accent-2<br>Blau</div>
+          <div class="sw"><i style="background:#FFC93C"></i>sticker-sun<br>#FFC93C</div>
+          <div class="sw"><i style="background:#3DD598"></i>sticker-mint<br>#3DD598</div>
+          <div class="sw"><i style="background:#FF9BCB"></i>sticker-pink<br>#FF9BCB</div>
+        </div></div>
+      <div class="fact"><h3>Palette Dunkel (Partykeller)</h3>
+        <div class="swatches">
+          <div class="sw"><i style="background:#1C1A24"></i>bg<br>#1C1A24</div>
+          <div class="sw"><i style="background:#2A2735"></i>surface<br>#2A2735</div>
+          <div class="sw"><i style="background:#FFF4E2"></i>content<br>#FFF4E2</div>
+          <div class="sw"><i style="background:#FF6A48"></i>accent<br>#FF6A48</div>
+          <div class="sw"><i style="background:#6F82FF"></i>accent-2<br>#6F82FF</div>
+        </div></div>
+      <div class="fact"><h3>Schriften (OFL, Google Fonts)</h3>
+        <div class="specimen"><span class="d" style="font-weight:700">Fredoka 12</span><span class="t">Figtree – klare, freundliche Textschrift.</span></div></div>
+      <div class="fact"><h3>Icons · Formen</h3>
+        <div class="iconrow"><ion-icon name="beer"></ion-icon><ion-icon name="wine"></ion-icon><ion-icon name="water"></ion-icon><ion-icon name="dice"></ion-icon><ion-icon name="podium"></ion-icon><span class="note">Ionicons gefüllt · Radien 12 px / 24 px (+ Pillen für Chips) · Kontur 2,5 px, Schatten 3 px versetzt</span></div></div>
+    </div>
+  </div>
+
+  <div class="row-title">Grundzustand Hell</div>
+  <div class="row" data-row="light"></div>
+  <div class="row-title">Dunkel</div>
+  <div class="row" data-row="dark"></div>
+</div>
+
+<!-- ═════════════ LOGIN ═════════════ -->
+<template data-screen="Login">
+  <div class="statusbar"><span>21:07</span><span class="sb-icons"><ion-icon name="cellular"></ion-icon><ion-icon name="wifi"></ion-icon><ion-icon name="battery-full"></ion-icon></span></div>
+  <div class="login">
+    <div class="logo"><span class="a">Trink</span><span class="b">Duell</span></div>
+    <p class="tag">Euer Abend. Eure Punkte. Eure Spiele.</p>
+    <h2>Hey, schön dass<br>du wieder da bist!</h2>
+    <div class="stack">
+      <div><span class="label">Name oder E-Mail</span><div class="field stk"><ion-icon name="person"></ion-icon>anna_design</div></div>
+      <div><span class="label">Passwort</span><div class="field stk"><ion-icon name="lock-closed"></ion-icon>••••••••</div></div>
+      <div class="btn stk" style="margin-top:6px">Los geht’s<ion-icon name="arrow-forward"></ion-icon></div>
+      <div style="text-align:center;font-size:15px"><span class="link">Passwort vergessen?</span></div>
+    </div>
+    <div class="foot">Noch nicht dabei? <span class="link">Konto anlegen</span></div>
+  </div>
+</template>
+
+<!-- ═════════════ DASHBOARD ═════════════ -->
+<template data-screen="Dashboard">
+  <div class="statusbar"><span>21:07</span><span class="sb-icons"><ion-icon name="cellular"></ion-icon><ion-icon name="wifi"></ion-icon><ion-icon name="battery-full"></ion-icon></span></div>
+  <div class="appbar"><span class="iconbtn stk"><ion-icon name="menu"></ion-icon><span class="badge">2</span></span><span class="iconbtn stk"><ion-icon name="notifications"></ion-icon></span></div>
+  <div class="scroll"><div class="page">
+    <div class="hey">Hey Anna!</div><p>Donnerstag, Stammtisch-Abend</p>
+    <div class="hero stk">
+      <div class="n">4</div>
+      <div class="t">Getränke heute<div class="xp"><i style="width:99%"></i></div><span class="pill"><ion-icon name="water"></ion-icon>Wasserpause 30 Min</span></div>
+      <div style="text-align:right;font-weight:700;font-size:13px">Stufe 1<br><span class="disp" style="font-size:20px">99/100</span><br>XP</div>
+    </div>
+    <div class="sec"><h3>Antippen &amp; eintragen</h3></div>
+    <div class="favs">
+      <div class="fav f1 stk"><ion-icon name="beer"></ion-icon><b>Helles</b><small>0,5 l · 4,9 %</small></div>
+      <div class="fav f2 stk"><ion-icon name="wine"></ion-icon><b>Weißwein</b><small>0,2 l · 12 %</small></div>
+      <div class="fav f3 stk"><ion-icon name="water"></ion-icon><b>Wasser</b><small>0,4 l</small></div>
+    </div>
+    <div class="two"><div class="btn white stk"><ion-icon name="search"></ion-icon>Alle</div><div class="btn blue stk"><ion-icon name="barcode"></ion-icon>Scannen</div></div>
+    <div class="sec"><h3>Duell läuft!</h3><span>Alle Duelle</span></div>
+    <div class="duel stk"><span class="ic"><ion-icon name="flash"></ion-icon></span><div class="t">Du gegen Ben<small>noch 2 Std.</small></div><span class="sc">4:5</span></div>
+  </div></div>
+  <div class="tabbar"><span class="tab on"><ion-icon name="beer"></ion-icon>Start</span><span class="tab"><ion-icon name="chatbubbles"></ion-icon>Feed</span><span class="tab"><ion-icon name="dice"></ion-icon>Spiele</span><span class="tab"><ion-icon name="podium"></ion-icon>Rangliste</span></div>
+</template>
+
+<!-- ═════════════ RANGLISTE ═════════════ -->
+<template data-screen="Rangliste">
+  <div class="statusbar"><span>21:07</span><span class="sb-icons"><ion-icon name="cellular"></ion-icon><ion-icon name="wifi"></ion-icon><ion-icon name="battery-full"></ion-icon></span></div>
+  <div class="appbar"><span class="iconbtn stk"><ion-icon name="menu"></ion-icon><span class="badge">2</span></span><span class="disp" style="font-weight:700;font-size:24px">Rangliste</span><span class="iconbtn stk"><ion-icon name="notifications"></ion-icon></span></div>
+  <div class="scroll"><div class="page">
+    <div class="seg stk" style="border-radius:999px"><span class="on">Dieser Monat</span><span>Letzter Monat</span><span>Gesamt</span></div>
+    <div class="chips"><span class="chip on">Anzahl</span><span class="chip">Alkohol</span></div>
+    <div class="podium">
+      <div class="pod p2"><span class="av">CA</span><span class="nm">Carla</span><div class="blk"><b>2</b><small>9 Stück</small></div></div>
+      <div class="pod p1"><span class="av"><ion-icon class="crown" name="trophy"></ion-icon>BE</span><span class="nm">Ben</span><div class="blk"><b>1</b><small>12 Stück</small></div></div>
+      <div class="pod p3"><span class="av">DA</span><span class="nm">Dani</span><div class="blk"><b>3</b><small>7 Stück</small></div></div>
+    </div>
+    <div class="rl me stk"><span class="p">4</span><span class="t">Anna (du)<small>noch 2 bis aufs Treppchen</small></span><span class="c">6</span></div>
+    <div class="rl stk"><span class="p">5</span><span class="t">Jonas<small>Stufe 1</small></span><span class="c">5</span></div>
+    <div class="rl stk"><span class="p">6</span><span class="t">Mira<small>Stufe 1</small></span><span class="c">4</span></div>
+  </div></div>
+  <div class="tabbar"><span class="tab"><ion-icon name="beer"></ion-icon>Start</span><span class="tab"><ion-icon name="chatbubbles"></ion-icon>Feed</span><span class="tab"><ion-icon name="dice"></ion-icon>Spiele</span><span class="tab on"><ion-icon name="podium"></ion-icon>Rangliste</span></div>
+</template>
+</body>
+</html>

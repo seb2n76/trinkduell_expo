@@ -13,7 +13,12 @@
 import type { Env } from "../types";
 import * as storyEngine from "./storyEngine";
 import { randomHex } from "../validation";
-import { awardGamePoints, deleteRoomIndex, upsertRoomIndex } from "../db/games";
+import {
+  awardGamePoints,
+  deleteRoomIndex,
+  upsertGameSession,
+  upsertRoomIndex,
+} from "../db/games";
 
 const ROOM_TTL_MS = 3 * 60 * 60 * 1000;
 
@@ -49,6 +54,11 @@ interface RoomState {
   status: string;
   createdAt: number;
   lastActivity: number;
+  startedAt?: number | null;
+  endedAt?: number | null;
+  endReason?: string | null;
+  jokersIssued?: number;
+  jokersUsed?: number;
   currentChapterIndex: number;
   revision: number;
   players: RoomPlayer[];
@@ -192,6 +202,8 @@ function enterFinale(room: RoomState, story: any): void {
     room.gameState.variables
   );
   room.status = "finale";
+  room.endedAt = Date.now();
+  room.endReason = "finale";
   room.gameState.phase = null;
   room.gameState.storyLog.push(room.gameState.finale.title);
 }
@@ -381,8 +393,7 @@ export class GameRoom {
       this.cachedRoom = stored || null;
     }
     if (this.cachedRoom && Date.now() - this.cachedRoom.lastActivity > ROOM_TTL_MS) {
-      const expiredCode = this.cachedRoom.code;
-      await this.destroyRoom(expiredCode);
+      await this.destroyRoom(this.cachedRoom, "inactivity");
       return null;
     }
     return this.cachedRoom;
@@ -393,6 +404,54 @@ export class GameRoom {
     const phaseAt = room.gameState.phase?.deadlineAt;
     const nextAt = phaseAt && phaseAt < ttlAt ? phaseAt : ttlAt;
     await this.state.storage.setAlarm(nextAt);
+  }
+
+  private async syncGameSession(room: RoomState, overrideEndReason?: string): Promise<void> {
+    if (!room.startedAt) return;
+    const completed = room.status === "finale";
+    const roundsPlayed = Math.max(
+      room.gameState.usedStorylets.length,
+      room.currentChapterIndex + 1,
+      room.gameState.storyLog.length
+    );
+    const lastSceneId =
+      room.gameState.currentStoryletId ||
+      room.gameState.currentChapter?.id ||
+      `chapter_${room.currentChapterIndex + 1}`;
+    const lastSceneTitle = room.gameState.currentChapter?.title || null;
+    const lastAct = Number(room.gameState.currentChapter?.act || room.gameState.act || 1);
+    const endReason = completed
+      ? "finale"
+      : overrideEndReason || room.endReason || null;
+    const endedAt = completed
+      ? room.endedAt || Date.now()
+      : overrideEndReason
+        ? room.lastActivity || Date.now()
+        : room.endedAt || null;
+
+    try {
+      await upsertGameSession(this.env.DB, {
+        roomCode: room.code,
+        gameId: room.gameId,
+        playerCount: room.players.length,
+        startedAt: room.startedAt,
+        endedAt,
+        lastActivity: room.lastActivity,
+        roundsPlayed,
+        lastSceneId,
+        lastSceneTitle,
+        lastAct,
+        completed,
+        endReason,
+        jokersIssued: room.jokersIssued ?? 0,
+        jokersUsed: room.jokersUsed ?? 0,
+      });
+    } catch (err) {
+      console.warn(
+        "[GameRoom] Session-Messplan-Sync fehlgeschlagen:",
+        err instanceof Error ? err.message : err
+      );
+    }
   }
 
   private async persistRoom(room: RoomState): Promise<void> {
@@ -415,13 +474,20 @@ export class GameRoom {
     } catch (err) {
       console.warn("[GameRoom] Index-Sync fehlgeschlagen:", err instanceof Error ? err.message : err);
     }
+
+    if (room.startedAt) {
+      await this.syncGameSession(room);
+    }
   }
 
-  private async destroyRoom(code: string): Promise<void> {
+  private async destroyRoom(room: RoomState, reason: string): Promise<void> {
+    if (room.startedAt && room.status !== "finale") {
+      await this.syncGameSession(room, reason);
+    }
     this.cachedRoom = null;
     await this.state.storage.deleteAll();
     try {
-      await deleteRoomIndex(this.env.DB, code);
+      await deleteRoomIndex(this.env.DB, room.code);
     } catch {
       // Index-Eintrag wird spaetestens beim Cron aufgeraeumt.
     }
@@ -432,7 +498,7 @@ export class GameRoom {
     if (!room) return;
 
     if (Date.now() - room.lastActivity >= ROOM_TTL_MS) {
-      await this.destroyRoom(room.code);
+      await this.destroyRoom(room, "inactivity");
       return;
     }
 
@@ -591,14 +657,27 @@ export class GameRoom {
           return Response.json({ error: "NOT_ENOUGH_PLAYERS" }, { status: 400 });
         }
 
+        const requestedGameId =
+          typeof body.gameSetupData?.gameId === "string" ? body.gameSetupData.gameId.trim() : "";
+        if (requestedGameId && storyEngine.getStory(requestedGameId)) {
+          room.gameId = requestedGameId;
+        }
+
         const story = storyEngine.getStory(room.gameId);
         if (story && room.players.length < story.minPlayers) {
           return Response.json({ error: "NOT_ENOUGH_PLAYERS" }, { status: 400 });
         }
 
+        const now = Date.now();
         room.status = "role_reveal";
         room.currentChapterIndex = 0;
-        room.lastActivity = Date.now();
+        room.startedAt = now;
+        room.endedAt = null;
+        room.endReason = null;
+        const jokersPerPlayer = Number((story as any)?.jokersPerPlayer ?? 0);
+        room.jokersIssued = jokersPerPlayer > 0 ? jokersPerPlayer * room.players.length : 0;
+        room.jokersUsed = 0;
+        room.lastActivity = now;
         room.revision += 1;
         room.gameState = freshGameState();
 
@@ -732,11 +811,21 @@ export class GameRoom {
           nextStatus?: string;
           nextChapterData?: any;
           outcomeSummary?: string;
+          expectedRevision?: number;
         };
 
         const requester = playerByToken(room, body.playerToken);
         if (!requester || room.hostId !== requester.id) {
           return Response.json({ error: "NOT_HOST" }, { status: 403 });
+        }
+
+        // Doppelklick-Schutz: stimmt expectedRevision nicht mehr mit dem Raumstand
+        // ueberein, wurde die Phase bereits gewechselt — nicht noch einmal vorspringen.
+        if (
+          typeof body.expectedRevision === "number" &&
+          body.expectedRevision !== room.revision
+        ) {
+          return Response.json({ room: sanitizeRoomForPlayer(room, requester.id) });
         }
 
         room.lastActivity = Date.now();
@@ -804,18 +893,29 @@ export class GameRoom {
         room.lastActivity = Date.now();
 
         if (room.hostId === playerId) {
-          if (room.status === "lobby" && room.players.length > 1) {
-            room.players = room.players.filter((p) => p.id !== playerId);
-            room.hostId = room.players[0].id;
-            room.players[0].isHost = true;
+          const remaining = room.players.filter((p) => p.id !== playerId);
+          if (remaining.length > 0 && room.status !== "finale") {
+            // Host-Uebergabe auch im laufenden Spiel, damit der Austritt des
+            // Hosts nicht die gesamte 4-Spieler-Runde zerstoert.
+            room.players = remaining;
+            const nextHost = remaining.find((p) => !p.eliminated) || remaining[0];
+            room.hostId = nextHost.id;
+            nextHost.isHost = true;
           } else {
-            await this.destroyRoom(room.code);
+            await this.destroyRoom(room, room.status === "finale" ? "finale" : "host_left");
             return Response.json({ success: true, roomClosed: true });
           }
         } else {
           room.players = room.players.filter((p) => p.id !== playerId);
+          if (room.players.length === 0) {
+            await this.destroyRoom(room, room.status === "finale" ? "finale" : "empty");
+            return Response.json({ success: true, roomClosed: true });
+          }
         }
 
+        // Nach dem Austritt eines Mitspielers pruefen, ob nun alle verbliebenen
+        // Spieler ihre Wahl/Stimme abgegeben haben.
+        this.resolveDuePhases(room);
         room.revision += 1;
         await this.persistRoom(room);
         return Response.json({ success: true, room: sanitizeRoomForPlayer(room, playerId) });
@@ -824,7 +924,7 @@ export class GameRoom {
       if (method === "DELETE" && pathname === "/admin-delete") {
         const room = await this.loadRoom();
         if (!room) return Response.json({ removed: false });
-        await this.destroyRoom(room.code);
+        await this.destroyRoom(room, "admin_deleted");
         return Response.json({ removed: true });
       }
 

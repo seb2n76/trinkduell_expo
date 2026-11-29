@@ -6,12 +6,11 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Alert,
-  Platform,
 } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { triggerHaptic } from "@/services/haptics";
+import { notify } from "@/services/dialogs";
 import { useThemeColors } from "@/services/theme";
 import { apiService } from "@/services/api";
 import { usePolling } from "@/services/polling";
@@ -25,6 +24,7 @@ interface MultiplayerLobbyModalProps {
   /** Nachweis gegenueber dem Raum. Nicht die playerId — die kennt jeder. */
   myPlayerToken: string;
   isHost: boolean;
+  initialGameId?: StoryGameId;
   onClose: () => void;
   onGameStarted: (roomData: any) => void;
 }
@@ -35,12 +35,17 @@ export function MultiplayerLobbyModal({
   myPlayerId,
   myPlayerToken,
   isHost,
+  initialGameId,
   onClose,
   onGameStarted,
 }: MultiplayerLobbyModalProps) {
   const c = useThemeColors();
   const [room, setRoom] = useState<any>(null);
-  const [selectedGameId, setSelectedGameId] = useState<StoryGameId>("court_treason");
+  const [selectedGameId, setSelectedGameId] = useState<StoryGameId>(
+    initialGameId || "court_treason"
+  );
+  const [hasHostPickedGame, setHasHostPickedGame] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
 
@@ -53,6 +58,9 @@ export function MultiplayerLobbyModal({
       const res = await apiService.getGameRoom(roomCode, myPlayerToken);
       if (res && res.success && res.room) {
         setRoom(res.room);
+        if (res.room.gameId && (!isHost || !hasHostPickedGame)) {
+          setSelectedGameId(res.room.gameId as StoryGameId);
+        }
         if (res.room.status !== "lobby") {
           // Game has started!
           onGameStarted(res.room);
@@ -63,7 +71,7 @@ export function MultiplayerLobbyModal({
     } finally {
       setLoading(false);
     }
-  }, [roomCode, myPlayerToken, onGameStarted]);
+  }, [roomCode, myPlayerToken, isHost, hasHostPickedGame, onGameStarted]);
 
   useEffect(() => {
     if (!visible || !roomCode) return;
@@ -80,11 +88,7 @@ export function MultiplayerLobbyModal({
 
     if (room.players.length < selectedGame.minPlayers) {
       const msg = `Für dieses Spiel werden mindestens ${selectedGame.minPlayers} Spieler benötigt (aktuell: ${room.players.length}).`;
-      if (Platform.OS === "web") {
-        window.alert(msg);
-      } else {
-        Alert.alert("Zu wenige Spieler", msg);
-      }
+      notify("Zu wenige Spieler", msg);
       return;
     }
 
@@ -96,7 +100,9 @@ export function MultiplayerLobbyModal({
       // stand hier beides: der Host würfelte die Rollen auf seinem Gerät aus
       // und schickte sie mit — er konnte sich also selbst zum Detektiv und
       // einen Mitspieler zum Mörder erklären.
-      const res = await apiService.startGameRoom(roomCode, myPlayerToken, {});
+      const res = await apiService.startGameRoom(roomCode, myPlayerToken, {
+        gameId: selectedGameId,
+      });
       if (res && res.success && res.room) {
         triggerHaptic("success");
         onGameStarted(res.room);
@@ -104,11 +110,7 @@ export function MultiplayerLobbyModal({
     } catch (err: any) {
       triggerHaptic("error");
       const msg = err.response?.data?.error || err.message || "Spiel konnte nicht gestartet werden.";
-      if (Platform.OS === "web") {
-        window.alert(msg);
-      } else {
-        Alert.alert("Fehler", msg);
-      }
+      notify("Fehler", msg);
     } finally {
       setStarting(false);
     }
@@ -159,8 +161,34 @@ export function MultiplayerLobbyModal({
                 ))}
               </View>
               <Text className="text-content-faint text-[11px] font-bold text-center mt-3">
-                Freunde öffnen TrinkDuell → <Text className="text-content font-black">„Lobby beitreten“</Text> → Code eingeben
+                Freunde öffnen TrinkDuell → <Text className="text-content font-black">„Code eingeben“</Text> → Code abtippen
               </Text>
+              <TouchableOpacity
+                onPress={async () => {
+                  triggerHaptic("light");
+                  try {
+                    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+                      await navigator.clipboard.writeText(roomCode);
+                      setCopiedCode(true);
+                      setTimeout(() => setCopiedCode(false), 2000);
+                    } else {
+                      notify("Raum-Code", `Teile diesen Code mit deinen Freunden: ${roomCode}`);
+                    }
+                  } catch {
+                    notify("Raum-Code", `Teile diesen Code mit deinen Freunden: ${roomCode}`);
+                  }
+                }}
+                className="mt-3 px-4 py-2 rounded-xl bg-surface-alt border border-line flex-row items-center"
+              >
+                <Ionicons
+                  name={copiedCode ? "checkmark-outline" : "copy-outline"}
+                  size={14}
+                  color={copiedCode ? c.success : c.accent}
+                />
+                <Text className="text-content text-[10px] font-black uppercase tracking-wider ml-1.5">
+                  {copiedCode ? "Code kopiert!" : "Code kopieren"}
+                </Text>
+              </TouchableOpacity>
             </View>
 
             {/* Game Selector (Host only) or Game Preview (Client) */}
@@ -182,6 +210,7 @@ export function MultiplayerLobbyModal({
                         activeOpacity={0.85}
                         onPress={() => {
                           triggerHaptic("light");
+                          setHasHostPickedGame(true);
                           setSelectedGameId(game.id);
                         }}
                         className={`w-72 bg-surface rounded-3xl p-5 mr-3 shadow-md ${
@@ -294,23 +323,44 @@ export function MultiplayerLobbyModal({
           {/* Start Game Action Bar (Host) or Waiting status (Client) */}
           <View className="py-4 border-t border-line">
             {isHost ? (
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={handleStartGame}
-                disabled={starting || (room?.players?.length || 0) < selectedGame.minPlayers}
-                className="w-full bg-warning py-4 rounded-2xl items-center justify-center flex-row shadow-lg active:scale-95 disabled:opacity-40"
-              >
-                {starting ? (
-                  <ActivityIndicator size="small" color={c.onAccent} />
-                ) : (
-                  <>
-                    <Ionicons name="play" size={18} color={c.onAccent} />
-                    <Text className="text-on-accent font-black text-xs uppercase tracking-wider ml-2">
-                      Story-Spiel starten
-                    </Text>
-                  </>
-                )}
-              </TouchableOpacity>
+              (() => {
+                const currentCount = room?.players?.length || 1;
+                const missing = Math.max(0, selectedGame.minPlayers - currentCount);
+                const cannotStart = starting || missing > 0;
+                return (
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={handleStartGame}
+                    disabled={cannotStart}
+                    className={`w-full py-4 rounded-2xl items-center justify-center flex-row shadow-lg ${
+                      cannotStart
+                        ? "bg-surface-alt border border-line opacity-60"
+                        : "bg-warning active:scale-95"
+                    }`}
+                  >
+                    {starting ? (
+                      <ActivityIndicator size="small" color={c.onAccent} />
+                    ) : (
+                      <>
+                        <Ionicons
+                          name="play"
+                          size={18}
+                          color={cannotStart ? c.contentMuted : c.onAccent}
+                        />
+                        <Text
+                          className={`font-black text-xs uppercase tracking-wider ml-2 ${
+                            cannotStart ? "text-content-muted" : "text-on-accent"
+                          }`}
+                        >
+                          {missing > 0
+                            ? `Noch ${missing} weitere${missing === 1 ? "r" : ""} Spieler nötig (min. ${selectedGame.minPlayers})`
+                            : "Story-Spiel starten"}
+                        </Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+                );
+              })()
             ) : (
               <View className="flex-row items-center justify-center py-2">
                 <ActivityIndicator size="small" color={c.warning} className="mr-2.5" />

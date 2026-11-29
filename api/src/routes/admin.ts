@@ -16,7 +16,12 @@ import {
 } from "../db/users";
 import { adminUpdateDrink, getDrinks } from "../db/drinks";
 import { adminDeletePost, savePost } from "../db/feed";
-import { deleteRoomIndex, getActiveRoomsSummary, getSystemStats } from "../db/games";
+import {
+  deleteRoomIndex,
+  getActiveRoomsSummary,
+  getGameSessionAnalytics,
+  getSystemStats,
+} from "../db/games";
 
 const WORKER_STARTED_AT = Date.now();
 
@@ -26,9 +31,10 @@ adminRoutes.use("*", authenticate, requireModerator);
 
 // System- & Live-Dashboard KPIs
 adminRoutes.get("/stats", async (c) => {
-  const [stats, rooms] = await Promise.all([
+  const [stats, rooms, gameSessions] = await Promise.all([
     getSystemStats(c.env.DB),
     getActiveRoomsSummary(c.env.DB),
+    getGameSessionAnalytics(c.env.DB),
   ]);
   const serverInfo = {
     uptimeSeconds: Math.floor((Date.now() - WORKER_STARTED_AT) / 1000),
@@ -37,7 +43,13 @@ adminRoutes.get("/stats", async (c) => {
     isPgMode: false,
     runtime: "cloudflare-workers",
   };
-  return c.json({ stats, server: serverInfo, activeRoomsCount: rooms.length });
+  return c.json({ stats, server: serverInfo, activeRoomsCount: rooms.length, gameSessions });
+});
+
+// Spiel-Messplan Detailabruf
+adminRoutes.get("/game-sessions", async (c) => {
+  const analytics = await getGameSessionAnalytics(c.env.DB);
+  return c.json(analytics);
 });
 
 // Benutzerverwaltung

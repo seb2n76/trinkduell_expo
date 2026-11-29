@@ -282,3 +282,229 @@ export async function getSystemStats(db: D1Database): Promise<SystemStats> {
     activeDuelsCount: Number(duelRow?.active_count ?? 0),
   };
 }
+
+export interface GameSessionRecord {
+  roomCode: string;
+  gameId: string;
+  playerCount: number;
+  startedAt: number;
+  endedAt: number | null;
+  lastActivity: number;
+  roundsPlayed: number;
+  lastSceneId: string | null;
+  lastSceneTitle: string | null;
+  lastAct: number;
+  completed: boolean;
+  endReason: string | null;
+  jokersIssued: number;
+  jokersUsed: number;
+}
+
+/**
+ * Eine Sitzung = Raumcode + Startzeitpunkt. Der Code allein reicht nicht als
+ * Schluessel, weil 4-stellige Codes nach Ablauf eines Raums neu vergeben
+ * werden (siehe Migration 0003).
+ */
+export function gameSessionId(roomCode: string, startedAt: number): string {
+  return `${roomCode}:${startedAt}`;
+}
+
+export async function upsertGameSession(db: D1Database, rec: GameSessionRecord): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO game_sessions (
+         room_code, game_id, player_count, started_at, ended_at, last_activity,
+         rounds_played, last_scene_id, last_scene_title, last_act,
+         completed, end_reason, jokers_issued, jokers_used, session_id
+       ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+       ON CONFLICT (session_id) DO UPDATE SET
+         game_id = ?2,
+         player_count = ?3,
+         ended_at = COALESCE(?5, game_sessions.ended_at),
+         last_activity = ?6,
+         rounds_played = MAX(game_sessions.rounds_played, ?7),
+         last_scene_id = COALESCE(?8, game_sessions.last_scene_id),
+         last_scene_title = COALESCE(?9, game_sessions.last_scene_title),
+         last_act = MAX(game_sessions.last_act, ?10),
+         completed = MAX(game_sessions.completed, ?11),
+         end_reason = COALESCE(?12, game_sessions.end_reason),
+         jokers_issued = MAX(game_sessions.jokers_issued, ?13),
+         jokers_used = MAX(game_sessions.jokers_used, ?14)`
+    )
+    .bind(
+      rec.roomCode,
+      rec.gameId,
+      rec.playerCount,
+      rec.startedAt,
+      rec.endedAt,
+      rec.lastActivity,
+      rec.roundsPlayed,
+      rec.lastSceneId,
+      rec.lastSceneTitle,
+      rec.lastAct,
+      rec.completed ? 1 : 0,
+      rec.endReason,
+      rec.jokersIssued,
+      rec.jokersUsed,
+      gameSessionId(rec.roomCode, rec.startedAt)
+    )
+    .run();
+}
+
+export interface GameSessionAnalytics {
+  totalStarted: number;
+  totalCompleted: number;
+  completionRatePct: number;
+  medianDurationSec: number;
+  jokersIssued: number;
+  jokersUsed: number;
+  jokerUsageRatePct: number;
+  byGame: {
+    gameId: string;
+    started: number;
+    completed: number;
+    completionRatePct: number;
+    medianDurationSec: number;
+  }[];
+  topDropoffs: {
+    gameId: string;
+    sceneId: string;
+    sceneTitle: string;
+    act: number;
+    count: number;
+  }[];
+  recentSessions: {
+    roomCode: string;
+    gameId: string;
+    playerCount: number;
+    roundsPlayed: number;
+    lastSceneTitle: string | null;
+    completed: boolean;
+    endReason: string | null;
+    durationSec: number;
+    startedAt: number;
+  }[];
+}
+
+function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? sorted[mid]
+    : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
+export async function getGameSessionAnalytics(db: D1Database): Promise<GameSessionAnalytics> {
+  const res = await db
+    .prepare(
+      `SELECT room_code, game_id, player_count, started_at, ended_at, last_activity,
+              rounds_played, last_scene_id, last_scene_title, last_act,
+              completed, end_reason, jokers_issued, jokers_used
+         FROM game_sessions
+        ORDER BY started_at DESC
+        LIMIT 500`
+    )
+    .all<{
+      room_code: string;
+      game_id: string;
+      player_count: number;
+      started_at: number;
+      ended_at: number | null;
+      last_activity: number;
+      rounds_played: number;
+      last_scene_id: string | null;
+      last_scene_title: string | null;
+      last_act: number;
+      completed: number;
+      end_reason: string | null;
+      jokers_issued: number;
+      jokers_used: number;
+    }>();
+
+  const rows = res.results || [];
+  const totalStarted = rows.length;
+  let totalCompleted = 0;
+  let jokersIssued = 0;
+  let jokersUsed = 0;
+  const durations: number[] = [];
+
+  const gameBuckets = new Map<string, { started: number; completed: number; durations: number[] }>();
+  const dropoffMap = new Map<
+    string,
+    { gameId: string; sceneId: string; sceneTitle: string; act: number; count: number }
+  >();
+
+  for (const r of rows) {
+    const completed = Number(r.completed) === 1;
+    if (completed) totalCompleted += 1;
+    jokersIssued += Number(r.jokers_issued ?? 0);
+    jokersUsed += Number(r.jokers_used ?? 0);
+
+    const endMs = r.ended_at ?? r.last_activity ?? r.started_at;
+    const durationSec = Math.max(0, Math.round((Number(endMs) - Number(r.started_at)) / 1000));
+    durations.push(durationSec);
+
+    const bucket = gameBuckets.get(r.game_id) || { started: 0, completed: 0, durations: [] };
+    bucket.started += 1;
+    if (completed) bucket.completed += 1;
+    bucket.durations.push(durationSec);
+    gameBuckets.set(r.game_id, bucket);
+
+    if (!completed && (r.last_scene_id || r.last_scene_title)) {
+      const sceneId = r.last_scene_id || "unknown";
+      const key = `${r.game_id}::${sceneId}`;
+      const existing = dropoffMap.get(key) || {
+        gameId: r.game_id,
+        sceneId,
+        sceneTitle: r.last_scene_title || sceneId,
+        act: Number(r.last_act ?? 1),
+        count: 0,
+      };
+      existing.count += 1;
+      dropoffMap.set(key, existing);
+    }
+  }
+
+  const byGame = [...gameBuckets.entries()]
+    .map(([gameId, b]) => ({
+      gameId,
+      started: b.started,
+      completed: b.completed,
+      completionRatePct: b.started > 0 ? Math.round((b.completed / b.started) * 100) : 0,
+      medianDurationSec: median(b.durations),
+    }))
+    .sort((a, b) => b.started - a.started);
+
+  const topDropoffs = [...dropoffMap.values()]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+
+  const recentSessions = rows.slice(0, 10).map((r) => {
+    const endMs = r.ended_at ?? r.last_activity ?? r.started_at;
+    return {
+      roomCode: r.room_code,
+      gameId: r.game_id,
+      playerCount: Number(r.player_count ?? 0),
+      roundsPlayed: Number(r.rounds_played ?? 0),
+      lastSceneTitle: r.last_scene_title,
+      completed: Number(r.completed) === 1,
+      endReason: r.end_reason,
+      durationSec: Math.max(0, Math.round((Number(endMs) - Number(r.started_at)) / 1000)),
+      startedAt: Number(r.started_at),
+    };
+  });
+
+  return {
+    totalStarted,
+    totalCompleted,
+    completionRatePct: totalStarted > 0 ? Math.round((totalCompleted / totalStarted) * 100) : 0,
+    medianDurationSec: median(durations),
+    jokersIssued,
+    jokersUsed,
+    jokerUsageRatePct: jokersIssued > 0 ? Math.round((jokersUsed / jokersIssued) * 100) : 0,
+    byGame,
+    topDropoffs,
+    recentSessions,
+  };
+}

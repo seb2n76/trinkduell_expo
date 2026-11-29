@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Richtung B · Späte Bar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mockup.css">
+<script type="module" src="https://unpkg.com/ionicons@7.4.0/dist/ionicons/ionicons.esm.js"></script>
+<script src="mockup.js"></script>
+<style>
+  :root { --font-display: "Fraunces"; --font-body: "Instrument Sans"; }
+
+  /* Warmes Fast-Schwarz, eine Signaturfarbe: Bernstein */
+  .theme-dark {
+    --bg: #14110E; --surface: #1D1915; --surface-alt: #0F0D0B;
+    --line: #2E2822; --line-strong: #4A4137;
+    --content: #F3EADB; --content-muted: #B8AC99; --content-faint: #968B7B;
+    --accent: #E9A53C; --accent-ink: #F0B457; --on-accent: #1A1206;
+    --success: #9CC8A0; --warning: #E9A53C; --danger: #EE8072;
+    --glow: rgba(233,165,60,.16);
+  }
+  /* Hell: Elfenbein, Bernstein vertieft fuer Text */
+  .theme-light {
+    --bg: #F8F3EA; --surface: #FFFDF8; --surface-alt: #EFE7DA;
+    --line: #E3D8C6; --line-strong: #C9B9A0;
+    --content: #1E1914; --content-muted: #574C40; --content-faint: #6F6457;
+    --accent: #C98418; --accent-ink: #8A5300; --on-accent: #1A1206;
+    --success: #2F6B3E; --warning: #8A5300; --danger: #B3352A;
+    --glow: rgba(201,132,24,.14);
+  }
+  .phone { --r-s: 10px; --r-l: 22px; }
+
+  .serif { font-family: var(--font-display); }
+  .label { font-size: 13px; color: var(--content-muted); display: block; margin-bottom: 4px; }
+  .field { height: 50px; border-bottom: 1px solid var(--line-strong); display: flex; align-items: center; gap: 10px; font-size: 17px; color: var(--content); }
+  .field.empty { color: var(--content-faint); }
+  .btn { height: 54px; border-radius: var(--r-s); background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn.line { background: transparent; color: var(--content); border: 1px solid var(--line-strong); }
+  .link { color: var(--content); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+
+  /* Login */
+  .login { padding: 70px 30px 0; display: flex; flex-direction: column; height: 100%; position: relative; }
+  .login::before { content: ""; position: absolute; left: -80px; top: -120px; width: 420px; height: 380px; background: radial-gradient(closest-side, var(--glow), transparent); pointer-events: none; }
+  .wordmark { font-family: var(--font-display); font-size: 22px; font-weight: 500; letter-spacing: .01em; position: relative; }
+  .wordmark em { color: var(--accent-ink); font-style: italic; }
+  .login h2 { font-family: var(--font-display); font-weight: 400; font-size: 52px; line-height: 1; letter-spacing: -.02em; margin: 54px 0 10px; position: relative; font-variation-settings: "opsz" 144; }
+  .login .lead { color: var(--content-muted); font-size: 17px; margin-bottom: 40px; position: relative; }
+  .stack { display: grid; gap: 22px; position: relative; }
+  .login .foot { margin-top: auto; padding: 0 0 40px; font-size: 15px; color: var(--content-muted); text-align: center; }
+
+  /* App */
+  .appbar { display: flex; align-items: center; justify-content: space-between; padding: 4px 16px 0; height: 50px; }
+  .appbar .ttl { font-family: var(--font-display); font-size: 19px; font-weight: 500; }
+  .appbar .ttl em { color: var(--accent-ink); }
+  .iconbtn { width: 44px; height: 44px; display: grid; place-items: center; font-size: 24px; position: relative; color: var(--content); }
+  .dot { position: absolute; top: 9px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); }
+  .page { padding: 6px 22px 0; }
+
+  .today { display: flex; align-items: flex-end; gap: 14px; padding: 14px 0 18px; border-bottom: 1px solid var(--line); position: relative; }
+  .today .big { font-family: var(--font-display); font-size: 92px; line-height: .8; font-weight: 400; letter-spacing: -.03em; color: var(--accent-ink); font-variation-settings: "opsz" 144; }
+  .today .what { font-size: 15px; color: var(--content-muted); padding-bottom: 4px; }
+  .today .what b { display: block; color: var(--content); font-size: 19px; font-weight: 500; font-family: var(--font-display); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+  .stats > div { padding: 12px 0; }
+  .stats > div + div { border-left: 1px solid var(--line); padding-left: 16px; }
+  .stats small { font-size: 13px; color: var(--content-muted); display: block; }
+  .stats b { font-weight: 500; font-size: 16px; }
+  .stats .ok { color: var(--success); }
+  .bar { height: 3px; background: var(--line); margin-top: 8px; margin-right: 16px; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+
+  .sec { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 4px; }
+  .sec h3 { font-family: var(--font-display); font-weight: 500; font-size: 22px; }
+  .sec span { font-size: 14px; color: var(--content-muted); }
+  .drink { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .drink ion-icon { font-size: 22px; color: var(--content-muted); }
+  .drink .t { flex: 1; }
+  .drink .t b { font-weight: 500; font-size: 17px; }
+  .drink .t small { display: block; font-size: 13px; color: var(--content-muted); }
+  .plus { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-size: 22px; }
+  .drink:first-of-type .plus { background: var(--accent); color: var(--on-accent); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .row2 .btn { height: 46px; font-size: 15px; font-weight: 500; }
+  .duel { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .duel .t { flex: 1; } .duel .t b { font-weight: 500; font-size: 16px; } .duel .t small { display: block; font-size: 13px; color: var(--content-muted); }
+  .duel .sc { font-family: var(--font-display); font-size: 24px; }
+  .duel .sc em { color: var(--content-faint); font-style: normal; }
+
+  /* Rangliste */
+  .h1 { font-family: var(--font-display); font-weight: 400; font-size: 40px; letter-spacing: -.02em; line-height: 1.05; font-variation-settings: "opsz" 144; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line-strong); border-radius: var(--r-s); padding: 3px; margin: 16px 0 10px; }
+  .seg span { text-align: center; padding: 8px 0; font-size: 14px; color: var(--content-muted); border-radius: 7px; }
+  .seg .on { background: var(--surface-alt); color: var(--content); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
+  .sort { font-size: 14px; color: var(--content-muted); margin-bottom: 8px; }
+  .sort b { color: var(--content); font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+  .leader { position: relative; padding: 18px 18px 16px; border-radius: var(--r-l); border: 1px solid var(--line); background: linear-gradient(160deg, var(--glow), transparent 70%), var(--surface); display: flex; align-items: center; gap: 16px; margin-top: 6px; }
+  .leader .n { font-family: var(--font-display); font-size: 64px; line-height: .8; color: var(--accent-ink); font-style: italic; }
+  .leader .t { flex: 1; }
+  .leader .t small { font-size: 13px; color: var(--content-muted); }
+  .leader .t b { display: block; font-family: var(--font-display); font-weight: 500; font-size: 26px; line-height: 1.1; }
+  .leader .c { text-align: right; } .leader .c b { font-family: var(--font-display); font-size: 34px; font-weight: 500; display: block; line-height: 1; } .leader .c small { font-size: 13px; color: var(--content-muted); }
+  .rank { display: flex; align-items: center; gap: 14px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+  .rank .n { font-family: var(--font-display); font-size: 22px; width: 22px; color: var(--content-muted); font-style: italic; }
+  .rank .av { width: 34px; height: 34px; border-radius: 50%; background: var(--surface-alt); border: 1px solid var(--line-strong); display: grid; place-items: center; font-size: 13px; font-weight: 600; color: var(--content-muted); }
+  .rank .t { flex: 1; font-size: 16px; font-weight: 500; } .rank .t small { display: block; font-size: 13px; color: var(--content-muted); font-weight: 400; }
+  .rank .c { font-family: var(--font-display); font-size: 22px; }
+  .rank.me { background: var(--glow); border-radius: var(--r-s); border-bottom-color: transparent; margin: 0 -8px; padding-left: 12px; padding-right: 12px; }
+  .rank.me .n { color: var(--accent-ink); }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="sheet-head">
+    <div>
+      <div class="kicker">TrinkDuell · Design-Richtung B von 3</div>
+      <h1>Späte Bar</h1>
+      <p class="haltung">Die gute Bar um halb zwölf: gedimmtes Licht, warmes Holz, eine einzige Farbe – Bernstein. Nichts blinkt, nichts drängelt. Zahlen dürfen groß und elegant sein, alles andere ist ruhig.</p>
+      <p class="note" style="margin-top:14px">Signatur: <b>große Serifen-Ziffern</b> mit Bernstein-Schimmer, Haarlinien statt Kartenstapel. <b>Keine zweite Akzentfarbe</b> (<code>accent-2</code> entfällt). Dunkel ist der Grundzustand, Hell ist Elfenbein.</p>
+    </div>
+    <div class="facts">
+      <div class="fact"><h3>Palette Dunkel</h3>
+        <div class="swatches">
+          <div class="sw"><i style="background:#14110E"></i>bg<br>#14110E</div>
+          <div class="sw"><i style="background:#1D1915"></i>surface<br>#1D1915</div>
+          <div class="sw"><i style="background:#F3EADB"></i>content<br>#F3EADB</div>
+          <div class="sw"><i style="background:#B8AC99"></i>muted<br>#B8AC99</div>
+          <div class="sw"><i style="background:#E9A53C"></i>accent<br>Bernstein</div>
+        </div></div>
+      <div class="fact"><h3>Palette Hell (Elfenbein)</h3>
+        <div class="swatches">
+          <div class="sw"><i style="background:#F8F3EA"></i>bg<br>#F8F3EA</div>
+          <div class="sw"><i style="background:#FFFDF8"></i>surface<br>#FFFDF8</div>
+          <div class="sw"><i style="background:#1E1914"></i>content<br>#1E1914</div>
+          <div class="sw"><i style="background:#C98418"></i>accent<br>#C98418</div>
+          <div class="sw"><i style="background:#8A5300"></i>accent-ink<br>#8A5300</div>
+        </div></div>
+      <div class="fact"><h3>Schriften (OFL, Google Fonts)</h3>
+        <div class="specimen"><span class="d" style="font-weight:400">Fraunces <i style="color:#8A5300">12</i></span><span class="t">Instrument Sans – neutrale, klare Textschrift.</span></div></div>
+      <div class="fact"><h3>Icons · Formen</h3>
+        <div class="iconrow"><ion-icon name="beer-outline"></ion-icon><ion-icon name="wine-outline"></ion-icon><ion-icon name="water-outline"></ion-icon><ion-icon name="dice-outline"></ion-icon><ion-icon name="podium-outline"></ion-icon><span class="note">Ionicons Outline, dünn; Bernstein nur für „aktiv“ · Radien 10 px / 22 px · Haarlinien 1 px</span></div></div>
+    </div>
+  </div>
+
+  <div class="row-title">Grundzustand Dunkel</div>
+  <div class="row" data-row="dark"></div>
+  <div class="row-title">Hell</div>
+  <div class="row" data-row="light"></div>
+</div>
+
+<!-- ═════════════ LOGIN ═════════════ -->
+<template data-screen="Login">
+  <div class="statusbar"><span>23:28</span><span class="sb-icons"><ion-icon name="cellular"></ion-icon><ion-icon name="wifi"></ion-icon><ion-icon name="battery-half"></ion-icon></span></div>
+  <div class="login">
+    <div class="wordmark">Trink<em>Duell</em></div>
+    <h2>Guten<br>Abend.</h2>
+    <p class="lead">Schön, dass du wieder da bist.</p>
+    <div class="stack">
+      <div><span class="label">Name oder E-Mail</span><div class="field">anna_design</div></div>
+      <div><span class="label">Passwort</span><div class="field empty">••••••••<ion-icon name="eye-outline" style="margin-left:auto;font-size:20px"></ion-icon></div></div>
+      <div class="btn" style="margin-top:10px">Anmelden</div>
+      <div style="text-align:center;font-size:15px"><span class="link">Passwort vergessen?</span></div>
+    </div>
+    <div class="foot">Zum ersten Mal hier? <span class="link">Konto anlegen</span></div>
+  </div>
+</template>
+
+<!-- ═════════════ DASHBOARD ═════════════ -->
+<template data-screen="Dashboard">
+  <div class="statusbar"><span>23:28</span><span class="sb-icons"><ion-icon name="cellular"></ion-icon><ion-icon name="wifi"></ion-icon><ion-icon name="battery-half"></ion-icon></span></div>
+  <div class="appbar"><span class="iconbtn"><ion-icon name="menu-outline"></ion-icon><span class="dot"></span></span><span class="ttl">Trink<em>Duell</em></span><span class="iconbtn"><ion-icon name="notifications-outline"></ion-icon></span></div>
+  <div class="scroll"><div class="page">
+    <div class="today"><span class="big">4</span><span class="what"><b>Getränke heute</b>seit 19:40 · zuletzt Weißwein</span></div>
+    <div class="stats">
+      <div><small>Stufe 1</small><b>99 / 100 XP</b><div class="bar"><i style="width:99%"></i></div></div>
+      <div><small>Wasserpause</small><b class="ok">noch 30 Min</b></div>
+    </div>
+    <div class="sec"><h3>Eintragen</h3><span>Favoriten</span></div>
+    <div class="drink"><ion-icon name="beer-outline"></ion-icon><div class="t"><b>Helles</b><small>0,5 l · 4,9 %</small></div><span class="plus"><ion-icon name="add"></ion-icon></span></div>
+    <div class="drink"><ion-icon name="wine-outline"></ion-icon><div class="t"><b>Weißwein</b><small>0,2 l · 12 %</small></div><span class="plus"><ion-icon name="add"></ion-icon></span></div>
+    <div class="drink"><ion-icon name="water-outline"></ion-icon><div class="t"><b>Wasser</b><small>0,4 l</small></div><span class="plus"><ion-icon name="add"></ion-icon></span></div>
+    <div class="row2"><div class="btn line"><ion-icon name="search-outline"></ion-icon>Alle Getränke</div><div class="btn line"><ion-icon name="barcode-outline"></ion-icon>Scannen</div></div>
+    <div class="sec"><h3>Duelle</h3><span>2 offen</span></div>
+    <div class="duel"><div class="t"><b>Anna gegen Ben</b><small>endet um 01:30</small></div><span class="sc">4 <em>:</em> 5</span></div>
+  </div></div>
+  <div class="tabbar"><span class="tab on"><ion-icon name="beer"></ion-icon>Start</span><span class="tab"><ion-icon name="reader-outline"></ion-icon>Feed</span><span class="tab"><ion-icon name="dice-outline"></ion-icon>Spiele</span><span class="tab"><ion-icon name="podium-outline"></ion-icon>Rangliste</span></div>
+</template>
+
+<!-- ═════════════ RANGLISTE ═════════════ -->
+<template data-screen="Rangliste">
+  <div class="statusbar"><span>23:28</span><span class="sb-icons"><ion-icon name="cellular"></ion-icon><ion-icon name="wifi"></ion-icon><ion-icon name="battery-half"></ion-icon></span></div>
+  <div class="appbar"><span class="iconbtn"><ion-icon name="menu-outline"></ion-icon><span class="dot"></span></span><span class="iconbtn"><ion-icon name="notifications-outline"></ion-icon></span></div>
+  <div class="scroll"><div class="page">
+    <div class="h1">Rangliste</div>
+    <div class="seg"><span class="on">Dieser Monat</span><span>Letzter Monat</span><span>Gesamt</span></div>
+    <div class="sort">Sortiert nach <b>Anzahl</b> · Alkohol</div>
+    <div class="leader"><span class="n">1</span><div class="t"><small>Vorne im November</small><b>Ben</b><small>Stufe 3 · Silber</small></div><div class="c"><b>12</b><small>Getränke</small></div></div>
+    <div class="rank"><span class="n">2</span><span class="av">CA</span><span class="t">Carla<small>Stufe 2 · Bronze</small></span><span class="c">9</span></div>
+    <div class="rank"><span class="n">3</span><span class="av">DA</span><span class="t">Dani<small>Stufe 2</small></span><span class="c">7</span></div>
+    <div class="rank me"><span class="n">4</span><span class="av">AN</span><span class="t">Anna · du<small>noch 2 bis Platz 3</small></span><span class="c">6</span></div>
+    <div class="rank"><span class="n">5</span><span class="av">JO</span><span class="t">Jonas<small>Stufe 1</small></span><span class="c">5</span></div>
+    <div class="rank"><span class="n">6</span><span class="av">MI</span><span class="t">Mira<small>Stufe 1</small></span><span class="c">4</span></div>
+  </div></div>
+  <div class="tabbar"><span class="tab"><ion-icon name="beer-outline"></ion-icon>Start</span><span class="tab"><ion-icon name="reader-outline"></ion-icon>Feed</span><span class="tab"><ion-icon name="dice-outline"></ion-icon>Spiele</span><span class="tab on"><ion-icon name="podium"></ion-icon>Rangliste</span></div>
+</template>
+</body>
+</html>

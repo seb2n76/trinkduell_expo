@@ -37,6 +37,7 @@ export function WordBomb({
   const [raus, setRaus] = useState<string[]>([]);
   const [halter, setHalter] = useState<string | null>(null);
   const [sieger, setSieger] = useState<string | null>(null);
+  const [einspruchAktiv, setEinspruchAktiv] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const alle = session?.players || [];
@@ -59,6 +60,7 @@ export function WordBomb({
     clear();
     setStatus("running");
     setHalter(null);
+    setEinspruchAktiv(false);
     // In der Endphase wird es enger: kürzere Lunte, wenn nur noch wenige übrig
     // sind. Sonst zieht sich das Duell.
     const kurz = hatRunde && uebrig.length <= 2;
@@ -202,14 +204,36 @@ export function WordBomb({
                 </Text>
                 {/* Einspruch: die Reibung, die dem Spiel gefehlt hat. */}
                 <TouchableOpacity
-                  onPress={() => triggerHaptic("medium")}
-                  className="mt-3 px-4 py-2 rounded-xl border border-warning/40 bg-warning/10 flex-row items-center"
+                  onPress={() => {
+                    triggerHaptic("medium");
+                    setEinspruchAktiv((prev) => !prev);
+                  }}
+                  className={`mt-3 px-4 py-2 rounded-xl border flex-row items-center ${
+                    einspruchAktiv
+                      ? "border-danger bg-danger/15"
+                      : "border-warning/40 bg-warning/10"
+                  }`}
                 >
-                  <Ionicons name="hand-left-outline" size={14} color={c.warning} />
-                  <Text className="text-warning text-[10px] font-black uppercase tracking-wider ml-1.5">
-                    Einspruch — das gilt nicht!
+                  <Ionicons
+                    name="hand-left-outline"
+                    size={14}
+                    color={einspruchAktiv ? c.danger : c.warning}
+                  />
+                  <Text
+                    className={`text-[10px] font-black uppercase tracking-wider ml-1.5 ${
+                      einspruchAktiv ? "text-danger" : "text-warning"
+                    }`}
+                  >
+                    {einspruchAktiv ? "Einspruch aktiv — Runde stimmt ab!" : "Einspruch — das gilt nicht!"}
                   </Text>
                 </TouchableOpacity>
+                {einspruchAktiv && (
+                  <View className="mt-2 px-4 py-2 rounded-xl bg-danger/10 border border-danger/30">
+                    <Text className="text-danger text-[10px] font-bold text-center">
+                      Kurzer Stopp per Zuruf: Zählt das Wort? Wer verliert, nimmt 1 Schluck (auch Wasser) oder setzt aus.
+                    </Text>
+                  </View>
+                )}
                 <Text className="text-content-faint text-[9px] font-medium mt-1.5 text-center px-6">
                   Die Runde entscheidet per Zuruf. Wer verliert, nimmt 1 Schluck (auch Wasser) oder setzt eine Runde aus.
                 </Text>

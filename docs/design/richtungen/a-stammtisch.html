@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Richtung A · Stammtisch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mockup.css">
+<script type="module" src="https://unpkg.com/ionicons@7.4.0/dist/ionicons/ionicons.esm.js"></script>
+<script src="mockup.js"></script>
+<style>
+  :root { --font-display: "Zilla Slab"; --font-body: "Work Sans"; }
+
+  /* Papier & Flaschengruen */
+  .theme-light {
+    --bg: #F3ECDF; --surface: #FBF7EF; --surface-alt: #E9DFCC;
+    --line: #DDD0B9; --line-strong: #B8A684;
+    --content: #2A251F; --content-muted: #574F43; --content-faint: #6E6455;
+    --accent: #1F5240; --accent-ink: #1F5240; --on-accent: #FBF7EF;
+    --accent-2: #A4521C; --accent-2-ink: #8C4414;
+    --success: #2E6B3B; --warning: #8A5A00; --danger: #A8281E;
+    --board: #1F3B30; --board-ink: #EEE7D7; --board-muted: #B7C2B5; --board-line: rgba(238,231,215,.22);
+  }
+  /* Kreidetafel */
+  .theme-dark {
+    --bg: #17201B; --surface: #1F2A24; --surface-alt: #121915;
+    --line: #2D3B33; --line-strong: #4A5D52;
+    --content: #EEE7D7; --content-muted: #BDB6A6; --content-faint: #9C9686;
+    --accent: #8CC5A2; --accent-ink: #8CC5A2; --on-accent: #10201A;
+    --accent-2: #E39B63; --accent-2-ink: #E9A672;
+    --success: #8CC5A2; --warning: #E2B65C; --danger: #EE8274;
+    --board: #1F2A24; --board-ink: #EEE7D7; --board-muted: #B9B2A2; --board-line: rgba(238,231,215,.16);
+  }
+  .theme-dark { background-image: radial-gradient(ellipse at 25% 15%, rgba(238,231,215,.045), transparent 55%), radial-gradient(ellipse at 80% 70%, rgba(238,231,215,.03), transparent 50%); }
+
+  .phone { --r-s: 6px; --r-l: 18px; }
+  .disp { font-family: var(--font-display); }
+
+  /* Bierdeckel: Kreis mit perforiertem Innenring */
+  .coaster { border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); position: relative; display: grid; place-items: center; flex: none; }
+  .coaster::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 1.5px dashed var(--line-strong); }
+  .coaster > * { position: relative; }
+
+  /* Felder & Knoepfe */
+  .label { font-size: 14px; font-weight: 500; color: var(--content-muted); margin-bottom: 6px; display: block; }
+  .field { height: 52px; border: 1.5px solid var(--line-strong); border-radius: var(--r-s); background: var(--surface); display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 16px; color: var(--content-faint); }
+  .field ion-icon { font-size: 20px; color: var(--content-faint); }
+  .btn { height: 54px; border-radius: var(--r-s); background: var(--accent); color: var(--on-accent); font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn.ghost { background: transparent; color: var(--accent-ink); border: 1.5px solid var(--accent); }
+  .link { color: var(--accent-ink); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+
+  /* Login */
+  .login { padding: 34px 28px 0; display: flex; flex-direction: column; height: 100%; }
+  .brand { display: flex; align-items: center; gap: 16px; margin-bottom: 34px; }
+  .wordmark { font-family: var(--font-display); font-weight: 700; font-size: 34px; line-height: 1; letter-spacing: -.01em; }
+  .tagline { font-size: 15px; color: var(--content-muted); margin-top: 6px; }
+  .login h2 { font-family: var(--font-display); font-weight: 600; font-size: 26px; line-height: 1.15; margin-bottom: 22px; }
+  .stack { display: grid; gap: 18px; }
+  .login .foot { margin-top: auto; padding: 22px 0 34px; text-align: center; font-size: 15px; color: var(--content-muted); border-top: 1.5px dashed var(--line-strong); }
+
+  /* App-Kopf */
+  .appbar { display: flex; align-items: center; justify-content: space-between; padding: 4px 18px 0; height: 48px; }
+  .iconbtn { width: 44px; height: 44px; display: grid; place-items: center; font-size: 25px; color: var(--content); position: relative; }
+  .dot { position: absolute; top: 7px; right: 5px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--accent-2); color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; border: 2px solid var(--bg); }
+  .page { padding: 4px 20px 0; }
+  .hello { font-family: var(--font-display); font-weight: 600; font-size: 28px; line-height: 1.1; }
+  .sub { font-size: 15px; color: var(--content-muted); margin-top: 4px; }
+
+  .hero { display: flex; gap: 16px; align-items: center; margin: 18px 0 22px; }
+  .hero .coaster { width: 132px; height: 132px; }
+  .coaster .k { font-size: 12px; color: var(--content-muted); text-align: center; }
+  .coaster .n { font-family: var(--font-display); font-weight: 700; font-size: 40px; line-height: 1; text-align: center; color: var(--accent-ink); }
+  .coaster .tally { color: var(--accent-2); display: flex; justify-content: center; margin-top: 4px; }
+  .meta { flex: 1; display: grid; gap: 12px; }
+  .lvl { font-size: 14px; color: var(--content-muted); }
+  .lvl b { font-family: var(--font-display); font-size: 18px; color: var(--content); font-weight: 600; }
+  .bar { height: 8px; border-radius: 4px; background: var(--surface-alt); overflow: hidden; margin-top: 6px; border: 1px solid var(--line); }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--success); border: 1.5px solid currentColor; border-radius: var(--r-s); padding: 6px 9px; width: fit-content; }
+  .chip ion-icon { font-size: 16px; }
+
+  .sec { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 10px; }
+  .sec h3 { font-family: var(--font-display); font-weight: 600; font-size: 21px; }
+  .sec span { font-size: 14px; color: var(--content-muted); }
+  .favs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .fav { background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-s); padding: 12px 10px; min-height: 96px; }
+  .fav ion-icon { font-size: 26px; color: var(--accent-ink); }
+  .fav b { display: block; font-weight: 600; font-size: 15px; margin-top: 6px; }
+  .fav small { font-size: 13px; color: var(--content-muted); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 24px; }
+  .two .btn { height: 48px; font-size: 15px; }
+
+  .list { border-top: 1.5px solid var(--line); }
+  .li { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1.5px solid var(--line); }
+  .li > ion-icon:first-child { font-size: 24px; color: var(--accent-2-ink); }
+  .li .t { flex: 1; }
+  .li .t b { display: block; font-weight: 600; font-size: 16px; }
+  .li .t small { font-size: 14px; color: var(--content-muted); }
+  .li .score { font-family: var(--font-display); font-weight: 700; font-size: 20px; }
+  .li .chev { color: var(--content-faint); font-size: 18px; }
+
+  /* Rangliste */
+  .tabs { display: flex; gap: 22px; border-bottom: 1.5px solid var(--line); margin: 14px 0 12px; }
+  .tabs span { padding: 10px 0; font-size: 15px; color: var(--content-muted); }
+  .tabs .on { color: var(--content); font-weight: 600; box-shadow: inset 0 -3px 0 var(--accent); }
+  .sortline { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--content-muted); margin-bottom: 14px; }
+  .toggle { display: flex; border: 1.5px solid var(--line-strong); border-radius: var(--r-s); overflow: hidden; }
+  .toggle span { padding: 7px 12px; font-size: 14px; }
+  .toggle .on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .board { background: var(--board); color: var(--board-ink); border-radius: var(--r-l); padding: 8px 16px; border: 1.5px solid var(--line); }
+  .board .head { display: flex; justify-content: space-between; font-family: var(--font-display); font-size: 15px; color: var(--board-muted); padding: 8px 0 6px; border-bottom: 1.5px dashed var(--board-line); }
+  .r { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--board-line); }
+  .r:last-child { border-bottom: 0; }
+  .r .p { font-family: var(--font-display); font-weight: 700; font-size: 20px; width: 22px; text-align: right; }
+  .r .nm { font-size: 16px; font-weight: 500; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .r .nm small { display: block; font-size: 12px; color: var(--board-muted); font-weight: 400; }
+  .r .tally { color: var(--board-ink); opacity: .9; }
+  .r .c { font-family: var(--font-display); font-weight: 700; font-size: 20px; width: 26px; text-align: right; }
+  .r.top .p { color: #E8B25F; }
+  .r.me { margin: 0 -10px; padding-left: 10px; padding-right: 10px; background: rgba(232,178,95,.14); border-radius: var(--r-s); border-bottom-color: transparent; }
+  .tag { font-size: 11px; font-weight: 600; background: #E8B25F; color: #2A251F; border-radius: 4px; padding: 1px 5px; margin-left: 4px; vertical-align: 2px; }
+  .hint { font-size: 14px; color: var(--content-muted); margin-top: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="sheet-head">
+    <div>
+      <div class="kicker">TrinkDuell · Design-Richtung A von 3</div>
+      <h1>Stammtisch</h1>
+      <p class="haltung">Warm und analog wie der Holztisch in der Stammkneipe: Bierdeckel, Kreidetafel, Strichliste. Gezählt wird ehrlich und mit der Hand, gewonnen wird gemeinsam.</p>
+      <p class="note" style="margin-top:14px">Signatur: der <b>Bierdeckel mit Strichliste</b> (Heute-Zähler) und die <b>Kreidetafel</b> als Rangliste. Hell ist der Grundzustand (Papier), Dunkel wird zur Tafel.</p>
+    </div>
+    <div class="facts">
+      <div class="fact"><h3>Palette Hell (Papier)</h3>
+        <div class="swatches">
+          <div class="sw"><i style="background:#F3ECDF"></i>bg<br>#F3ECDF</div>
+          <div class="sw"><i style="background:#FBF7EF"></i>surface<br>#FBF7EF</div>
+          <div class="sw"><i style="background:#2A251F"></i>content<br>#2A251F</div>
+          <div class="sw"><i style="background:#1F5240"></i>accent<br>Flaschengrün</div>
+          <div class="sw"><i style="background:#A4521C"></i>accent-2<br>Kupfer</div>
+          <div class="sw"><i style="background:#1F3B30"></i>Tafel<br>#1F3B30</div>
+        </div></div>
+      <div class="fact"><h3>Palette Dunkel (Kreidetafel)</h3>
+        <div class="swatches">
+          <div class="sw"><i style="background:#17201B"></i>bg<br>#17201B</div>
+          <div class="sw"><i style="background:#1F2A24"></i>surface<br>#1F2A24</div>
+          <div class="sw"><i style="background:#EEE7D7"></i>content<br>Kreide</div>
+          <div class="sw"><i style="background:#8CC5A2"></i>accent<br>#8CC5A2</div>
+          <div class="sw"><i style="background:#E39B63"></i>accent-2<br>#E39B63</div>
+        </div></div>
+      <div class="fact"><h3>Schriften (OFL, Google Fonts)</h3>
+        <div class="specimen"><span class="d" style="font-weight:700">Zilla Slab 12</span><span class="t">Work Sans – ruhige Grotesk für Text, Felder und Knöpfe.</span></div></div>
+      <div class="fact"><h3>Icons · Formen</h3>
+        <div class="iconrow"><ion-icon name="beer-outline"></ion-icon><ion-icon name="wine-outline"></ion-icon><ion-icon name="water-outline"></ion-icon><ion-icon name="dice-outline"></ion-icon><ion-icon name="podium-outline"></ion-icon><span class="note">Ionicons Outline, keine Deko-Emojis · Radien 6 px / 18 px · gestrichelte Linien wie Perforation</span></div></div>
+    </div>
+  </div>
+
+  <div class="row-title">Grundzustand Hell</div>
+  <div class="row" data-row="light"></div>
+  <div class="row-title">Dunkel</div>
+  <div class="row" data-row="dark"></div>
+</div>
+
+<!-- ═════════════ LOGIN ═════════════ -->
+<template data-screen="Login">
+  <div class="statusbar"><span>20:41</span><span class="sb-icons"><ion-icon name="cellular"></ion-icon><ion-icon name="wifi"></ion-icon><ion-icon name="battery-full"></ion-icon></span></div>
+  <div class="login">
+    <div class="brand">
+      <div class="coaster" style="width:76px;height:76px"><span class="tally" data-tally="5" data-h="22" style="color:var(--accent-2)"></span></div>
+      <div><div class="wordmark">TrinkDuell</div><div class="tagline">Die Strichliste für euren Stammtisch.</div></div>
+    </div>
+    <h2>Wieder da?<br>Rück ’n Stuhl ran.</h2>
+    <div class="stack">
+      <div><span class="label">Name oder E-Mail</span><div class="field"><ion-icon name="person-outline"></ion-icon>anna_design</div></div>
+      <div><span class="label">Passwort</span><div class="field"><ion-icon name="lock-closed-outline"></ion-icon>••••••••</div></div>
+      <div class="btn" style="margin-top:6px">Anmelden</div>
+      <div style="text-align:center;font-size:15px"><span class="link">Passwort vergessen?</span></div>
+    </div>
+    <div class="foot">Neu hier? <span class="link">Konto anlegen</span></div>
+  </div>
+</template>
+
+<!-- ═════════════ DASHBOARD ═════════════ -->
+<template data-screen="Dashboard">
+  <div class="statusbar"><span>20:41</span><span class="sb-icons"><ion-icon name="cellular"></ion-icon><ion-icon name="wifi"></ion-icon><ion-icon name="battery-full"></ion-icon></span></div>
+  <div class="appbar"><span class="iconbtn"><ion-icon name="menu-outline"></ion-icon><span class="dot">2</span></span><span class="iconbtn"><ion-icon name="notifications-outline"></ion-icon></span></div>
+  <div class="scroll"><div class="page">
+    <div class="hello">Guten Abend, Anna</div>
+    <div class="sub">Donnerstag · Stammtisch Donnerstag</div>
+    <div class="hero">
+      <div class="coaster"><div><div class="k">Heute</div><div class="n">4</div><div class="tally" data-tally="4" data-h="18"></div></div></div>
+      <div class="meta">
+        <div><div class="lvl"><b>Stufe 1</b> · 99 von 100 XP</div><div class="bar"><i style="width:99%"></i></div></div>
+        <div class="chip"><ion-icon name="water-outline"></ion-icon>Wasserpause · 30 Min</div>
+      </div>
+    </div>
+    <div class="sec"><h3>Eintragen</h3><span>Antippen genügt</span></div>
+    <div class="favs">
+      <div class="fav"><ion-icon name="beer-outline"></ion-icon><b>Helles</b><small>0,5 l · 4,9 %</small></div>
+      <div class="fav"><ion-icon name="wine-outline"></ion-icon><b>Weißwein</b><small>0,2 l · 12 %</small></div>
+      <div class="fav"><ion-icon name="water-outline"></ion-icon><b>Wasser</b><small>0,4 l</small></div>
+    </div>
+    <div class="two"><div class="btn ghost"><ion-icon name="list-outline"></ion-icon>Alle Getränke</div><div class="btn"><ion-icon name="barcode-outline"></ion-icon>Scannen</div></div>
+    <div class="sec"><h3>Duelle &amp; Quests</h3><span class="link" style="text-decoration:none">Alle</span></div>
+    <div class="list">
+      <div class="li"><ion-icon name="trophy-outline"></ion-icon><div class="t"><b>Duell gegen Ben</b><small>läuft noch 2 Std.</small></div><span class="score">4 : 5</span><ion-icon class="chev" name="chevron-forward"></ion-icon></div>
+      <div class="li"><ion-icon name="flag-outline"></ion-icon><div class="t"><b>20 Wasser am Stammtisch</b><small>Gruppen-Quest · 12 von 20</small></div><ion-icon class="chev" name="chevron-forward"></ion-icon></div>
+    </div>
+  </div></div>
+  <div class="tabbar"><span class="tab on"><ion-icon name="beer"></ion-icon>Start</span><span class="tab"><ion-icon name="reader-outline"></ion-icon>Feed</span><span class="tab"><ion-icon name="dice-outline"></ion-icon>Spiele</span><span class="tab"><ion-icon name="podium-outline"></ion-icon>Rangliste</span></div>
+</template>
+
+<!-- ═════════════ RANGLISTE ═════════════ -->
+<template data-screen="Rangliste">
+  <div class="statusbar"><span>20:41</span><span class="sb-icons"><ion-icon name="cellular"></ion-icon><ion-icon name="wifi"></ion-icon><ion-icon name="battery-full"></ion-icon></span></div>
+  <div class="appbar"><span class="iconbtn"><ion-icon name="menu-outline"></ion-icon><span class="dot">2</span></span><span class="iconbtn"><ion-icon name="notifications-outline"></ion-icon></span></div>
+  <div class="scroll"><div class="page">
+    <div class="hello">Rangliste</div>
+    <div class="tabs"><span class="on">Dieser Monat</span><span>Letzter Monat</span><span>Gesamt</span></div>
+    <div class="sortline">Sortiert nach<div class="toggle"><span class="on">Anzahl</span><span>Alkohol</span></div></div>
+    <div class="board">
+      <div class="head"><span>Stammtisch-Tafel · November</span><span>Striche</span></div>
+      <div class="r top"><span class="p">1</span><span class="nm">Ben<small>Stufe 3 · Silber</small></span><span class="tally" data-tally="12" data-h="16"></span><span class="c">12</span></div>
+      <div class="r top"><span class="p">2</span><span class="nm">Carla<small>Stufe 2 · Bronze</small></span><span class="tally" data-tally="9" data-h="16"></span><span class="c">9</span></div>
+      <div class="r top"><span class="p">3</span><span class="nm">Dani<small>Stufe 2</small></span><span class="tally" data-tally="7" data-h="16"></span><span class="c">7</span></div>
+      <div class="r me"><span class="p">4</span><span class="nm">Anna <span class="tag">du</span><small>Stufe 1</small></span><span class="tally" data-tally="6" data-h="16"></span><span class="c">6</span></div>
+      <div class="r"><span class="p">5</span><span class="nm">Jonas<small>Stufe 1</small></span><span class="tally" data-tally="5" data-h="16"></span><span class="c">5</span></div>
+      <div class="r"><span class="p">6</span><span class="nm">Mira<small>Stufe 1</small></span><span class="tally" data-tally="4" data-h="16"></span><span class="c">4</span></div>
+    </div>
+    <div class="hint">Noch 2 Striche bis Platz 3.</div>
+  </div></div>
+  <div class="tabbar"><span class="tab"><ion-icon name="beer-outline"></ion-icon>Start</span><span class="tab"><ion-icon name="reader-outline"></ion-icon>Feed</span><span class="tab"><ion-icon name="dice-outline"></ion-icon>Spiele</span><span class="tab on"><ion-icon name="podium"></ion-icon>Rangliste</span></div>
+</template>
+</body>
+</html>

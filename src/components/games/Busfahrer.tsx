@@ -442,15 +442,24 @@ export function Busfahrer({
                 {FRAGEN[frageIdx].question}
               </Text>
               <View className="flex-row flex-wrap justify-center" style={{ gap: 10 }}>
-                {FRAGEN[frageIdx].options.map((opt) => (
-                  <TouchableOpacity
-                    key={opt.key}
-                    onPress={() => antworten(opt.key)}
-                    className="bg-surface border border-line px-6 py-4 rounded-2xl active:scale-95"
-                  >
-                    <Text className="text-content font-black text-sm">{opt.label}</Text>
-                  </TouchableOpacity>
-                ))}
+                {FRAGEN[frageIdx].options.map((opt) => {
+                  const rotSymbol = opt.key === "♥" || opt.key === "♦";
+                  return (
+                    <TouchableOpacity
+                      key={opt.key}
+                      onPress={() => antworten(opt.key)}
+                      className="bg-surface border border-line px-6 py-4 rounded-2xl active:scale-95"
+                    >
+                      <Text
+                        className={`font-black text-sm ${
+                          rotSymbol ? "text-danger" : "text-content"
+                        }`}
+                      >
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
             </>
           )}
@@ -498,7 +507,8 @@ export function Busfahrer({
               <View className="flex-row flex-wrap justify-center mb-5" style={{ gap: 8 }}>
                 {hands.map((h) => {
                   const name = players.find((p) => p.id === h.playerId)?.name || "?";
-                  const uebrig = h.cards.length - h.spent.length;
+                  const offeneKarten = h.cards.filter((_, i) => !h.spent.includes(i));
+                  const uebrig = offeneKarten.length;
                   return (
                     <TouchableOpacity
                       key={h.playerId}
@@ -510,9 +520,11 @@ export function Busfahrer({
                           : "bg-surface border-line"
                       }`}
                     >
-                      <Text className="text-content text-xs font-black">{name}</Text>
+                      <Text className="text-content text-xs font-black text-center">{name}</Text>
                       <Text className="text-content-faint text-[9px] font-bold text-center">
-                        {uebrig} übrig
+                        {uebrig === 0
+                          ? "Fertig ✓"
+                          : offeneKarten.map((k) => `${k.label}${k.suit}`).join(" · ")}
                       </Text>
                     </TouchableOpacity>
                   );
