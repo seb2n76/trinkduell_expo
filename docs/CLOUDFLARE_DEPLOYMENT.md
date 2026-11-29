@@ -12,7 +12,7 @@ Das Backend läuft vollständig auf Cloudflare im kostenlosen Workers-Plan:
 | Bildspeicher | Cloudflare R2 | `UPLOADS` → `trinkduell-uploads` (`https://cdn.trinkduell.com`) |
 | Spielräume | Cloudflare Durable Objects (SQLite-Storage) | `GAME_ROOMS` → Klasse `GameRoom` (eins pro Raumcode) |
 | Flutbremse | Cloudflare Rate Limiting Binding | `LIMIT_GLOBAL` (3000 Req / 60 s pro IP) |
-| Aufräumen & Backup | Cron Triggers | `*/30 * * * *` (DB), `17 3 * * *` (DB + R2-Waisen), `17 4 * * 0` (wöchentliches D1-JSON-Backup nach privatem Bucket `BACKUPS`) |
+| Aufräumen & Backup | Cron Triggers | `*/30 * * * *` (DB), `17 3 * * *` (DB + R2-Waisen), `17 4 * * SUN` (wöchentliches D1-JSON-Backup nach privatem Bucket `BACKUPS`) |
 
 ---
 
@@ -146,7 +146,7 @@ npx wrangler d1 time-travel restore trinkduell-db --timestamp="2026-11-29T12:00:
 
 ### 6.2 Wöchentliches JSON-Backup in privaten R2-Bucket (`trinkduell-backups`)
 
-Zusätzlich schreibt der Cron-Trigger `17 4 * * 0` (sonntags 04:17 UTC) einen vollständigen JSON-Export aller 16 Kerntabellen nach `backups/YYYY-MM-DD.json` in das optionale Binding **`BACKUPS`** und bereinigt Backups älter als 8 Wochen.
+Zusätzlich schreibt der Cron-Trigger `17 4 * * SUN` (sonntags 04:17 UTC) einen vollständigen JSON-Export aller 16 Kerntabellen nach `backups/YYYY-MM-DD.json` in das optionale Binding **`BACKUPS`** und bereinigt Backups älter als 8 Wochen.
 
 > **Sicherheitshinweis:** Das Backup schreibt **niemals** in den öffentlichen Bild-Bucket `trinkduell-uploads`, weil dessen Custom Domain `cdn.trinkduell.com` alle Keys des Buckets öffentlich ausliefert. Stattdessen wird ein eigener **privater** R2-Bucket ohne Custom Domain und ohne `r2.dev`-Freigabe angelegt:
 

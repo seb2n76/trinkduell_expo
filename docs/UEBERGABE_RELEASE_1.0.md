@@ -51,7 +51,7 @@
 
 ### 1.6 Backend-Härtung & Doku
 - **E-Mail-Provider-Kapselung (`api/src/email.ts`):** Unterstützt `resend` (Free-Plan-tauglich, Empfehlung jetzt) und `cloudflare` (`send_email`-Binding `env.EMAIL`, **erfordert laut Cloudflare-Doku Workers Paid** für beliebige externe Empfänger — im Free-Plan nur vorab verifizierte Zieladressen → `E_RECIPIENT_NOT_ALLOWED`). Getestet in `tests/email-backup.test.js` (Unit + echter Fake-Resend-HTTP-Server gegen `wrangler dev`).
-- **Wöchentliches R2-Backup (`api/src/cron.ts`):** Neuer Cron-Trigger `17 4 * * 0` (sonntags 04:17 UTC) exportiert alle 16 Kerntabellen nach `backups/YYYY-MM-DD.json` in das optionale Binding `BACKUPS` (dedizierter **privater** Bucket `trinkduell-backups` ohne Custom Domain — schreibt **niemals** in den öffentlichen CDN-Bucket `UPLOADS`!) und löscht Backups > 8 Wochen. Restore-Anleitung & D1 Time Travel in `docs/CLOUDFLARE_DEPLOYMENT.md` dokumentiert.
+- **Wöchentliches R2-Backup (`api/src/cron.ts`):** Neuer Cron-Trigger `17 4 * * SUN` (sonntags 04:17 UTC) exportiert alle 16 Kerntabellen nach `backups/YYYY-MM-DD.json` in das optionale Binding `BACKUPS` (dedizierter **privater** Bucket `trinkduell-backups` ohne Custom Domain — schreibt **niemals** in den öffentlichen CDN-Bucket `UPLOADS`!) und löscht Backups > 8 Wochen. Restore-Anleitung & D1 Time Travel in `docs/CLOUDFLARE_DEPLOYMENT.md` dokumentiert.
 - **Free-Plan-Grenzen & Upgrade-Schwellen:** Vollständige Tabelle mit Dashboard-Pfaden und Upgrade-Checkliste (inkl. `PBKDF2_ITERATIONS = 100_000` ab Workers Paid) in `docs/CLOUDFLARE_DEPLOYMENT.md` ergänzt.
 
 ### 1.7 Store-Unterlagen (`docs/store/`)
