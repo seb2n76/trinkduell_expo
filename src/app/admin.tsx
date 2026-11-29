@@ -464,6 +464,107 @@ export default function AdminConsoleScreen() {
                   </View>
                 </View>
 
+                {/* Spiel-Messplan (Story-Modus) */}
+                {dashboardData.gameSessions && (
+                  <View className="bg-surface border border-line rounded-3xl p-5 mb-6 shadow-sm">
+                    <View className="flex-row items-center justify-between mb-3">
+                      <View className="flex-row items-center">
+                        <Ionicons name="stats-chart-outline" size={18} color={c.accent} />
+                        <Text className="text-content text-xs font-black uppercase tracking-wider ml-2">
+                          Spiel-Messplan (Story-Modus)
+                        </Text>
+                      </View>
+                      <Text className="text-content-faint text-[10px] font-bold">
+                        {dashboardData.gameSessions.totalStarted} gestartet
+                      </Text>
+                    </View>
+
+                    {dashboardData.gameSessions.totalStarted === 0 ? (
+                      <Text className="text-content-faint text-xs italic">
+                        Noch keine abgeschlossenen oder gestarteten Story-Runden erfasst.
+                      </Text>
+                    ) : (
+                      <>
+                        <View className="flex-row gap-2.5 mb-3">
+                          <View className="flex-1 bg-bg border border-line rounded-2xl p-3">
+                            <Text className="text-content-faint text-[8px] font-black uppercase">
+                              Abschlussquote
+                            </Text>
+                            <Text className="text-content text-base font-black mt-0.5">
+                              {dashboardData.gameSessions.completionRatePct}%
+                            </Text>
+                            <Text className="text-content-faint text-[9px] font-bold">
+                              {dashboardData.gameSessions.totalCompleted}/{dashboardData.gameSessions.totalStarted} · Ziel &gt; 60%
+                            </Text>
+                          </View>
+                          <View className="flex-1 bg-bg border border-line rounded-2xl p-3">
+                            <Text className="text-content-faint text-[8px] font-black uppercase">
+                              Median-Dauer
+                            </Text>
+                            <Text className="text-content text-base font-black mt-0.5">
+                              {Math.round(dashboardData.gameSessions.medianDurationSec / 60)} Min
+                            </Text>
+                            <Text className="text-content-faint text-[9px] font-bold">
+                              Ziel &gt; 25 Min
+                            </Text>
+                          </View>
+                          <View className="flex-1 bg-bg border border-line rounded-2xl p-3">
+                            <Text className="text-content-faint text-[8px] font-black uppercase">
+                              Joker-Nutzung
+                            </Text>
+                            <Text className="text-content text-base font-black mt-0.5">
+                              {dashboardData.gameSessions.jokerUsageRatePct}%
+                            </Text>
+                            <Text className="text-content-faint text-[9px] font-bold">
+                              {dashboardData.gameSessions.jokersUsed}/{dashboardData.gameSessions.jokersIssued}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {dashboardData.gameSessions.byGame.length > 0 && (
+                          <View className="mb-3">
+                            <Text className="text-content-faint text-[9px] font-black uppercase tracking-wider mb-1.5">
+                              Nach Story
+                            </Text>
+                            {dashboardData.gameSessions.byGame.map((g) => (
+                              <View
+                                key={g.gameId}
+                                className="flex-row items-center justify-between py-1.5 border-b border-line"
+                              >
+                                <Text className="text-content text-xs font-bold">{g.gameId}</Text>
+                                <Text className="text-content-muted text-[10px] font-bold">
+                                  {g.completed}/{g.started} ({g.completionRatePct}%) · {Math.round(g.medianDurationSec / 60)}m
+                                </Text>
+                              </View>
+                            ))}
+                          </View>
+                        )}
+
+                        {dashboardData.gameSessions.topDropoffs.length > 0 && (
+                          <View>
+                            <Text className="text-warning text-[9px] font-black uppercase tracking-wider mb-1.5">
+                              Häufigste Abbruchpunkte
+                            </Text>
+                            {dashboardData.gameSessions.topDropoffs.map((d) => (
+                              <View
+                                key={`${d.gameId}-${d.sceneId}`}
+                                className="flex-row items-center justify-between py-1"
+                              >
+                                <Text className="text-content-muted text-[11px] font-semibold flex-1 mr-2" numberOfLines={1}>
+                                  Akt {d.act}: {d.sceneTitle} ({d.gameId})
+                                </Text>
+                                <Text className="text-warning text-[10px] font-black">
+                                  {d.count}×
+                                </Text>
+                              </View>
+                            ))}
+                          </View>
+                        )}
+                      </>
+                    )}
+                  </View>
+                )}
+
                 {/* Active Party Lobbies & Story-RPGs */}
                 <View className="bg-surface border border-line rounded-3xl p-5 mb-6 shadow-sm">
                   <View className="flex-row items-center justify-between mb-3">

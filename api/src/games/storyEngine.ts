@@ -282,7 +282,11 @@ export function pickStorylet(story: any, ctx: any) {
   }
 
   const mitte = passend.filter((s: any) => !s.opening && !s.closing);
-  const pool = mitte.length > 0 ? mitte : passend;
+  const basis = mitte.length > 0 ? mitte : passend;
+  // Unbenutzte Storylets immer bevorzugen, damit dieselbe Szene im selben
+  // Durchlauf nicht doppelt gezogen wird (z. B. zweimal hintereinander).
+  const unbenutzt = basis.filter((s: any) => !ctx.used.includes(s.id));
+  const pool = unbenutzt.length > 0 ? unbenutzt : basis;
 
   const gesamtGewicht = pool.reduce((sum: number, s: any) => sum + (s.weight || 1), 0);
   let wurf = randomInt(Math.max(1, gesamtGewicht));
