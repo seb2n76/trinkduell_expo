@@ -11,6 +11,18 @@ import {
 } from "./middleware";
 import { authRoutes } from "./routes/auth";
 import { userRoutes } from "./routes/users";
+import { drinkRoutes } from "./routes/drinks";
+import { logRoutes } from "./routes/logs";
+import { feedRoutes } from "./routes/feed";
+import { friendRoutes } from "./routes/friends";
+import { groupRoutes } from "./routes/groups";
+import { chatRoutes } from "./routes/chat";
+import { eventRoutes } from "./routes/events";
+import { questRoutes } from "./routes/quests";
+import { moderationRoutes } from "./routes/moderation";
+import { adminRoutes } from "./routes/admin";
+import { uploadRoutes } from "./routes/uploads";
+import { handleScheduled } from "./cron";
 
 export { GameRoom } from "./games/GameRoom";
 
@@ -58,6 +70,17 @@ app.get("/api/__fault/detached", (c) => {
 // Fachrouten
 app.route("/api/auth", authRoutes);
 app.route("/api/users", userRoutes);
+app.route("/api/drinks", drinkRoutes);
+app.route("/api/logs", logRoutes);
+app.route("/api/friends", friendRoutes);
+app.route("/api/groups", groupRoutes);
+app.route("/api/messages", chatRoutes);
+app.route("/api/events", eventRoutes);
+app.route("/api/uploads", uploadRoutes);
+app.route("/api/admin", adminRoutes);
+app.route("/api", feedRoutes);
+app.route("/api", questRoutes);
+app.route("/api", moderationRoutes);
 
 // Einheitliche 404-JSON-Antwort
 app.notFound((c) => {
@@ -76,17 +99,6 @@ app.onError((err, c) => {
 export default {
   fetch: app.fetch,
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(
-      (async () => {
-        const now = Date.now();
-        await env.DB.batch([
-          env.DB.prepare("DELETE FROM rate_hits WHERE expires_at < ?1").bind(now),
-          env.DB.prepare(
-            "UPDATE users SET reset_code = NULL, reset_code_expires_at = NULL, reset_code_attempts = 0 WHERE reset_code_expires_at IS NOT NULL AND reset_code_expires_at < ?1"
-          ).bind(new Date(now).toISOString()),
-        ]);
-        console.log(`[Cron] Aufraeumen abgeschlossen (${controller.cron}).`);
-      })()
-    );
+    ctx.waitUntil(handleScheduled(controller, env));
   },
 };

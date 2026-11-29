@@ -62,15 +62,14 @@ test("Moderations-Ansicht", async (t) => {
     const moderator = await vorlauf.register("mv-mod");
     const boesewicht = await vorlauf.register("mv-boese");
     const unbeteiligt = await vorlauf.register("mv-normal");
-    const dbFile = vorlauf.dbFile;
-    // Datenbank behalten, Server neu starten mit der Moderator-ID.
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    const persistDir = vorlauf.persistDir;
+    await vorlauf.stop({ keepPersistDir: true });
 
     const server = await startTestServer({
-      env: { ADMIN_USER_IDS: moderator.id, TRINKDUELL_DB_FILE: dbFile },
+      persistDir,
+      env: { ADMIN_USER_IDS: moderator.id },
     });
-    t.after(() => server.stop());
-    t.after(() => vorlauf.stop());
+    t.after(() => server.stop({ removePersistDir: true }));
     const { call } = server;
 
     await t.test("das eigene Profil sagt isModerator true", async () => {

@@ -205,7 +205,7 @@ async function startTestServer({ env: extraEnv, persistDir: existingPersistDir }
     };
   }
 
-  async function stop({ keepPersistDir = false } = {}) {
+  async function stop({ keepPersistDir = false, removePersistDir = false } = {}) {
     await new Promise((resolve) => {
       if (child.exitCode !== null || child.signalCode !== null) return resolve();
       child.once("exit", resolve);
@@ -221,7 +221,7 @@ async function startTestServer({ env: extraEnv, persistDir: existingPersistDir }
       setTimeout(resolve, 4000).unref();
     });
 
-    if (ownsPersistDir && !keepPersistDir) {
+    if ((ownsPersistDir || removePersistDir) && !keepPersistDir) {
       try {
         fs.rmSync(persistDir, { recursive: true, force: true, maxRetries: 6, retryDelay: 120 });
       } catch {

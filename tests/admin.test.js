@@ -37,14 +37,14 @@ test("Admin-Konsole", async (t) => {
     const admin = await vorlauf.register("admin-chef");
     const cheater = await vorlauf.register("cheat");
     const innocent = await vorlauf.register("user");
-    const dbFile = vorlauf.dbFile;
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    const persistDir = vorlauf.persistDir;
+    await vorlauf.stop({ keepPersistDir: true });
 
     const server = await startTestServer({
-      env: { ADMIN_USER_IDS: admin.id, TRINKDUELL_DB_FILE: dbFile },
+      persistDir,
+      env: { ADMIN_USER_IDS: admin.id },
     });
-    t.after(() => server.stop());
-    t.after(() => vorlauf.stop());
+    t.after(() => server.stop({ removePersistDir: true }));
     const { call } = server;
 
     await t.test("GET /admin/stats liefert aggregierte KPIs und Server-Info", async () => {

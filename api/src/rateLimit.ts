@@ -15,8 +15,9 @@ export const MINUTE = 60 * 1000;
 export const HOUR = 60 * MINUTE;
 
 export function clientIp(c: Context<AppEnv>): string {
-  const cfIp = c.req.header("cf-connecting-ip");
-  if (cfIp) return cfIp.trim();
+  // Im Testmodus uebersteuert X-Forwarded-For das lokale CF-Connecting-IP
+  // (127.0.0.1) von `wrangler dev`, damit Tests verschiedene Geraete simulieren
+  // koennen. In Produktion wird ausschliesslich CF-Connecting-IP ausgewertet.
   if (c.env.ENVIRONMENT === "test") {
     const xff = c.req.header("x-forwarded-for");
     if (xff) {
@@ -24,6 +25,8 @@ export function clientIp(c: Context<AppEnv>): string {
       if (first) return first;
     }
   }
+  const cfIp = c.req.header("cf-connecting-ip");
+  if (cfIp) return cfIp.trim();
   return "unknown";
 }
 

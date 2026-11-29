@@ -9,11 +9,8 @@ const assert = require("node:assert/strict");
 const { startTestServer } = require("./helpers/server");
 
 const R2_ENV = {
-  R2_ACCOUNT_ID: "testaccount",
-  R2_BUCKET: "trinkduell-test",
-  R2_ACCESS_KEY_ID: "testkeyid",
-  R2_SECRET_ACCESS_KEY: "testsecretkey",
-  R2_PUBLIC_URL: "https://cdn.example.test",
+  UPLOAD_SIGNING_SECRET: "test-upload-signing-secret-at-least-32-chars",
+  PUBLIC_CDN_URL: "https://cdn.example.test",
 };
 
 const JPEG = "image/jpeg";
@@ -42,11 +39,8 @@ test("Uploads", async (t) => {
     );
 
     assert.equal(res.status, 200);
-    // R2 wird im Virtual-Hosted-Style adressiert: <bucket>.<account>.r2...
-    assert.match(
-      res.json.uploadUrl,
-      /^https:\/\/trinkduell-test\.testaccount\.r2\.cloudflarestorage\.com\//
-    );
+    // Der Worker signiert seine eigene PUT-Route (`/api/uploads/put/<key>`).
+    assert.match(res.json.uploadUrl, /\/api\/uploads\/put\/avatar\//);
     assert.match(res.json.publicUrl, /^https:\/\/cdn\.example\.test\/avatar\//);
     // Der Schlüssel trägt die Nutzer-ID, damit Besitz aus dem Pfad folgt.
     assert.ok(res.json.key.startsWith(`avatar/${user.id}/`), res.json.key);
@@ -64,24 +58,11 @@ test("Uploads", async (t) => {
 
     assert.equal(res.status, 200);
     const url = new URL(res.json.uploadUrl);
-    const signedHeaders = url.searchParams.get("X-Amz-SignedHeaders") || "";
 
-    // Das ist der Kern: ohne diese beiden Festschreibungen wäre eine
-    // signierte PUT-URL ein Freibrief, beliebig große Dateien beliebigen
-    // Typs in den Bucket zu schreiben.
-    assert.match(signedHeaders, /content-length/, "Content-Length muss signiert sein");
-    assert.match(signedHeaders, /content-type/, "Content-Type muss signiert sein");
-    assert.ok(url.searchParams.get("X-Amz-Signature"), "Signatur fehlt");
-
-    // Das SDK würde sonst die CRC32-Summe des LEEREN Payloads mitsignieren
-    // (AAAAAA==) — echte Bytes passen dann nicht dazu und R2 lehnt den Upload
-    // ab. Ein Fehler, der ausschließlich gegen echtes R2 aufgefallen wäre.
-    assert.equal(
-      url.searchParams.get("x-amz-checksum-crc32"),
-      null,
-      "Es darf keine vorab berechnete Prüfsumme in der URL stehen"
-    );
-    assert.equal(url.searchParams.get("x-amz-sdk-checksum-algorithm"), null);
+    assert.equal(url.searchParams.get("ct"), JPEG, "Content-Type muss signiert sein");
+    assert.equal(url.searchParams.get("len"), "123456", "Content-Length muss signiert sein");
+    assert.ok(url.searchParams.get("exp"), "Ablaufzeitpunkt fehlt");
+    assert.match(url.searchParams.get("sig") || "", /^[a-f0-9]{64}$/, "HMAC-SHA256-Signatur fehlt");
   });
 
   await t.test("lässt die URL bald verfallen", async () => {
@@ -93,8 +74,126 @@ test("Uploads", async (t) => {
       user.token
     );
 
-    const expires = Number(new URL(res.json.uploadUrl).searchParams.get("X-Amz-Expires"));
-    assert.ok(expires > 0 && expires <= 900, `Ablauf zu lang: ${expires}s`);
+    const exp = Number(new URL(res.json.uploadUrl).searchParams.get("exp"));
+    const ttl = exp - Math.floor(Date.now() / 1000);
+    assert.ok(ttl > 0 && ttl <= 900, `Ablauf zu lang: ${ttl}s`);
+  });
+
+  await t.test("Signierter PUT-Upload in R2 (HMAC, Ablauf, Typ, Größe, Magic Bytes)", async (t) => {
+    // Minimales gültiges JPEG (SOI + APP0 + EOI).
+    const validJpeg = Buffer.from([
+      0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00,
+      0x01, 0x00, 0x01, 0x00, 0x00, 0xff, 0xd9,
+    ]);
+
+    await t.test("nimmt ein gültiges JPEG an und speichert es in R2", async () => {
+      const user = await register("put-ok");
+      const presign = await call(
+        "POST",
+        "/uploads/presign",
+        { kind: "proof", contentType: JPEG, contentLength: validJpeg.length },
+        user.token
+      );
+      assert.equal(presign.status, 200);
+
+      const putRes = await fetch(presign.json.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": JPEG },
+        body: validJpeg,
+      });
+      assert.equal(putRes.status, 200, "Gültiger Upload muss klappen");
+    });
+
+    await t.test("weist eine gefälschte Signatur mit 403 ab", async () => {
+      const user = await register("put-badsig");
+      const presign = await call(
+        "POST",
+        "/uploads/presign",
+        { kind: "proof", contentType: JPEG, contentLength: validJpeg.length },
+        user.token
+      );
+      const tampered = new URL(presign.json.uploadUrl);
+      tampered.searchParams.set("sig", "0".repeat(64));
+
+      const putRes = await fetch(tampered.toString(), {
+        method: "PUT",
+        headers: { "Content-Type": JPEG },
+        body: validJpeg,
+      });
+      assert.equal(putRes.status, 403);
+    });
+
+    await t.test("weist eine abgelaufene URL mit 403 ab", async () => {
+      const user = await register("put-exp");
+      const presign = await call(
+        "POST",
+        "/uploads/presign",
+        { kind: "proof", contentType: JPEG, contentLength: validJpeg.length },
+        user.token
+      );
+      const expired = new URL(presign.json.uploadUrl);
+      expired.searchParams.set("exp", String(Math.floor(Date.now() / 1000) - 60));
+
+      const putRes = await fetch(expired.toString(), {
+        method: "PUT",
+        headers: { "Content-Type": JPEG },
+        body: validJpeg,
+      });
+      assert.equal(putRes.status, 403);
+    });
+
+    await t.test("weist falschen Content-Type ab (Stored-XSS-Schutz)", async () => {
+      const user = await register("put-ct");
+      const presign = await call(
+        "POST",
+        "/uploads/presign",
+        { kind: "proof", contentType: JPEG, contentLength: validJpeg.length },
+        user.token
+      );
+
+      const putRes = await fetch(presign.json.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": "text/html" },
+        body: validJpeg,
+      });
+      assert.equal(putRes.status, 400);
+    });
+
+    await t.test("weist abweichende Dateigröße ab", async () => {
+      const user = await register("put-len");
+      const presign = await call(
+        "POST",
+        "/uploads/presign",
+        { kind: "proof", contentType: JPEG, contentLength: validJpeg.length },
+        user.token
+      );
+
+      const bigger = Buffer.concat([validJpeg, Buffer.from([0x00, 0x00])]);
+      const putRes = await fetch(presign.json.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": JPEG },
+        body: bigger,
+      });
+      assert.equal(putRes.status, 400);
+    });
+
+    await t.test("weist falsche Magic Bytes (HTML als JPEG getarnt) ab", async () => {
+      const fakeJpeg = Buffer.from("<script>alert(1)</script>");
+      const user = await register("put-magic");
+      const presign = await call(
+        "POST",
+        "/uploads/presign",
+        { kind: "proof", contentType: JPEG, contentLength: fakeJpeg.length },
+        user.token
+      );
+
+      const putRes = await fetch(presign.json.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": JPEG },
+        body: fakeJpeg,
+      });
+      assert.equal(putRes.status, 400);
+    });
   });
 
   await t.test("lehnt ungültige Anfragen ab", async () => {

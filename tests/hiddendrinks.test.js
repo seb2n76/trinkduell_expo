@@ -13,22 +13,24 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { startTestServer } = require("./helpers/server");
-const fs = require("node:fs");
 
 /**
- * Schreibt eine Schnellwahl direkt in die Wegwerf-Datenbank.
+ * Schreibt eine Schnellwahl direkt in die lokale D1-Wegwerf-Datenbank.
  *
  * Nötig, weil die API genau das nicht mehr erlaubt, was hier hergestellt
  * werden soll: ein ausgeblendetes Getränk in der Schnellwahl. Bestandsnutzer
  * haben aber genau diesen Zustand.
  */
-function vorbereiten(dbFile, userId, drinkIds) {
-  const daten = JSON.parse(fs.readFileSync(dbFile, "utf8"));
-  daten.userDrinks = (daten.userDrinks || []).filter((e) => e.userId !== userId);
-  drinkIds.forEach((drinkId, position) => daten.userDrinks.push({ userId, drinkId, position }));
-  const u = daten.users.find((x) => x.id === userId);
-  if (u) u.quickPicksSet = true;
-  fs.writeFileSync(dbFile, JSON.stringify(daten, null, 2), "utf8");
+function vorbereiten(server, userId, drinkIds) {
+  const statements = [
+    `DELETE FROM user_drinks WHERE user_id = '${userId}';`,
+    ...drinkIds.map(
+      (drinkId, position) =>
+        `INSERT INTO user_drinks (user_id, drink_id, position) VALUES ('${userId}', '${drinkId}', ${position});`
+    ),
+    `UPDATE users SET quick_picks_set = 1 WHERE id = '${userId}';`,
+  ];
+  server.executeD1(statements.join(" "));
 }
 
 /** Die beiden Dubletten, die ausgeblendet sein müssen. */
@@ -119,13 +121,9 @@ test("Ausgeblendete Getränke", async (t) => {
       // Getränk liegt schon in der Schnellwahl. Genau so sieht es bei
       // Bestandsnutzern auf dem Produktionsserver aus.
       //
-      // Danach ein FRISCHER Server auf derselben Datei: der laufende hält
-      // die JSON-Datenbank im Speicher und würde die Änderung nie sehen.
-      vorbereiten(server.dbFile, user.id, ["drink-beer-500", "drink-beer-helles"]);
-      const zweiter = await startTestServer({ env: { TRINKDUELL_DB_FILE: server.dbFile } });
-      t.after(() => zweiter.stop());
+      vorbereiten(server, user.id, ["drink-beer-500", "drink-beer-helles"]);
 
-      const res = await zweiter.call(
+      const res = await call(
         "PUT",
         "/users/me/drinks",
         { drinkIds: ["drink-beer-helles", "drink-beer-500"] },
@@ -140,16 +138,14 @@ test("Ausgeblendete Getränke", async (t) => {
 
     await t.test("wer es herausnimmt, bekommt es nicht zurück", async () => {
       const user = await register("hd-b4");
-      vorbereiten(server.dbFile, user.id, ["drink-beer-500"]);
-      const zweiter = await startTestServer({ env: { TRINKDUELL_DB_FILE: server.dbFile } });
-      t.after(() => zweiter.stop());
+      vorbereiten(server, user.id, ["drink-beer-500"]);
 
       // Erst herausnehmen ...
-      const raus = await zweiter.call("PUT", "/users/me/drinks", { drinkIds: [] }, user.token);
+      const raus = await call("PUT", "/users/me/drinks", { drinkIds: [] }, user.token);
       assert.equal(raus.status, 200);
 
       // ... dann ist es wie für alle anderen gesperrt.
-      const zurueck = await zweiter.call(
+      const zurueck = await call(
         "PUT",
         "/users/me/drinks",
         { drinkIds: ["drink-beer-500"] },

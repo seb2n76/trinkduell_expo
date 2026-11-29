@@ -139,6 +139,46 @@ export async function updatePasswordHashOnly(
 }
 
 export async function saveUser(db: D1Database, user: DbUser): Promise<void> {
+  // SQLite prueft NOT NULL auf `password` VOR `ON CONFLICT DO UPDATE`.
+  // Nutzerobjekte aus `getUserById()` tragen bewusst keinen Passwort-Hash,
+  // daher laufen reine Profil-/Stat-Updates ueber ein explizites UPDATE.
+  if (!user.password) {
+    await db
+      .prepare(
+        `UPDATE users
+            SET name = ?1,
+                avatar = ?2,
+                title = ?3,
+                rank = ?4,
+                points = ?5,
+                alcohol_grams = ?6,
+                achievements = ?7,
+                email = ?8,
+                selected_title = ?9,
+                level = ?10,
+                active_quest = ?11,
+                banned = ?12
+          WHERE id = ?13`
+      )
+      .bind(
+        user.name,
+        user.avatar ?? null,
+        user.title ?? null,
+        user.rank ?? null,
+        user.points ?? 0,
+        user.alcoholGrams ?? 0,
+        JSON.stringify(user.achievements || []),
+        user.email,
+        user.selected_title ?? null,
+        user.level || 1,
+        user.active_quest || null,
+        user.banned ? 1 : 0,
+        user.id
+      )
+      .run();
+    return;
+  }
+
   await db
     .prepare(
       `INSERT INTO users (id, name, avatar, title, rank, points, alcohol_grams, achievements, email, password, selected_title, level, active_quest, banned)
@@ -152,7 +192,7 @@ export async function saveUser(db: D1Database, user: DbUser): Promise<void> {
          alcohol_grams = ?7,
          achievements = ?8,
          email = ?9,
-         password = COALESCE(?10, users.password),
+         password = ?10,
          selected_title = ?11,
          level = ?12,
          active_quest = ?13,
@@ -168,7 +208,7 @@ export async function saveUser(db: D1Database, user: DbUser): Promise<void> {
       user.alcoholGrams ?? 0,
       JSON.stringify(user.achievements || []),
       user.email,
-      user.password ?? null,
+      user.password,
       user.selected_title ?? null,
       user.level || 1,
       user.active_quest || null,
