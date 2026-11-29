@@ -20,6 +20,7 @@ import { notify } from "@/services/dialogs";
 import { ACHIEVEMENTS } from "@/services/achievements";
 import { useThemeColors } from "@/services/theme";
 import { KeyboardSafe } from "@/components/KeyboardSafe";
+import { Badge, SectionHeader, StickerSurface } from "@/components/ui";
 
 const getCategoryIcon = (cat: string): "beer" | "wine" | "wine-outline" | "flask" | "water" => {
   switch (cat) {
@@ -225,160 +226,200 @@ export default function ProfileScreen() {
 
   return (
     <KeyboardSafe>
-    <View className="flex-1 bg-bg">
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="px-5 pt-5 pb-16"
-        showsVerticalScrollIndicator={false}
-      >
-        <View className="w-full self-center" style={{ maxWidth: 640 }}>
-          {/* Profilkarte */}
-          <View className="items-center bg-surface border border-line p-5 rounded-3xl mb-7">
-            <TouchableOpacity
-              onPress={handlePickAvatar}
-              accessibilityLabel="Profilbild ändern"
-              className="relative active:scale-95 mb-3"
-            >
-              <Avatar
-                uri={dbUser.avatar}
-                name={dbUser.name}
-                size={80}
-                className="border border-line-strong"
-              />
-              <View className="absolute bottom-0 right-0 bg-accent p-1.5 rounded-full border border-surface">
-                <Ionicons name="camera" size={13} color={c.onAccent} />
-              </View>
-            </TouchableOpacity>
-
-            {isEditingName ? (
-              <View className="flex-row items-center px-4 mb-2 w-full" style={{ gap: 8 }}>
-                <TextInput
-                  value={editedName}
-                  onChangeText={setEditedName}
-                  maxLength={20}
-                  autoFocus
-                  onSubmitEditing={handleSaveName}
-                  accessibilityLabel="Anzeigename"
-                  className="bg-surface-alt border border-accent/50 rounded-xl px-3 py-2 text-content font-bold text-center flex-1"
-                />
-                <TouchableOpacity
-                  onPress={handleSaveName}
-                  accessibilityLabel="Namen speichern"
-                  className="bg-accent p-2.5 rounded-xl"
-                >
-                  <Ionicons name="checkmark" size={15} color={c.onAccent} />
-                </TouchableOpacity>
-              </View>
-            ) : (
+      <View className="flex-1 bg-bg">
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="px-5 pt-4 pb-16"
+          showsVerticalScrollIndicator={false}
+        >
+          <View className="w-full self-center" style={{ maxWidth: 640 }}>
+            {/* Profil-Sticker */}
+            <StickerSurface tone="sun" radius="sheet" tilt={-0.6} className="items-center p-5 mb-7">
               <TouchableOpacity
-                onPress={() => setIsEditingName(true)}
-                accessibilityLabel="Anzeigename ändern"
-                className="flex-row items-center active:scale-95"
-                style={{ gap: 6 }}
+                onPress={handlePickAvatar}
+                accessibilityLabel="Profilbild ändern"
+                className="relative mb-3"
               >
-                <Text className="text-content text-lg font-black">{dbUser.name || "Gast"}</Text>
-                <Ionicons name="pencil" size={13} color={c.accent} />
-              </TouchableOpacity>
-            )}
-
-            <Text className="text-accent-ink text-xs font-black tracking-wide mb-2.5">
-              @{(dbUser.name || "gast").toLowerCase().replace(/\s+/g, "_")}
-            </Text>
-
-            <View className="bg-surface-alt border border-line px-3 py-1.5 rounded-full">
-              <Text className="text-[9px] font-black text-accent-ink uppercase tracking-widest">
-                Level {dbUser.currentLevel || dbUser.level || 1} • {dbUser.title || "Neuling"}
-              </Text>
-            </View>
-          </View>
-
-          {/* Erfolge */}
-          <Text className="text-content-faint text-[10px] font-black uppercase tracking-widest mb-3">
-            Erfolge & Badges
-          </Text>
-          <View className="flex-row flex-wrap mb-7" style={{ gap: 8 }}>
-            {ACHIEVEMENTS.map((ach) => {
-              const isUnlocked = (dbUser.achievements || []).some((a) => a.id === ach.id);
-              return (
+                <Avatar
+                  uri={dbUser.avatar}
+                  name={dbUser.name}
+                  size={84}
+                  className="border-2 border-ink"
+                />
                 <View
-                  key={ach.id}
-                  className={`w-[47%] p-3 rounded-2xl border border-line bg-surface flex-col items-center justify-center ${
-                    isUnlocked ? "" : "opacity-30"
-                  }`}
+                  className="absolute bottom-0 right-0 w-8 h-8 rounded-full items-center justify-center"
+                  style={{
+                    backgroundColor: c.accent,
+                    borderWidth: 2,
+                    borderColor: c.ink,
+                  }}
                 >
-                  <Ionicons
-                    name={ach.icon as any}
-                    size={20}
-                    color={isUnlocked ? ach.colorHex : c.contentFaint}
-                  />
-                  <Text
-                    className={`text-[10px] font-bold text-center mt-1.5 mb-0.5 ${
-                      isUnlocked ? "text-content" : "text-content-faint"
-                    }`}
-                  >
-                    {ach.name}
-                  </Text>
-                  <Text
-                    className="text-[7px] text-content-faint text-center font-medium leading-normal"
-                    numberOfLines={2}
-                  >
-                    {ach.criteria}
-                  </Text>
+                  <Ionicons name="camera" size={15} color={c.onAccent} />
                 </View>
-              );
-            })}
-          </View>
+              </TouchableOpacity>
 
-          {/* Konsum-Verlauf */}
-          <Text className="text-content-faint text-[10px] font-black uppercase tracking-widest mb-3">
-            Konsum-Verlauf
-          </Text>
-          {logs.length === 0 ? (
-            <Text className="text-content-faint text-xs italic">Noch keine Getränke geloggt.</Text>
-          ) : (
-            logs.slice(0, 15).map((log) => {
-              const drink = drinks.find((d) => d.id === log.drinkId);
-              if (!drink) return null;
-              const logTime = new Date(log.timestamp);
-              const formattedTime = `${logTime.getHours().toString().padStart(2, "0")}:${logTime
-                .getMinutes()
-                .toString()
-                .padStart(2, "0")}`;
-
-              return (
-                <View
-                  key={log.id}
-                  className="bg-surface border border-line rounded-2xl p-3.5 mb-2 flex-row justify-between items-center"
-                >
-                  <View className="flex-row items-center flex-1" style={{ gap: 10 }}>
-                    <Ionicons
-                      name={getCategoryIcon(drink.category)}
-                      size={15}
-                      color={drink.abv > 0 ? c.danger : c.success}
-                    />
-                    <View className="flex-1">
-                      <Text className="text-content text-xs font-bold" numberOfLines={1}>
-                        {drink.name}
-                      </Text>
-                      <Text className="text-content-faint text-[9px] mt-0.5">
-                        {drink.volume}ml • {drink.abv}% • {formattedTime} Uhr
-                      </Text>
-                    </View>
-                  </View>
+              {isEditingName ? (
+                <View className="flex-row items-center px-2 mb-2 w-full gap-2">
+                  <TextInput
+                    value={editedName}
+                    onChangeText={setEditedName}
+                    maxLength={20}
+                    autoFocus
+                    onSubmitEditing={handleSaveName}
+                    accessibilityLabel="Anzeigename"
+                    className="bg-surface rounded-sticker px-3.5 py-2.5 text-content font-body-bold text-base text-center flex-1"
+                    style={{ borderWidth: 2, borderColor: c.ink, minHeight: 44 }}
+                  />
                   <TouchableOpacity
-                    onPress={() => handleDeleteLog(log.id)}
-                    accessibilityLabel={`${drink.name} aus dem Verlauf löschen`}
-                    className="p-1.5 active:scale-90"
+                    onPress={handleSaveName}
+                    accessibilityLabel="Namen speichern"
+                    className="w-11 h-11 rounded-sticker items-center justify-center"
+                    style={{
+                      backgroundColor: c.accent2,
+                      borderWidth: 2,
+                      borderColor: c.ink,
+                    }}
                   >
-                    <Ionicons name="trash-outline" size={15} color={c.danger} />
+                    <Ionicons name="checkmark" size={20} color={c.onAccent2} />
                   </TouchableOpacity>
                 </View>
-              );
-            })
-          )}
-        </View>
-      </ScrollView>
-    </View>
+              ) : (
+                <TouchableOpacity
+                  onPress={() => setIsEditingName(true)}
+                  accessibilityLabel="Anzeigename ändern"
+                  className="flex-row items-center py-1 gap-1.5"
+                >
+                  <Text className="font-display-bold text-2xl" style={{ color: c.onSticker }}>
+                    {dbUser.name || "Gast"}
+                  </Text>
+                  <Ionicons name="pencil" size={16} color={c.onSticker} />
+                </TouchableOpacity>
+              )}
+
+              <Text className="font-body-semibold text-sm mb-3" style={{ color: c.onSticker }}>
+                @{(dbUser.name || "gast").toLowerCase().replace(/\s+/g, "_")}
+              </Text>
+
+              <Badge
+                tone="mint"
+                icon="ribbon"
+                label={`Stufe ${dbUser.currentLevel || dbUser.level || 1} · ${dbUser.title || "Neuling"}`}
+              />
+            </StickerSurface>
+
+            {/* Erfolge */}
+            <SectionHeader title="Erfolge & Badges" />
+            <View className="flex-row flex-wrap mb-7 justify-between">
+              {ACHIEVEMENTS.map((ach) => {
+                const isUnlocked = (dbUser.achievements || []).some((a) => a.id === ach.id);
+                return (
+                  <View key={ach.id} className="w-[48%] mb-3">
+                    <StickerSurface
+                      tone={isUnlocked ? "surface" : "surfaceAlt"}
+                      shadow={isUnlocked ? 2 : 0}
+                      className={`p-3.5 items-center justify-center ${isUnlocked ? "" : "opacity-50"}`}
+                      style={{ minHeight: 112 }}
+                    >
+                      <View
+                        className="w-10 h-10 rounded-full items-center justify-center mb-2"
+                        style={{
+                          backgroundColor: isUnlocked ? c.stickerSun : c.surface,
+                          borderWidth: 2,
+                          borderColor: c.ink,
+                        }}
+                      >
+                        <Ionicons
+                          name={ach.icon as keyof typeof Ionicons.glyphMap}
+                          size={20}
+                          color={isUnlocked ? c.onSticker : c.contentMuted}
+                        />
+                      </View>
+                      <Text
+                        className="text-content font-body-bold text-xs text-center mb-0.5"
+                        numberOfLines={1}
+                      >
+                        {ach.name}
+                      </Text>
+                      <Text
+                        className="text-content-muted font-body text-xs text-center leading-4"
+                        numberOfLines={2}
+                      >
+                        {ach.criteria}
+                      </Text>
+                    </StickerSurface>
+                  </View>
+                );
+              })}
+            </View>
+
+            {/* Konsum-Verlauf */}
+            <SectionHeader title="Konsum-Verlauf" />
+            {logs.length === 0 ? (
+              <StickerSurface tone="surface" shadow={2} className="p-5 items-center">
+                <Text className="text-content-muted font-body text-sm">
+                  Noch keine Getränke eingetragen.
+                </Text>
+              </StickerSurface>
+            ) : (
+              <StickerSurface tone="surface" shadow={2} className="px-4">
+                {logs.slice(0, 15).map((log, idx, arr) => {
+                  const drink = drinks.find((d) => d.id === log.drinkId);
+                  if (!drink) return null;
+                  const logTime = new Date(log.timestamp);
+                  const formattedTime = `${logTime.getHours().toString().padStart(2, "0")}:${logTime
+                    .getMinutes()
+                    .toString()
+                    .padStart(2, "0")}`;
+                  const isLast = idx === arr.length - 1;
+
+                  return (
+                    <View
+                      key={log.id}
+                      className="py-3 flex-row justify-between items-center"
+                      style={[
+                        { minHeight: 56 },
+                        !isLast ? { borderBottomWidth: 1, borderBottomColor: c.line } : undefined,
+                      ]}
+                    >
+                      <View className="flex-row items-center flex-1 gap-3">
+                        <View
+                          className="w-9 h-9 rounded-full items-center justify-center"
+                          style={{
+                            backgroundColor: drink.abv > 0 ? c.stickerPink : c.stickerMint,
+                            borderWidth: 1.5,
+                            borderColor: c.ink,
+                          }}
+                        >
+                          <Ionicons
+                            name={getCategoryIcon(drink.category)}
+                            size={16}
+                            color={c.onSticker}
+                          />
+                        </View>
+                        <View className="flex-1 pr-2">
+                          <Text className="text-content font-body-bold text-base" numberOfLines={1}>
+                            {drink.name}
+                          </Text>
+                          <Text className="text-content-muted font-body text-xs mt-0.5">
+                            {drink.volume} ml · {drink.abv}% · {formattedTime} Uhr
+                          </Text>
+                        </View>
+                      </View>
+                      <TouchableOpacity
+                        onPress={() => handleDeleteLog(log.id)}
+                        accessibilityLabel={`${drink.name} aus dem Verlauf löschen`}
+                        className="w-11 h-11 items-center justify-center"
+                      >
+                        <Ionicons name="trash" size={18} color={c.danger} />
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
+              </StickerSurface>
+            )}
+          </View>
+        </ScrollView>
+      </View>
     </KeyboardSafe>
   );
 }
