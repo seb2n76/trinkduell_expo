@@ -1,3 +1,8 @@
+> [!WARNING]
+> **Abgelöst am 29.11.2026.** Das Backend wurde auf Cloudflare Workers + D1 + R2 + Durable Objects umgezogen.
+> Die aktuelle Betriebs- und Deployment-Anleitung steht in [`CLOUDFLARE_DEPLOYMENT.md`](./CLOUDFLARE_DEPLOYMENT.md).
+> Dieses Dokument bleibt nur noch als historischer Nachweis im Repo.
+
 # TrinkDuell Backend – frischer LXC-Container mit Docker + Cloudflare Tunnel
 
 Diese Anleitung baut das Backend (Express + Postgres, via `server/docker-compose.yml`)

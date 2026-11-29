@@ -15,8 +15,6 @@ import * as storyEngine from "./storyEngine";
 import { randomHex } from "../validation";
 import { awardGamePoints, deleteRoomIndex, upsertRoomIndex } from "../db/games";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 const ROOM_TTL_MS = 3 * 60 * 60 * 1000;
 
 interface RoomPlayer {

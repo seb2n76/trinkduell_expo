@@ -77,8 +77,6 @@ const CONDITION_KEYS = new Set([
 
 const PRIVATE_TOKEN = /\{\{\s*(rolePlayer|pactPartner)\b/;
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 export function actOfRound(round: number): number {
   if (round <= 3) return 1;
   if (round <= 7) return 2;

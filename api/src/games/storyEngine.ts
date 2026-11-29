@@ -10,8 +10,6 @@ import murderExpress from "./stories/murder_express.json" with { type: "json" };
 import { randomInt, renderTemplate, shuffle } from "./template.ts";
 import * as storyGraph from "./storyGraph.ts";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 const RAW_STORIES: { file: string; data: any }[] = [
   { file: "court_treason.json", data: courtTreason },
   { file: "haunted_manor.json", data: hauntedManor },
