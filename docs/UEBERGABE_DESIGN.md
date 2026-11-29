@@ -89,15 +89,12 @@ In dieser Umgebung stand kein iOS-Simulator / Android-Emulator zur Verfügung. A
 
 ---
 
-## 7. Offene Entscheidungen (Freigabe durch Betreiber)
+## 7. App-Icon, Splash & offene Punkte
 
-1. **App-Icon & Splash (`docs/design/icon/`):**
-   Drei Varianten liegen als SVG + gerenderte Übersicht (`docs/design/icon/vorschau.png`) bereit:
-   - **Variante 1:** Doppel-Sticker „TD“ (Gelb & Tomate auf Creme-Weiß)
-   - **Variante 2:** Krug-Sticker (gelber Bierkrug mit Kontur auf Tomatenrot)
-   - **Variante 3:** Partykeller-Plakette (gelbes Schild mit Tomaten-Punkt auf `#1C1A24`)
-   `assets/brand/`, `assets/images/` und `app.json` (Icon/Splash) wurden bewusst noch **nicht** überschrieben — Austausch erfolgt erst nach Freigabe.
-2. **Store-Screenshots (`docs/store/screenshots.md`):** erst nach Freigabe von Icon & finalem Feinschliff erzeugen.
+1. **App-Icon & Splash (freigegeben & übernommen):**
+   - Gewählt: **Variante 3 (Partykeller-Plakette)** mit frei platziertem Tomaten-Punkt oben rechts auf der Ecke (verdeckt keine Schrift).
+   - Aktualisiert: `assets/brand/icon.svg`, `assets/brand/icon-transparent.svg`, alle PNG-Größen in `assets/images/` (`icon.png`, `splash-icon.png`, `android-icon-*`, `favicon.png`) und `public/` (`icon-192.png`, `icon-512.png`, `manifest.json`) sowie `app.json` (Splash/Adaptive-Icon-Hintergrund `#1C1A24`, Notification-Farbe `#FF6A48`).
+2. **Store-Screenshots (`docs/store/screenshots.md`):** bereit zur Erstellung nach finalem Native-Check.
 
 ---
 

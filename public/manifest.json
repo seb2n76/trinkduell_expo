@@ -1,13 +1,13 @@
 {
   "name": "TrinkDuell",
   "short_name": "TrinkDuell",
-  "description": "Der gamifizierte Party-Tracker: Getränke loggen, Duelle, Trinkspiele und Rangliste mit deinen Freunden.",
+  "description": "Euer Abend. Eure Punkte. Eure Spiele. Getränke eintragen, Duelle, Trinkspiele und Rangliste mit deinen Freunden.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#020617",
-  "theme_color": "#020617",
+  "background_color": "#1C1A24",
+  "theme_color": "#1C1A24",
   "lang": "de",
   "categories": ["social", "entertainment"],
   "icons": [

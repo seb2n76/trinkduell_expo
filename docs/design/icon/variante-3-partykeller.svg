@@ -1,12 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <rect width="1024" height="1024" fill="#1C1A24"/>
-  <!-- Sticker-Badge Mint/Gelb -->
-  <g transform="translate(512 512) rotate(-5)">
-    <rect x="-320" y="-320" width="640" height="640" rx="140" fill="#0B0A0F" transform="translate(26 26)"/>
-    <rect x="-320" y="-320" width="640" height="640" rx="140" fill="#FFC93C" stroke="#0B0A0F" stroke-width="26"/>
-    <!-- Kleiner Tomaten-Akzent -->
-    <circle cx="205" cy="-205" r="76" fill="#FF6A48" stroke="#0B0A0F" stroke-width="22"/>
-    <text x="0" y="-20" text-anchor="middle" font-family="Fredoka, Arial Rounded MT Bold, sans-serif" font-weight="700" font-size="195" fill="#1B1A17">Trink</text>
-    <text x="0" y="180" text-anchor="middle" font-family="Fredoka, Arial Rounded MT Bold, sans-serif" font-weight="700" font-size="195" fill="#1B1A17">Duell</text>
+  <!-- Gelbe Party-Sticker-Plakette -->
+  <g transform="translate(504 522) rotate(-5)">
+    <rect x="-320" y="-310" width="640" height="620" rx="136" fill="#0B0A0F" transform="translate(26 26)"/>
+    <rect x="-320" y="-310" width="640" height="620" rx="136" fill="#FFC93C" stroke="#0B0A0F" stroke-width="26"/>
+    <text x="0" y="-22" text-anchor="middle" font-family="Fredoka, 'Arial Rounded MT Bold', sans-serif" font-weight="700" font-size="184" fill="#1B1A17">Trink</text>
+    <text x="0" y="172" text-anchor="middle" font-family="Fredoka, 'Arial Rounded MT Bold', sans-serif" font-weight="700" font-size="184" fill="#1B1A17">Duell</text>
+  </g>
+  <!-- Tomaten-Sticker-Punkt frei auf der oberen rechten Ecke (verdeckt keine Schrift) -->
+  <g transform="translate(812 206)">
+    <circle cx="14" cy="14" r="78" fill="#0B0A0F"/>
+    <circle cx="0" cy="0" r="78" fill="#FF6A48" stroke="#0B0A0F" stroke-width="24"/>
   </g>
 </svg>
