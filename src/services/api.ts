@@ -151,10 +151,46 @@ export interface AdminServerInfo {
   isPgMode: boolean;
 }
 
+export interface AdminGameSessionAnalytics {
+  totalStarted: number;
+  totalCompleted: number;
+  completionRatePct: number;
+  medianDurationSec: number;
+  jokersIssued: number;
+  jokersUsed: number;
+  jokerUsageRatePct: number;
+  byGame: {
+    gameId: string;
+    started: number;
+    completed: number;
+    completionRatePct: number;
+    medianDurationSec: number;
+  }[];
+  topDropoffs: {
+    gameId: string;
+    sceneId: string;
+    sceneTitle: string;
+    act: number;
+    count: number;
+  }[];
+  recentSessions: {
+    roomCode: string;
+    gameId: string;
+    playerCount: number;
+    roundsPlayed: number;
+    lastSceneTitle: string | null;
+    completed: boolean;
+    endReason: string | null;
+    durationSec: number;
+    startedAt: number;
+  }[];
+}
+
 export interface AdminDashboardData {
   stats: AdminSystemStats;
   server: AdminServerInfo;
   activeRoomsCount: number;
+  gameSessions?: AdminGameSessionAnalytics;
 }
 
 export interface AdminUser {
@@ -1003,7 +1039,7 @@ export const apiService = {
     return res.data;
   },
 
-  nextGameRoomChapter: async (code: string, playerToken: string, params: { nextStatus?: string; nextChapterData?: any; outcomeSummary?: string }): Promise<{ success: boolean; room: any }> => {
+  nextGameRoomChapter: async (code: string, playerToken: string, params: { nextStatus?: string; nextChapterData?: any; outcomeSummary?: string; expectedRevision?: number }): Promise<{ success: boolean; room: any }> => {
     const res = await axiosInstance.post<{ success: boolean; room: any }>(`/game-rooms/${code}/next`, {
       playerToken,
       ...params,

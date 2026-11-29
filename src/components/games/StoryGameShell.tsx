@@ -10,6 +10,7 @@ import {
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { triggerHaptic } from "@/services/haptics";
+import { confirmAction } from "@/services/dialogs";
 import { useThemeColors } from "@/services/theme";
 import { apiService } from "@/services/api";
 import { usePolling } from "@/services/polling";
@@ -53,6 +54,7 @@ export function StoryGameShell({
   const [pendingChoice, setPendingChoice] = useState<ChapterChoice | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [roomClosed, setRoomClosed] = useState(false);
   const [claimedPoints, setClaimedPoints] = useState<number | null>(null);
   const [claimReason, setClaimReason] = useState<string | null>(null);
   // Abrechnen genau einmal pro Runde, auch wenn der Poll das Finale mehrfach
@@ -103,7 +105,7 @@ export function StoryGameShell({
   const canAct = isChoicePhase && isMyScene && !amGhost;
 
   const fetchRoomState = useCallback(async () => {
-    if (!roomCode) return;
+    if (!roomCode || roomClosed) return;
     try {
       const res = await apiService.getGameRoom(roomCode, myPlayerToken);
       if (res && res.success && res.room) {
@@ -112,13 +114,19 @@ export function StoryGameShell({
         }
         setRoom(res.room);
       }
-    } catch (err) {
-      console.warn("Failed to fetch room state:", err);
+    } catch (err: any) {
+      const status = err?.response?.status;
+      if (status === 404) {
+        setRoomClosed(true);
+        setError("Dieser Spielraum wurde beendet oder ist abgelaufen.");
+      } else {
+        console.warn("Failed to fetch room state:", err);
+      }
     }
-  }, [roomCode, myPlayerToken]);
+  }, [roomCode, myPlayerToken, roomClosed]);
 
   // Siehe MultiplayerLobbyModal: derselbe Takt, dieselbe Vordergrund-Bremse.
-  usePolling(fetchRoomState, 2500, { enabled: visible && !!roomCode });
+  usePolling(fetchRoomState, 2500, { enabled: visible && !!roomCode && !roomClosed });
 
   // Punkte gutschreiben, sobald das Finale steht.
   useEffect(() => {
@@ -184,11 +192,13 @@ export function StoryGameShell({
    * ausgeht, entscheidet der Server.
    */
   const handleNext = async () => {
-    if (!isHost) return;
+    if (!isHost || busy) return;
     setBusy(true);
     triggerHaptic("medium");
     try {
-      const res = await apiService.nextGameRoomChapter(roomCode, myPlayerToken, {});
+      const res = await apiService.nextGameRoomChapter(roomCode, myPlayerToken, {
+        expectedRevision: room?.revision,
+      });
       if (res?.room) setRoom(res.room);
       setSelectedVoteTarget(null);
       setPendingChoice(null);
@@ -200,7 +210,7 @@ export function StoryGameShell({
     }
   };
 
-  const handleExit = async () => {
+  const leaveNow = async () => {
     triggerHaptic("light");
     try {
       await apiService.leaveGameRoom(roomCode, myPlayerToken);
@@ -208,6 +218,21 @@ export function StoryGameShell({
       console.warn("Error leaving room:", err);
     }
     onExit();
+  };
+
+  const handleExit = () => {
+    if (isFinale || roomClosed) {
+      void leaveNow();
+      return;
+    }
+    confirmAction(
+      "Spielraum verlassen?",
+      isHost
+        ? "Du bist Host. Wenn du gehst, übernimmt automatisch ein anderer Spieler die Leitung."
+        : "Möchtest du die laufende Story-Runde wirklich verlassen?",
+      leaveNow,
+      "Verlassen"
+    );
   };
 
   const others = (room?.players || []).filter((p) => p.id !== myPlayerId);
@@ -693,25 +718,28 @@ export function StoryGameShell({
               Knopf ist nur noch die Notbremse, wenn die Gruppe schneller fertig
               ist als die Uhr oder jemand weggegangen ist und blockiert. */}
           <View className="py-4 border-t border-line">
-            {isFinale ? (
-              isHost ? (
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  onPress={handleExit}
-                  className="w-full bg-accent py-4 rounded-2xl items-center justify-center flex-row shadow-lg"
-                >
-                  <Ionicons name="checkmark-done" size={18} color={c.onAccent} />
-                  <Text className="text-on-accent font-black text-xs uppercase tracking-wider ml-2">
-                    Spiel beenden
-                  </Text>
-                </TouchableOpacity>
-              ) : (
-                <View className="items-center py-2">
-                  <Text className="text-content-faint text-[11px] font-bold">
-                    Das Spiel ist beendet!
-                  </Text>
-                </View>
-              )
+            {roomClosed ? (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={onExit}
+                className="w-full bg-accent py-4 rounded-2xl items-center justify-center flex-row shadow-lg"
+              >
+                <Ionicons name="arrow-back" size={18} color={c.onAccent} />
+                <Text className="text-on-accent font-black text-xs uppercase tracking-wider ml-2">
+                  Zurück zur Übersicht
+                </Text>
+              </TouchableOpacity>
+            ) : isFinale ? (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={handleExit}
+                className="w-full bg-accent py-4 rounded-2xl items-center justify-center flex-row shadow-lg"
+              >
+                <Ionicons name="checkmark-done" size={18} color={c.onAccent} />
+                <Text className="text-on-accent font-black text-xs uppercase tracking-wider ml-2">
+                  {isHost ? "Spiel beenden" : "Zurück zur Übersicht"}
+                </Text>
+              </TouchableOpacity>
             ) : (
               <View className="items-center">
                 <Text className="text-content-faint text-[11px] font-bold text-center">
@@ -721,7 +749,7 @@ export function StoryGameShell({
                       ? "Entschieden. Es geht weiter, sobald alle durch sind."
                       : isRevealPhase
                         ? "Gleich geht es weiter …"
-                        : "Es läuft — keiner wartet auf keinen."}
+                        : "Es läuft — alle spielen gleichzeitig."}
                 </Text>
                 {isHost && (
                   <TouchableOpacity

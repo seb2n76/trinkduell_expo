@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, TouchableOpacity, ActivityIndicator, Platform, Alert } from "react-native";
+import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { apiService } from "@/services/api";
 import { uploadImage } from "@/services/upload";
 import { triggerHaptic } from "@/services/haptics";
+import { notify } from "@/services/dialogs";
 import { useThemeColors } from "@/services/theme";
 
 interface ProofPhotoButtonProps {
@@ -45,13 +46,6 @@ export function ProofPhotoButton({ context, playerName }: ProofPhotoButtonProps)
       active = false;
     };
   }, []);
-
-  const notify = (title: string, message: string) => {
-    // Alert.alert ist auf react-native-web ein No-op — ohne diesen Zweig
-    // scheitert ein Upload im Browser sichtbar nach nichts.
-    if (Platform.OS === "web") window.alert(message);
-    else Alert.alert(title, message);
-  };
 
   const handlePress = async () => {
     if (busy) return;
