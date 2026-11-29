@@ -300,15 +300,24 @@ export interface GameSessionRecord {
   jokersUsed: number;
 }
 
+/**
+ * Eine Sitzung = Raumcode + Startzeitpunkt. Der Code allein reicht nicht als
+ * Schluessel, weil 4-stellige Codes nach Ablauf eines Raums neu vergeben
+ * werden (siehe Migration 0003).
+ */
+export function gameSessionId(roomCode: string, startedAt: number): string {
+  return `${roomCode}:${startedAt}`;
+}
+
 export async function upsertGameSession(db: D1Database, rec: GameSessionRecord): Promise<void> {
   await db
     .prepare(
       `INSERT INTO game_sessions (
          room_code, game_id, player_count, started_at, ended_at, last_activity,
          rounds_played, last_scene_id, last_scene_title, last_act,
-         completed, end_reason, jokers_issued, jokers_used
-       ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
-       ON CONFLICT (room_code) DO UPDATE SET
+         completed, end_reason, jokers_issued, jokers_used, session_id
+       ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+       ON CONFLICT (session_id) DO UPDATE SET
          game_id = ?2,
          player_count = ?3,
          ended_at = COALESCE(?5, game_sessions.ended_at),
@@ -336,7 +345,8 @@ export async function upsertGameSession(db: D1Database, rec: GameSessionRecord):
       rec.completed ? 1 : 0,
       rec.endReason,
       rec.jokersIssued,
-      rec.jokersUsed
+      rec.jokersUsed,
+      gameSessionId(rec.roomCode, rec.startedAt)
     )
     .run();
 }

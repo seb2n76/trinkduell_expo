@@ -136,4 +136,42 @@ test("Spiel-Messplan (game_sessions) & Story-Stabilitaet", async (t) => {
     void j2;
     void j3;
   });
+
+  await t.test("ein neu vergebener Raumcode ueberschreibt alte Sitzungen nicht", async () => {
+    // Raumcodes haben 4 Zeichen und werden nach Ablauf eines Raums neu
+    // vergeben. Wir legen deshalb eine "alte", abgeschlossene Sitzung mit
+    // genau dem Code an, den der naechste Raum bekommt.
+    const created = await acall("POST", "/game-rooms", { gameId: "murder_express" }, admin.token);
+    assert.equal(created.status, 201);
+    const code = created.json.code;
+    const hostTok = created.json.playerToken;
+
+    adminServer.executeD1(
+      `INSERT INTO game_sessions (session_id, room_code, game_id, player_count, started_at, ended_at,
+         last_activity, rounds_played, last_act, completed, end_reason, jokers_issued, jokers_used)
+       VALUES ('${code}:1000', '${code}', 'court_treason', 5, 1000, 2000, 2000, 10, 3, 1, 'finale', 0, 0)`
+    );
+
+    await acall("POST", `/game-rooms/${code}/join`, { playerName: p2.name }, p2.token);
+    await acall("POST", `/game-rooms/${code}/join`, { playerName: p3.name }, p3.token);
+    const started = await acall("POST", `/game-rooms/${code}/start`, { playerToken: hostTok }, admin.token);
+    assert.equal(started.status, 200);
+    const del = await acall("DELETE", `/admin/rooms/${code}`, undefined, admin.token);
+    assert.equal(del.status, 200);
+
+    const res = await acall("GET", "/admin/game-sessions", undefined, admin.token);
+    assert.equal(res.status, 200);
+    const sameCode = res.json.recentSessions.filter((s) => s.roomCode === code);
+    assert.equal(sameCode.length, 2, "Alte und neue Sitzung muessen getrennte Zeilen sein");
+
+    const old = sameCode.find((s) => s.startedAt === 1000);
+    assert.ok(old, "Die alte Sitzung muss erhalten bleiben");
+    assert.equal(old.completed, true);
+    assert.equal(old.gameId, "court_treason");
+
+    const neu = sameCode.find((s) => s.startedAt !== 1000);
+    assert.ok(neu, "Die neue Sitzung muss eine eigene Zeile haben");
+    assert.equal(neu.completed, false, "Abschluss der Vorrunde darf nicht auf die neue Sitzung abfaerben");
+    assert.equal(neu.gameId, "murder_express");
+  });
 });
