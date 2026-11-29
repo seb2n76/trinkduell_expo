@@ -156,7 +156,7 @@ test("Passwort ändern", async (t) => {
       // daraufhin das Passwort. Bliebe der Code gültig, wäre der Weg über
       // „Passwort vergessen" weiter offen.
       await call("POST", "/auth/forgot-password", { email: user.email });
-      const code = server.serverLog().match(new RegExp(`${user.email}: (\\d{6})`))[1];
+      const code = (await server.waitForLog(new RegExp(`${user.email}: (\\d{6})`)))[1];
 
       const res = await call(
         "POST",

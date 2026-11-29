@@ -571,7 +571,7 @@ test("Uploads", async (t) => {
       // Die Meldung speichert einen eigenen Textauszug, gerade damit sie
       // nicht ins Leere läuft, wenn der Autor das Original entfernt.
       assert.ok(
-        server.serverLog().includes("Etwas Anstößiges"),
+        await server.waitForLog(/Etwas Anstößiges/),
         "Der gesicherte Auszug muss den gelöschten Beitrag überdauern"
       );
     });

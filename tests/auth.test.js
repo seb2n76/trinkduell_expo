@@ -35,7 +35,7 @@ test("Authentifizierung", async (t) => {
       const user = await register("logpfad");
       await call("POST", "/auth/forgot-password", { email: user.email });
 
-      const match = server.serverLog().match(new RegExp(`${user.email}: (\\d{6})`));
+      const match = await server.waitForLog(new RegExp(`${user.email}: (\\d{6})`));
       assert.ok(match, "Ohne RESEND_API_KEY muss der Code im Server-Log stehen");
       assert.equal(match[1].length, 6, "Der Code ist sechsstellig");
     });
@@ -70,7 +70,7 @@ test("Authentifizierung", async (t) => {
     await t.test("setzt das Passwort mit korrektem Code zurück", async () => {
       const user = await register("resetok");
       await call("POST", "/auth/forgot-password", { email: user.email });
-      const code = server.serverLog().match(new RegExp(`${user.email}: (\\d{6})`))[1];
+      const code = (await server.waitForLog(new RegExp(`${user.email}: (\\d{6})`)))[1];
 
       const reset = await call("POST", "/auth/reset-password", {
         email: user.email,
@@ -99,7 +99,7 @@ test("Authentifizierung", async (t) => {
       await new Promise((resolve) => setTimeout(resolve, 1500));
 
       await call("POST", "/auth/forgot-password", { email: user.email });
-      const code = server.serverLog().match(new RegExp(`${user.email}: (\\d{6})`))[1];
+      const code = (await server.waitForLog(new RegExp(`${user.email}: (\\d{6})`)))[1];
       await call("POST", "/auth/reset-password", {
         email: user.email,
         code,

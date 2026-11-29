@@ -238,6 +238,18 @@ async function startTestServer({ env: extraEnv, persistDir: existingPersistDir }
     persistDir,
     executeD1: (sql) => executeD1(persistDir, sql),
     serverLog: () => log,
+    // wrangler dev reicht console-Ausgaben asynchron ueber stdout weiter. Unter
+    // Last (--test-concurrency) kommt die Zeile oft erst NACH der HTTP-Antwort
+    // an — ein sofortiges serverLog().match() greift dann ins Leere. Deshalb
+    // kurz warten, bis die Zeile da ist. Gibt den Match oder null zurueck.
+    waitForLog: async (regex, timeoutMs = 5000) => {
+      const deadline = Date.now() + timeoutMs;
+      for (;;) {
+        const match = log.match(regex);
+        if (match || Date.now() > deadline) return match;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+    },
   };
 }
 

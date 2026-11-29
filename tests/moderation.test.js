@@ -228,6 +228,7 @@ test("Moderation", async (t) => {
       );
       assert.equal(res.status, 201);
 
+      await server.waitForLog(/MELDUNG/);
       const log = server.serverLog();
       assert.ok(log.includes("MELDUNG"), "Meldungen müssen im Log auftauchen — sonst sieht sie niemand");
       assert.ok(log.includes(target.name));
@@ -252,7 +253,7 @@ test("Moderation", async (t) => {
         reporter.token
       );
       assert.equal(res.status, 201);
-      assert.ok(server.serverLog().includes("Ein anstößiger Beitrag"), "Der Auszug muss gesichert werden");
+      assert.ok(await server.waitForLog(/Ein anstößiger Beitrag/),"Der Auszug muss gesichert werden");
     });
 
     await t.test("lehnt unbekannte Gründe ab", async () => {
