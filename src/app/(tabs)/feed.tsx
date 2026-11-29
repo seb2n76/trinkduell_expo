@@ -883,7 +883,7 @@ export default function LivePulseFeed() {
               onChangeText={setInputText}
               maxLength={100}
               className="flex-1 bg-surface-alt rounded-sticker px-3.5 py-2.5 text-content font-body-medium text-sm"
-              style={{ borderWidth: 1.5, borderColor: c.ink, minHeight: 44 }}
+              style={{ borderWidth: 1.5, borderColor: c.ink, minHeight: 44, minWidth: 0 }}
             />
 
             <TouchableOpacity

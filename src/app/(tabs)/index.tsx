@@ -887,10 +887,10 @@ export default function DashboardScreen() {
 
   // Drei Spalten, feste Breite — sowohl die Schnellwahl-Slots als auch die
   // Kategorie-Karten liegen im selben Raster.
-  const contentWidth = Math.min(screenWidth, 896) - (isDesktop ? 48 : 32);
-  const gap = isDesktop ? 16 : 8;
-  const tileWidth = (contentWidth - 2 * gap) / 3;
-  const tileHeight = Math.min(tileWidth * 0.96, 132);
+  const contentWidth = Math.min(screenWidth, 896) - (isDesktop ? 48 : 44);
+  const gap = isDesktop ? 16 : 10;
+  const tileWidth = Math.floor((contentWidth - 2 * gap) / 3);
+  const tileHeight = Math.min(tileWidth * 1.04, 128);
 
   const todayCount = useMemo(() => {
     const start = new Date();

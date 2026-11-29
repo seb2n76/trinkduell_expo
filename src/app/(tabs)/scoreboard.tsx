@@ -235,7 +235,7 @@ export default function ScoreboardScreen() {
           </View>
 
           <Text
-            className="text-content font-body-bold text-sm text-center mb-2 w-full"
+            className="text-content font-body-bold text-xs text-center mb-2 px-1 w-full"
             numberOfLines={1}
           >
             {shortName}
@@ -390,7 +390,7 @@ export default function ScoreboardScreen() {
 
       {/* Siegertreppchen (Plätze 2 · 1 · 3) */}
       {podiumUsers.length > 0 && (
-        <View className="flex-row items-end justify-center mt-1 mb-5">
+        <View className="flex-row items-end justify-center gap-2 mt-1 mb-5">
           {renderPodiumSlot(podiumUsers[1], 2, c.stickerSky, 84)}
           {renderPodiumSlot(podiumUsers[0], 1, c.accent, 114)}
           {renderPodiumSlot(podiumUsers[2], 3, c.stickerSun, 68)}
