@@ -210,50 +210,49 @@ export default function ChatScreen() {
         }}
       />
 
-      {/* Gesprächspartner im Kopf der Liste: die Stack-Titelzeile zeigt nur
-          den Namen, das Bild ordnet das Gespräch schneller zu. */}
-      <View className="flex-row items-center px-5 py-3 border-b border-line bg-surface">
+      {/* Gesprächspartner im Kopf der Liste */}
+      <View
+        className="flex-row items-center px-5 py-3 bg-surface"
+        style={{ borderBottomWidth: 2, borderBottomColor: c.ink }}
+      >
         <Avatar
           uri={isGroup ? undefined : partnerAvatar}
           name={name || (isGroup ? "Gruppe" : "Chat")}
-          size={32}
-          className="border border-accent/40"
+          size={38}
+          className="border-2 border-ink"
         />
         <View className="ml-3 flex-1">
-          <Text className="text-content font-black text-xs" numberOfLines={1}>
+          <Text className="text-content font-display text-base" numberOfLines={1}>
             {name || (isGroup ? "Gruppenchat" : "Chat")}
           </Text>
-          <Text className="text-accent-ink text-[9px] font-bold">
+          <Text className="text-content-muted font-body text-xs">
             {isGroup ? "Gruppe" : `@${(name || "").toLowerCase().replace(/\s+/g, "_")}`}
           </Text>
         </View>
       </View>
 
-      {/* Umgedrehte Liste.
-          Zwei Fliegen: Sie startet unten bei der jüngsten Nachricht (der
-          bisherige ScrollView öffnete sich ganz oben bei der ÄLTESTEN, man
-          musste erst durch die halbe Historie scrollen), und `onEndReached`
-          zeigt dabei nach OBEN — also genau dorthin, wo das Nachladen
-          älterer Nachrichten hingehört. */}
       {loading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={c.accent} />
         </View>
       ) : messages.length === 0 ? (
         <View className="flex-1 items-center justify-center px-5">
-          <View className="w-full items-center justify-center bg-surface border border-line rounded-3xl p-6">
-            <Ionicons name="chatbubbles-outline" size={36} color={c.contentFaint} />
-            <Text className="text-content text-xs font-black uppercase text-center mt-2">
+          <View
+            className="w-full items-center justify-center bg-surface rounded-sheet p-6"
+            style={{ borderWidth: 2, borderColor: c.ink }}
+          >
+            <Ionicons name="chatbubbles" size={36} color={c.accentInk} />
+            <Text className="text-content font-display text-lg text-center mt-2">
               Noch keine Nachrichten
             </Text>
-            <Text className="text-content-muted text-[10px] text-center mt-1">
-              Schreibe die erste Nachricht!
+            <Text className="text-content-muted font-body text-sm text-center mt-1">
+              Schreib die erste Nachricht und starte die Runde!
             </Text>
           </View>
         </View>
       ) : (
         <FlatList
-          className="flex-1 px-5"
+          className="flex-1 px-4"
           data={umgekehrteNachrichten}
           keyExtractor={(msg) => msg.id}
           inverted
@@ -266,22 +265,29 @@ export default function ChatScreen() {
             return (
               <View className={`mb-3 flex-row ${isMe ? "justify-end" : "justify-start"}`}>
                 <View
-                  className={`max-w-[78%] px-4 py-2.5 rounded-2xl ${
-                    isMe
-                      ? "bg-accent rounded-tr-none"
-                      : "bg-surface border border-line rounded-tl-none"
-                  }`}
+                  className="max-w-[80%] px-4 py-2.5 rounded-sticker"
+                  style={{
+                    backgroundColor: isMe ? c.stickerSun : c.surface,
+                    borderWidth: 2,
+                    borderColor: c.ink,
+                    borderTopRightRadius: isMe ? 4 : 12,
+                    borderTopLeftRadius: isMe ? 12 : 4,
+                  }}
                 >
                   {!isMe && msg.sender_name && (
-                    <Text className="text-accent-ink text-[9px] font-black mb-1">{msg.sender_name}</Text>
+                    <Text className="text-accent-ink font-body-bold text-xs mb-1">
+                      {msg.sender_name}
+                    </Text>
                   )}
-                  <Text className={`text-xs font-bold ${isMe ? "text-on-accent" : "text-content"}`}>
+                  <Text
+                    className="font-body-medium text-sm leading-5"
+                    style={{ color: isMe ? c.onSticker : c.content }}
+                  >
                     {msg.content}
                   </Text>
                   <Text
-                    className={`text-[8px] mt-1 text-right font-medium ${
-                      isMe ? "text-on-accent/70" : "text-content-faint"
-                    }`}
+                    className="font-body text-xs mt-1 text-right"
+                    style={{ color: isMe ? c.onSticker : c.contentMuted, opacity: 0.75 }}
                   >
                     {new Date(msg.timestamp).toLocaleTimeString([], {
                       hour: "2-digit",
@@ -296,28 +302,34 @@ export default function ChatScreen() {
       )}
 
       <View
-        className="flex-row items-center px-5 py-3 border-t border-line bg-surface-alt"
-        style={{ gap: 8 }}
+        className="flex-row items-center px-4 py-3 bg-surface"
+        style={{ gap: 8, borderTopWidth: 2, borderTopColor: c.ink }}
       >
         <TextInput
-          placeholder="Nachricht schreiben..."
+          placeholder="Nachricht schreiben…"
           placeholderTextColor={c.contentFaint}
           value={inputText}
           onChangeText={setInputText}
           onSubmitEditing={handleSend}
           accessibilityLabel="Nachricht schreiben"
-          className="flex-1 bg-surface border border-line rounded-2xl px-4 py-3 text-content text-xs font-bold"
+          className="flex-1 bg-bg rounded-sticker px-4 py-2.5 text-content font-body-medium text-sm"
+          style={{ borderWidth: 2, borderColor: c.ink, minHeight: 46 }}
         />
         <TouchableOpacity
           onPress={handleSend}
           disabled={!inputText.trim() || sending}
           accessibilityLabel="Nachricht senden"
-          className="bg-accent p-3 rounded-2xl active:scale-95 disabled:opacity-40"
+          className="w-12 h-12 rounded-sticker items-center justify-center disabled:opacity-40"
+          style={{
+            backgroundColor: c.accent,
+            borderWidth: 2,
+            borderColor: c.ink,
+          }}
         >
           {sending ? (
             <ActivityIndicator size="small" color={c.onAccent} />
           ) : (
-            <Ionicons name="send" size={16} color={c.onAccent} />
+            <Ionicons name="send" size={18} color={c.onAccent} />
           )}
         </TouchableOpacity>
       </View>

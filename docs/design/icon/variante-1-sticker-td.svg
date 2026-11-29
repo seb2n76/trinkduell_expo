@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#FFF6E5"/>
+  <!-- Sticker 1: Gelb (T) -->
+  <g transform="translate(360 390) rotate(-7)">
+    <rect x="-175" y="-175" width="380" height="380" rx="72" fill="#1B1A17" transform="translate(22 22)"/>
+    <rect x="-175" y="-175" width="380" height="380" rx="72" fill="#FFC93C" stroke="#1B1A17" stroke-width="24"/>
+    <text x="15" y="105" text-anchor="middle" font-family="Fredoka, Arial Rounded MT Bold, sans-serif" font-weight="700" font-size="270" fill="#1B1A17">T</text>
+  </g>
+  <!-- Sticker 2: Tomate (D) -->
+  <g transform="translate(650 620) rotate(6)">
+    <rect x="-175" y="-175" width="380" height="380" rx="72" fill="#1B1A17" transform="translate(22 22)"/>
+    <rect x="-175" y="-175" width="380" height="380" rx="72" fill="#F54E2A" stroke="#1B1A17" stroke-width="24"/>
+    <text x="15" y="105" text-anchor="middle" font-family="Fredoka, Arial Rounded MT Bold, sans-serif" font-weight="700" font-size="270" fill="#1B1A17">D</text>
+  </g>
+</svg>

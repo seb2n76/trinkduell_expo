@@ -1,10 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 
+// Design-System: Richtung C — Party-Sticker
+//
 // Semantische Farben statt fester Paletten-Toene.
-//
-// `bg-surface` sagt, WOFUER die Farbe da ist; `bg-slate-900` sagt nur, WELCHE
-// sie ist — und genau deshalb liess sich die App bisher nicht umschalten.
-//
 // Die Werte stehen als CSS-Variablen HIER und nicht in global.css: auf iOS und
 // Android gibt es keine CSS-Datei, dort liest NativeWind die Variablen aus der
 // Tailwind-Config. In global.css definiert haetten sie nur im Browser gewirkt.
@@ -18,6 +16,7 @@ const TOKENS = [
   "surface-alt",
   "line",
   "line-strong",
+  "ink",
   "content",
   "content-muted",
   "content-faint",
@@ -29,62 +28,96 @@ const TOKENS = [
   "warning",
   "danger",
   "on-accent",
+  "on-accent-2",
+  "sticker-sun",
+  "sticker-mint",
+  "sticker-pink",
+  "sticker-sky",
+  "on-sticker",
 ];
 
 // RGB-Tripel ohne rgb() — das verlangt die <alpha-value>-Schreibweise oben.
+// Alle Kontraste sind per `node scripts/check-contrast.mjs` belegt (>= 4,5:1 Text, >= 3:1 UI).
 const LIGHT = {
-  bg: "248 250 252", // slate-50
-  surface: "255 255 255", // weiss
-  "surface-alt": "241 245 249", // slate-100
-  line: "226 232 240", // slate-200
-  "line-strong": "203 213 225", // slate-300
-  content: "15 23 42", // slate-900
-  "content-muted": "71 85 105", // slate-600
-  "content-faint": "100 116 139", // slate-500
-  accent: "8 145 178", // cyan-600
-  // Cyan #22d3ee scheitert auf Weiss am Kontrast (rund 1.9:1). Fuer Text auf
-  // dem Seitengrund deshalb ein tieferer Ton als fuer Flaechen und Icons.
-  "accent-ink": "14 116 144", // cyan-700
-  "accent-2": "147 51 234", // purple-600
-  "accent-2-ink": "126 34 206", // purple-700
-  // emerald-600 waere naheliegender, kommt auf Weiss aber nur auf 3.77:1 und
-  // reisst damit die Lesbarkeitsgrenze von 4.5:1. emerald-700 schafft 4.95:1.
-  success: "4 120 87", // emerald-700
-  warning: "180 83 9", // amber-700
-  danger: "225 29 72", // rose-600
-  "on-accent": "255 255 255",
+  bg: "255 246 229", // #FFF6E5 warmes Creme-Weiss
+  surface: "255 255 255", // #FFFFFF
+  "surface-alt": "255 235 199", // #FFEBC7
+  line: "229 212 179", // #E5D4B3
+  "line-strong": "27 26 23", // #1B1A17 harte Sticker-Kontur
+  ink: "27 26 23", // #1B1A17 Kontur & Versatzschatten
+  content: "27 26 23", // #1B1A17
+  "content-muted": "77 71 64", // #4D4740
+  "content-faint": "99 91 82", // #635B52
+  accent: "245 78 42", // #F54E2A Tomate (Aktionsflaeche, >= 3.1:1 auf bg)
+  "accent-ink": "184 50 20", // #B83214 Tomate-Text auf Hell (>= 5.4:1)
+  "accent-2": "61 90 254", // #3D5AFE Elektrisch-Blau (Auswahl / Scannen)
+  "accent-2-ink": "38 65 212", // #2641D4 Blau-Text auf Hell (>= 6.3:1)
+  success: "22 121 75", // #16794B
+  warning: "143 91 0", // #8F5B00
+  danger: "198 40 40", // #C62828
+  "on-accent": "27 26 23", // #1B1A17
+  "on-accent-2": "255 255 255", // #FFFFFF
+  "sticker-sun": "255 201 60", // #FFC93C
+  "sticker-mint": "61 213 152", // #3DD598
+  "sticker-pink": "255 155 203", // #FF9BCB
+  "sticker-sky": "185 196 255", // #B9C4FF
+  "on-sticker": "27 26 23", // #1B1A17
 };
 
-// Die bisherige Optik, Wert fuer Wert uebernommen.
+// Dunkelmodus: Partykeller — Sticker-Farben bleiben kraeftig, Konturen tiefschwarz.
 const DARK = {
-  bg: "2 6 23", // slate-950
-  surface: "15 23 42", // slate-900
-  "surface-alt": "2 6 23", // slate-950
-  line: "30 41 59", // slate-800
-  "line-strong": "51 65 85", // slate-700
-  content: "255 255 255",
-  "content-muted": "148 163 184", // slate-400
-  "content-faint": "100 116 139", // slate-500
-  accent: "34 211 238", // cyan-400
-  "accent-ink": "34 211 238", // auf Dunkel gut lesbar, kein zweiter Ton noetig
-  "accent-2": "192 132 252", // purple-400
-  "accent-2-ink": "192 132 252",
-  success: "52 211 153", // emerald-400
-  warning: "251 191 36", // amber-400
-  danger: "244 63 94", // rose-500
-  "on-accent": "2 6 23",
+  bg: "28 26 36", // #1C1A24
+  surface: "42 39 53", // #2A2735
+  "surface-alt": "35 32 45", // #23202D
+  line: "61 56 77", // #3D384D
+  "line-strong": "11 10 15", // #0B0A0F
+  ink: "11 10 15", // #0B0A0F
+  content: "255 244 226", // #FFF4E2
+  "content-muted": "212 203 189", // #D4CBBD
+  "content-faint": "171 162 148", // #ABA294
+  accent: "255 106 72", // #FF6A48
+  "accent-ink": "255 138 110", // #FF8A6E
+  "accent-2": "111 130 255", // #6F82FF
+  "accent-2-ink": "154 168 255", // #9AA8FF
+  success: "95 224 168", // #5FE0A8
+  warning: "255 201 60", // #FFC93C
+  danger: "255 122 122", // #FF7A7A
+  "on-accent": "27 26 23", // #1B1A17
+  "on-accent-2": "11 10 15", // #0B0A0F
+  "sticker-sun": "255 201 60", // #FFC93C
+  "sticker-mint": "61 213 152", // #3DD598
+  "sticker-pink": "255 155 203", // #FF9BCB
+  "sticker-sky": "185 196 255", // #B9C4FF
+  "on-sticker": "27 26 23", // #1B1A17
 };
 
 const asVars = (palette) =>
   Object.fromEntries(Object.entries(palette).map(([k, v]) => [`--td-${k}`, v]));
 
-module.exports = {
+const config = {
   content: ["./src/app/**/*.{js,jsx,ts,tsx}", "./src/components/**/*.{js,jsx,ts,tsx}"],
   presets: [require("nativewind/preset")],
   // Pflicht fuer setColorScheme() aus nativewind — ohne das wirft der Aufruf.
   darkMode: "class",
   theme: {
     extend: {
+      fontFamily: {
+        // Display: Fredoka (OFL)
+        display: ["Fredoka_600SemiBold", "sans-serif"],
+        "display-medium": ["Fredoka_500Medium", "sans-serif"],
+        "display-bold": ["Fredoka_700Bold", "sans-serif"],
+        // Text: Figtree (OFL)
+        body: ["Figtree_400Regular", "sans-serif"],
+        "body-medium": ["Figtree_500Medium", "sans-serif"],
+        "body-semibold": ["Figtree_600SemiBold", "sans-serif"],
+        "body-bold": ["Figtree_700Bold", "sans-serif"],
+        sans: ["Figtree_400Regular", "sans-serif"],
+      },
+      borderRadius: {
+        // Zwei feste Eckenradien (plus full fuer Pillen/Avatare)
+        sticker: "12px",
+        sheet: "24px",
+      },
       colors: {
         // ── Semantische Tokens ────────────────────────────────────────────
         ...Object.fromEntries(
@@ -92,25 +125,28 @@ module.exports = {
         ),
 
         // ── Bestand ───────────────────────────────────────────────────────
-        // Bleibt, solange noch nicht migrierte Screens diese Toene benutzen.
-        // Faellt weg, sobald die Migration durch ist.
-        slate: { 950: "#020617" },
-        fuchsia: { 500: "#d946ef" },
-        cyan: { 400: "#22d3ee" },
-        emerald: { 500: "#10b981" },
-        yellow: { 400: "#facc15" },
-        rose: { 500: "#f43f5e" },
+        // Bleibt fuer noch nicht umgestellte Spiele-/Admin-Screens.
+        slate: { 950: "#1C1A24" },
+        fuchsia: { 500: "#FF9BCB" },
+        cyan: { 400: "#FF5A36" },
+        emerald: { 500: "#3DD598" },
+        yellow: { 400: "#FFC93C" },
+        rose: { 500: "#C62828" },
       },
     },
   },
   plugins: [
     ({ addBase }) =>
       addBase({
-        // Hell als Grundzustand, Dunkel als Ausnahme darueber: ein Fallback
-        // ohne jede Klasse soll lesbar sein, nicht schwarz auf schwarz.
+        // Hell als Grundzustand, Dunkel als Ausnahme darueber.
         ":root": asVars(LIGHT),
         ".dark:root": asVars(DARK),
         ".dark": asVars(DARK),
       }),
   ],
 };
+
+// Export fuer scripts/check-contrast.mjs (wird von Tailwind ignoriert)
+config._palettes = { LIGHT, DARK };
+
+module.exports = config;

@@ -55,8 +55,8 @@ export default function MapScreen() {
     return (
       <View className="flex-1 bg-bg items-center justify-center">
         <ActivityIndicator size="large" color={c.accent} />
-        <Text className="text-content-faint text-[10px] font-black uppercase tracking-widest mt-3">
-          Karte wird geladen
+        <Text className="text-content-muted font-body-semibold text-sm mt-3">
+          Karte wird geladen…
         </Text>
       </View>
     );
@@ -66,7 +66,10 @@ export default function MapScreen() {
     <View className="flex-1 bg-bg p-3">
       <React.Suspense
         fallback={
-          <View className="flex-1 bg-bg border border-line rounded-3xl items-center justify-center">
+          <View
+            className="flex-1 bg-surface rounded-sheet items-center justify-center"
+            style={{ borderWidth: 2, borderColor: c.ink }}
+          >
             <ActivityIndicator color={c.accent} />
           </View>
         }

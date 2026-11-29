@@ -79,38 +79,91 @@ function renderLayout({ title, description, activePath, content }) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(title)} – TrinkDuell</title>
   <meta name="description" content="${escapeHtml(description)}">
-  <meta name="theme-color" content="#020617">
+  <meta name="theme-color" content="#fff6e5">
   <link rel="icon" type="image/png" href="/favicon.png">
   <style>
+    @font-face {
+      font-family: "Fredoka";
+      src: url("/fonts/Fredoka_600SemiBold.ttf") format("truetype");
+      font-weight: 600;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Fredoka";
+      src: url("/fonts/Fredoka_700Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Figtree";
+      src: url("/fonts/Figtree_400Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Figtree";
+      src: url("/fonts/Figtree_600SemiBold.ttf") format("truetype");
+      font-weight: 600;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Figtree";
+      src: url("/fonts/Figtree_700Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-display: swap;
+    }
     :root {
-      --bg: #020617;
-      --surface: #0f172a;
-      --surface-alt: #1e293b;
-      --line: rgba(148, 163, 184, 0.18);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #22d3ee;
-      --accent-2: #c084fc;
-      --warning: #fbbf24;
-      --danger: #f87171;
+      --bg: #fff6e5;
+      --surface: #ffffff;
+      --surface-alt: #ffebc7;
+      --line: #e5d4b3;
+      --ink: #1b1a17;
+      --text: #1b1a17;
+      --muted: #4d4740;
+      --accent: #f54e2a;
+      --accent-ink: #b83214;
+      --accent-2: #3d5afe;
+      --on-accent: #1b1a17;
+      --sun: #ffc93c;
+      --mint: #3dd598;
+      --pink: #ff9bcb;
+      --sky: #b9c4ff;
+      --warning: #8f5b00;
+      --danger: #c62828;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1a24;
+        --surface: #2a2735;
+        --surface-alt: #23202d;
+        --line: #3d384d;
+        --ink: #0b0a0f;
+        --text: #fff4e2;
+        --muted: #d4cbbd;
+        --accent: #ff6a48;
+        --accent-ink: #ff8a6e;
+        --accent-2: #6f82ff;
+        --on-accent: #1b1a17;
+        --warning: #ffc93c;
+        --danger: #ff7a7a;
+      }
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Figtree", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.65;
       -webkit-font-smoothing: antialiased;
     }
-    a { color: var(--accent); text-decoration: none; }
+    a { color: var(--accent-ink); text-decoration: none; font-weight: 600; }
     a:hover { text-decoration: underline; }
     header {
-      border-bottom: 1px solid var(--line);
-      background: rgba(2, 6, 23, 0.92);
+      border-bottom: 2px solid var(--ink);
+      background: var(--surface);
       position: sticky;
       top: 0;
-      backdrop-filter: blur(10px);
       z-index: 10;
     }
     .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
@@ -125,60 +178,61 @@ function renderLayout({ title, description, activePath, content }) {
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      font-weight: 900;
-      letter-spacing: 0.08em;
+      gap: 6px;
+      font-family: "Fredoka", sans-serif;
+      font-weight: 700;
       color: var(--text);
-      font-size: 1rem;
+      font-size: 1.15rem;
     }
     .brand:hover { text-decoration: none; }
-    .brand img { width: 32px; height: 32px; border-radius: 8px; }
-    .brand span { color: var(--accent); }
-    nav { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.9rem; font-weight: 600; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; border: 2px solid var(--ink); }
+    .brand span { color: var(--accent-ink); }
+    nav { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.92rem; font-weight: 600; }
     nav a { color: var(--muted); }
-    nav a.active, nav a:hover { color: var(--text); text-decoration: none; }
+    nav a.active, nav a:hover { color: var(--accent-ink); text-decoration: none; }
     main { padding: 40px 0 64px; }
-    h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.15; margin: 0 0 12px; font-weight: 900; }
-    h2 { font-size: 1.2rem; margin: 0 0 10px; color: var(--accent); font-weight: 800; }
-    h3 { font-size: 1.02rem; margin: 0 0 8px; font-weight: 800; }
+    h1, h2, h3 { font-family: "Fredoka", sans-serif; }
+    h1 { font-size: clamp(1.9rem, 4.2vw, 2.75rem); line-height: 1.12; margin: 0 0 12px; font-weight: 700; }
+    h2 { font-size: 1.3rem; margin: 0 0 10px; color: var(--text); font-weight: 700; }
+    h3 { font-size: 1.08rem; margin: 0 0 8px; font-weight: 600; }
     p { margin: 0 0 12px; color: var(--muted); }
-    .lead { font-size: 1.08rem; color: #cbd5e1; max-width: 62ch; }
+    .lead { font-size: 1.08rem; color: var(--text); max-width: 62ch; }
     .hero {
-      padding: 28px 0 36px;
-      border-bottom: 1px solid var(--line);
+      padding: 24px 0 36px;
+      border-bottom: 2px solid var(--line);
       margin-bottom: 36px;
     }
-    .badge-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 18px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 22px 0 18px; }
     .btn {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 12px 18px;
-      border-radius: 14px;
-      font-weight: 800;
-      font-size: 0.92rem;
-      border: 1px solid var(--line);
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-family: "Fredoka", sans-serif;
+      font-weight: 600;
+      font-size: 1rem;
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
       background: var(--surface);
       color: var(--text);
     }
     .btn-primary {
       background: var(--accent);
-      color: #020617;
-      border-color: transparent;
+      color: var(--on-accent);
     }
-    .btn-primary:hover { text-decoration: none; opacity: 0.92; }
-    .btn-muted { color: var(--muted); cursor: default; }
+    .btn-primary:hover { text-decoration: none; opacity: 0.94; }
+    .btn-muted { color: var(--muted); cursor: default; box-shadow: none; }
     .btn-muted:hover { text-decoration: none; }
     .pill {
       display: inline-block;
-      padding: 4px 10px;
+      padding: 5px 12px;
       border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      background: rgba(34, 211, 238, 0.12);
-      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: var(--sun);
+      color: #1b1a17;
+      border: 2px solid var(--ink);
       margin-bottom: 14px;
     }
     .grid {
@@ -189,8 +243,9 @@ function renderLayout({ title, description, activePath, content }) {
     }
     .card {
       background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 20px;
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      border-radius: 14px;
       padding: 20px;
     }
     .card p:last-child { margin-bottom: 0; }
@@ -202,8 +257,8 @@ function renderLayout({ title, description, activePath, content }) {
     }
     .shot {
       aspect-ratio: 9 / 19;
-      background: linear-gradient(160deg, #0f172a, #1e293b);
-      border: 1px dashed rgba(34, 211, 238, 0.35);
+      background: var(--surface-alt);
+      border: 2px dashed var(--ink);
       border-radius: 24px;
       display: flex;
       flex-direction: column;
@@ -212,47 +267,52 @@ function renderLayout({ title, description, activePath, content }) {
       text-align: center;
       padding: 18px;
     }
-    .shot strong { color: var(--text); font-size: 0.95rem; margin-bottom: 6px; }
-    .shot span { color: var(--muted); font-size: 0.82rem; }
+    .shot strong { color: var(--text); font-family: "Fredoka", sans-serif; font-size: 1rem; margin-bottom: 6px; }
+    .shot span { color: var(--muted); font-size: 0.86rem; }
     .notice {
-      background: rgba(251, 191, 36, 0.08);
-      border: 1px solid rgba(251, 191, 36, 0.3);
-      border-radius: 18px;
+      background: var(--sun);
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      border-radius: 16px;
       padding: 18px 20px;
       margin-top: 28px;
+      color: #1b1a17;
     }
-    .notice h2, .notice h3 { color: var(--warning); font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em; }
-    .notice p { color: #fde68a; font-size: 0.92rem; }
-    .notice a { color: #fef08a; text-decoration: underline; }
+    .notice h2, .notice h3 { color: #1b1a17; font-size: 1.05rem; }
+    .notice p { color: #1b1a17; font-size: 0.94rem; }
+    .notice a { color: #1b1a17; text-decoration: underline; }
     .section {
       background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 18px;
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      border-radius: 14px;
       padding: 20px 22px;
       margin-bottom: 16px;
     }
     .section p:last-child { margin-bottom: 0; }
     details.faq {
       background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 16px;
+      border: 2px solid var(--ink);
+      box-shadow: 2px 2px 0 var(--ink);
+      border-radius: 12px;
       padding: 14px 18px;
       margin-bottom: 12px;
     }
     details.faq summary {
       cursor: pointer;
-      font-weight: 800;
+      font-weight: 700;
       color: var(--text);
       list-style: none;
     }
     details.faq summary::-webkit-details-marker { display: none; }
-    details.faq[open] summary { color: var(--accent); margin-bottom: 10px; }
-    ol.steps { padding-left: 20px; color: #cbd5e1; margin: 12px 0; }
+    details.faq[open] summary { color: var(--accent-ink); margin-bottom: 10px; }
+    ol.steps { padding-left: 20px; color: var(--text); margin: 12px 0; }
     ol.steps li { margin-bottom: 8px; }
     footer {
-      border-top: 1px solid var(--line);
+      border-top: 2px solid var(--ink);
+      background: var(--surface);
       padding: 24px 0 40px;
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       color: var(--muted);
     }
     .footer-inner {
@@ -573,6 +633,18 @@ function build() {
 
   fs.copyFileSync(path.join(ROOT, "assets/brand/icon.svg"), path.join(DIST, "icon.svg"));
   fs.copyFileSync(path.join(ROOT, "assets/images/favicon.png"), path.join(DIST, "favicon.png"));
+
+  const fontsDist = path.join(DIST, "fonts");
+  fs.mkdirSync(fontsDist, { recursive: true });
+  for (const fontFile of [
+    "Fredoka_600SemiBold.ttf",
+    "Fredoka_700Bold.ttf",
+    "Figtree_400Regular.ttf",
+    "Figtree_600SemiBold.ttf",
+    "Figtree_700Bold.ttf",
+  ]) {
+    fs.copyFileSync(path.join(ROOT, "assets/fonts", fontFile), path.join(fontsDist, fontFile));
+  }
 
   console.log(`[site] Statische Website erfolgreich nach ${path.relative(ROOT, DIST)} gebaut.`);
 }

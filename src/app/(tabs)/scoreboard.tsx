@@ -10,36 +10,25 @@ import Animated, { LinearTransition } from "react-native-reanimated";
 import { ScoreboardPodiumSkeleton, ScoreboardRowSkeleton } from "@/components/Skeleton";
 import { usePolling } from "@/services/polling";
 import { useThemeColors } from "@/services/theme";
+import { StickerSurface, useStickerShadow } from "@/components/ui";
 
 type SortCriteriaType = "count" | "alcohol";
 
-/**
- * Rangliste.
- *
- * Die Zahlen dieses Schirms (Anzahl, Alkohol, Menge, Kalorien, Aufteilung
- * nach Kategorie) hat der Client bis zum 21.08.2026 selbst gerechnet. Dafür
- * lud er über `/logs` SÄMTLICHE Einträge SÄMTLICHER Konten herunter und
- * filterte sie in einer verschachtelten Schleife — je Nutzer einmal durch
- * alle Einträge, je Eintrag einmal durch alle Getränke.
- *
- * Das war zweierlei zugleich: teuer, und ein Datenleck. Angezeigt wird von
- * den Rohdaten nämlich nichts, nur ihre Summe. Die kommt jetzt fertig vom
- * Server (`GET /scoreboard?period=…`), und fremde Einzeleinträge verlassen
- * die Datenbank gar nicht mehr.
- *
- * Der Abruf lief außerdem an der API-Schicht vorbei, mit einem eigenen
- * `fetch` samt handgebautem Authorization-Header. Damit fehlten Zeitlimit,
- * 401-Behandlung und die deutschen Fehlertexte des Servers.
- */
+function initials(name: string): string {
+  const parts = name.trim().split(/[\s_-]+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return name.slice(0, 2).toUpperCase() || "?";
+}
+
 export default function ScoreboardScreen() {
   const c = useThemeColors();
+  const blockShadow = useStickerShadow(3);
   const isFocused = useIsFocused();
   const [rows, setRows] = useState<ScoreboardRow[]>([]);
   const [meId, setMeId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Filters
   const [period, setPeriod] = useState<ScoreboardPeriod>("this_month");
   const [sortCriteria, setSortCriteria] = useState<SortCriteriaType>("count");
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
@@ -51,9 +40,6 @@ export default function ScoreboardScreen() {
       try {
         const [scoreboard, me] = await Promise.all([
           apiService.getScoreboard(period),
-          // Nur für die Hervorhebung der eigenen Zeile. Schlägt das fehl,
-          // ist die Liste trotzdem vollständig — also kein Grund, sie
-          // deswegen gar nicht zu zeigen.
           apiService.getCurrentUser().catch(() => null),
         ]);
         setRows(scoreboard);
@@ -74,10 +60,6 @@ export default function ScoreboardScreen() {
     }, [loadData])
   );
 
-  // Ränge ändern sich, während andere etwas eintragen — deshalb nachfragen,
-  // statt auf ein manuelles Herunterziehen zu warten. Aber nur, solange der
-  // Reiter offen und die App im Vordergrund ist: vorher lief dieser Timer
-  // auch dann weiter, wenn die App minimiert in der Tasche lag.
   usePolling(() => loadData(), 15000, { enabled: isFocused });
 
   const handlePeriodChange = async (newPeriod: ScoreboardPeriod) => {
@@ -99,8 +81,6 @@ export default function ScoreboardScreen() {
     setExpandedUserId((prev) => (prev === userId ? null : userId));
   };
 
-  // Der Server sortiert nach Punkten; dieser Schirm nach Anzahl oder Alkohol
-  // des Zeitraums. Das umzusortieren kostet auf fertigen Summen nichts.
   const processedUsers = useMemo(() => {
     return [...rows].sort((a, b) => {
       if (sortCriteria === "count") {
@@ -114,63 +94,201 @@ export default function ScoreboardScreen() {
     });
   }, [rows, sortCriteria]);
 
-  // Podium mapping (top 3)
   const podiumUsers = processedUsers.slice(0, 3);
-  // Remaining users list below podium (rank 4+)
   const listUsers = processedUsers.slice(3);
 
-  const getRankBadgeColor = (rank?: string | null) => {
-    switch (rank) {
-      case "Diamant": return "bg-accent/10 border-accent/20 text-accent-ink";
-      case "Platin": return "bg-accent-2/10 border-accent-2/20 text-accent-2-ink";
-      case "Gold": return "bg-warning/10 border-warning/20 text-warning";
-      case "Silber": return "bg-surface-alt/10 border-line-strong/20 text-content-muted";
-      case "Bronze": return "bg-warning/10 border-warning/20 text-warning";
-      default: return "bg-surface-alt/10 border-line-strong/20 text-content-muted";
-    }
-  };
-
-  const getCategoryIcon = (category: string): "beer" | "wine" | "wine-outline" | "flask" | "water" => {
+  const getCategoryIcon = (category: string): keyof typeof Ionicons.glyphMap => {
     switch (category) {
-      case "Bier": return "beer";
-      case "Wein": return "wine";
-      case "Sekt": return "wine-outline";
-      case "Schnaps": return "flask";
-      case "Mischgetränk": return "wine";
-      default: return "water";
+      case "Bier":
+        return "beer";
+      case "Wein":
+      case "Sekt":
+      case "Mischgetränk":
+        return "wine";
+      case "Schnaps":
+        return "flask";
+      default:
+        return "water";
     }
   };
 
-  const getCategoryColorHex = (category: string): string => {
-    switch (category) {
-      case "Bier": return c.accent;
-      case "Wein": return c.accent2;
-      case "Sekt": return c.accent2;
-      case "Schnaps": return c.danger;
-      case "Mischgetränk": return c.warning;
-      default: return c.success;
-    }
+  const displayName = (row: ScoreboardRow) => row.username || "Unbekannt";
+
+  const renderBreakdown = (item: ScoreboardRow, onMint = false) => {
+    const fg = onMint ? c.onSticker : c.content;
+    const muted = onMint ? c.onSticker : c.contentMuted;
+    return (
+      <View
+        className="mt-3 pt-3"
+        style={{ borderTopWidth: 1.5, borderTopColor: onMint ? c.ink : c.line }}
+      >
+        <Text className="font-body-semibold text-xs mb-2" style={{ color: muted }}>
+          Getränke-Aufteilung
+        </Text>
+        <View
+          className="rounded-sticker p-3"
+          style={{
+            backgroundColor: onMint ? "rgba(255,255,255,0.45)" : c.surfaceAlt,
+            borderWidth: 1.5,
+            borderColor: onMint ? c.ink : c.line,
+          }}
+        >
+          <View className="flex-row flex-wrap justify-between">
+            {Object.entries(item.categoryTally).map(([cat, count]) => (
+              <View
+                key={cat}
+                className="flex-row justify-between items-center w-[48%] py-1.5"
+                style={{ borderBottomWidth: 1, borderBottomColor: onMint ? "rgba(27,26,23,0.15)" : c.line }}
+              >
+                <View className="flex-row items-center">
+                  <Ionicons name={getCategoryIcon(cat)} size={14} color={fg} />
+                  <Text className="font-body-medium text-xs ml-1.5" style={{ color: fg }}>
+                    {cat}
+                  </Text>
+                </View>
+                <Text className="font-body-bold text-xs" style={{ color: fg }}>
+                  {count}×
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          <View
+            className="flex-row justify-between items-center mt-2.5 pt-2"
+            style={{ borderTopWidth: 1, borderTopColor: onMint ? "rgba(27,26,23,0.2)" : c.line }}
+          >
+            <Text className="font-body-medium text-xs" style={{ color: muted }}>
+              Gesamtvolumen
+            </Text>
+            <Text className="font-body-bold text-xs" style={{ color: fg }}>
+              {(item.periodVolume / 1000).toFixed(2)} l
+            </Text>
+          </View>
+
+          <View className="flex-row justify-between items-center mt-1">
+            <Text className="font-body-medium text-xs" style={{ color: muted }}>
+              Kalorien
+            </Text>
+            <Text className="font-body-bold text-xs" style={{ color: fg }}>
+              {item.periodCalories} kcal
+            </Text>
+          </View>
+        </View>
+      </View>
+    );
   };
 
-  /** Anzeigename einer Zeile — nie leer, damit die Liste keine Lücke zeigt. */
-  const displayName = (row: ScoreboardRow) => row.username || "Unbekannter Trinker";
+  const expandedPodiumUser = podiumUsers.find((u) => u.id === expandedUserId);
 
-  /**
-   * Alles oberhalb der Liste ab Platz 4: Filter, Sortierung und Podium.
-   *
-   * Als `ListHeaderComponent` statt als Teil eines umschließenden
-   * ScrollViews — die Rangliste war vorher komplett ein ScrollView, der
-   * jede Zeile sofort rendert und behält. Bei einer Rangliste, die mit jedem
-   * neuen Konto wächst, ist genau das der Fall, für den es FlatList gibt.
-   */
+  const renderPodiumSlot = (
+    user: ScoreboardRow | undefined,
+    place: 1 | 2 | 3,
+    bgColor: string,
+    blockHeight: number
+  ) => {
+    if (!user) return <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }} />;
+    const name = displayName(user);
+    const shortName = name.split(" ")[0];
+    const valueLabel =
+      sortCriteria === "count"
+        ? `${user.periodCount} Stück`
+        : `${user.periodAlcoholGrams.toFixed(1)} g`;
+
+    return (
+      // Die Spaltenbreite sitzt auf einer normalen View: Animated.View mit
+      // `layout` verliert auf dem Web die flex-Angaben, dann waechst die Spalte
+      // auf die volle Namensbreite und der Name ragt ueber den Nachbarblock.
+      <View
+        key={user.id}
+        className="mx-1"
+        style={{ flexGrow: place === 1 ? 1.15 : 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }}
+      >
+        <Animated.View
+          layout={LinearTransition.springify().damping(15)}
+          className="w-full items-center"
+        >
+          <TouchableOpacity
+            onPress={() => handleToggleExpand(user.id)}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={`Platz ${place}: ${name}, Details anzeigen`}
+            className="w-full items-center"
+          >
+            {place === 1 ? (
+              <Ionicons name="trophy" size={22} color={c.accentInk} style={{ marginBottom: 2 }} />
+            ) : (
+              <View style={{ height: 24 }} />
+            )}
+
+            <View
+              className="w-13 h-13 rounded-full items-center justify-center overflow-hidden mb-1.5"
+              style={{
+                width: 52,
+                height: 52,
+                backgroundColor: c.surface,
+                borderWidth: 2,
+                borderColor: c.ink,
+              }}
+            >
+              {user.avatar ? (
+                <Image
+                  source={{ uri: user.avatar }}
+                  style={{ width: "100%", height: "100%" }}
+                  contentFit="cover"
+                />
+              ) : (
+                <Text className="font-display-bold text-base text-content">{initials(name)}</Text>
+              )}
+            </View>
+
+            <Text
+              className="text-content font-body-bold text-xs text-center mb-2 px-1 w-full"
+              numberOfLines={1}
+            >
+              {shortName}
+            </Text>
+
+            <View
+              className="w-full items-center pt-2.5 px-1"
+              style={[
+                blockShadow,
+                {
+                  height: blockHeight,
+                  backgroundColor: bgColor,
+                  borderTopLeftRadius: 12,
+                  borderTopRightRadius: 12,
+                  borderBottomLeftRadius: 4,
+                  borderBottomRightRadius: 4,
+                },
+              ]}
+            >
+              <Text
+                className="font-display-bold text-3xl leading-none"
+                style={{ color: c.onSticker }}
+              >
+                {place}
+              </Text>
+              <Text
+                className="font-body-bold text-xs mt-1 text-center"
+                style={{ color: c.onSticker }}
+                numberOfLines={1}
+              >
+                {valueLabel}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        </Animated.View>
+      </View>
+    );
+  };
+
   const renderHeader = () => (
     <View>
-      {/* ==========================================
-          1. PERIOD SELECTOR TABS
-          ========================================== */}
-      <View className="flex-row bg-surface border border-line rounded-2xl p-1 mb-4">
+      {/* Zeitraum-Auswahl als runde Sticker-Pille */}
+      <StickerSurface tone="surface" radius="pill" shadow={2} className="flex-row p-1 mb-3.5">
         {(["this_month", "last_month", "all"] as ScoreboardPeriod[]).map((p) => {
-          const label = p === "this_month" ? "Dieser Monat" : p === "last_month" ? "Letzter Monat" : "Gesamt";
+          const label =
+            p === "this_month" ? "Dieser Monat" : p === "last_month" ? "Letzter Monat" : "Gesamt";
           const isActive = period === p;
           return (
             <TouchableOpacity
@@ -179,223 +297,131 @@ export default function ScoreboardScreen() {
               accessibilityRole="tab"
               accessibilityState={{ selected: isActive }}
               accessibilityLabel={`Zeitraum ${label}`}
-              className={`flex-1 py-2.5 rounded-xl items-center ${
-                isActive ? "bg-surface border border-line" : ""
-              }`}
+              className="flex-1 py-2.5 rounded-full items-center justify-center"
+              style={{
+                minHeight: 40,
+                backgroundColor: isActive ? c.content : "transparent",
+              }}
             >
-              <Text className={`text-xs font-black uppercase tracking-wider ${isActive ? "text-accent-ink" : "text-content-faint"}`}>
+              <Text
+                className="font-body-semibold text-xs"
+                style={{ color: isActive ? c.bg : c.contentMuted }}
+                numberOfLines={1}
+              >
                 {label}
               </Text>
             </TouchableOpacity>
           );
         })}
+      </StickerSurface>
+
+      {/* Sortier-Chips */}
+      <View className="flex-row items-center gap-2.5 mb-5">
+        <TouchableOpacity
+          onPress={() => handleSortChange("count")}
+          accessibilityRole="button"
+          accessibilityState={{ selected: sortCriteria === "count" }}
+          accessibilityLabel="Nach Anzahl der Getränke sortieren"
+          className="flex-row items-center px-4 py-2 rounded-full"
+          style={{
+            minHeight: 40,
+            backgroundColor: sortCriteria === "count" ? c.accent2 : c.surface,
+            borderWidth: 2,
+            borderColor: c.ink,
+          }}
+        >
+          <Ionicons
+            name="beer"
+            size={15}
+            color={sortCriteria === "count" ? c.onAccent2 : c.content}
+          />
+          <Text
+            className="font-body-bold text-sm ml-1.5"
+            style={{ color: sortCriteria === "count" ? c.onAccent2 : c.content }}
+          >
+            Anzahl
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => handleSortChange("alcohol")}
+          accessibilityRole="button"
+          accessibilityState={{ selected: sortCriteria === "alcohol" }}
+          accessibilityLabel="Nach Alkoholmenge sortieren"
+          className="flex-row items-center px-4 py-2 rounded-full"
+          style={{
+            minHeight: 40,
+            backgroundColor: sortCriteria === "alcohol" ? c.accent2 : c.surface,
+            borderWidth: 2,
+            borderColor: c.ink,
+          }}
+        >
+          <Ionicons
+            name="flask"
+            size={15}
+            color={sortCriteria === "alcohol" ? c.onAccent2 : c.content}
+          />
+          <Text
+            className="font-body-bold text-sm ml-1.5"
+            style={{ color: sortCriteria === "alcohol" ? c.onAccent2 : c.content }}
+          >
+            Alkohol
+          </Text>
+        </TouchableOpacity>
       </View>
 
-      {/* ==========================================
-          2. SORT SELECTOR
-          ========================================== */}
-      <View className="flex-row justify-between items-center mb-6">
-        <Text className="text-content-faint text-[10px] font-black uppercase tracking-widest">Sortieren nach</Text>
-        <View className="flex-row bg-surface border border-line rounded-xl p-0.5">
-          <TouchableOpacity
-            onPress={() => handleSortChange("count")}
-            accessibilityRole="button"
-            accessibilityState={{ selected: sortCriteria === "count" }}
-            accessibilityLabel="Nach Anzahl der Getränke sortieren"
-            className={`flex-row items-center px-3 py-1.5 rounded-lg space-x-1 ${
-              sortCriteria === "count" ? "bg-accent/10 border border-accent/20" : ""
-            }`}
-          >
-            <Ionicons name="wine-outline" size={12} color={sortCriteria === "count" ? c.accent : c.contentFaint} />
-            <Text className={`text-[10px] font-black uppercase ml-1 ${sortCriteria === "count" ? "text-accent-ink" : "text-content-faint"}`}>
-              Menge
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => handleSortChange("alcohol")}
-            accessibilityRole="button"
-            accessibilityState={{ selected: sortCriteria === "alcohol" }}
-            accessibilityLabel="Nach Alkoholmenge sortieren"
-            className={`flex-row items-center px-3 py-1.5 rounded-lg space-x-1 ${
-              sortCriteria === "alcohol" ? "bg-danger/10 border border-danger/20" : ""
-            }`}
-          >
-            <Ionicons name="flask-outline" size={12} color={sortCriteria === "alcohol" ? c.danger : c.contentFaint} />
-            <Text className={`text-[10px] font-black uppercase ml-1 ${sortCriteria === "alcohol" ? "text-danger" : "text-content-faint"}`}>
-              Alkohol
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Loading Skeletons */}
+      {/* Laden */}
       {loading && processedUsers.length === 0 && (
         <View className="mt-2">
           <ScoreboardPodiumSkeleton />
-          <Text className="text-content-faint text-[10px] font-black uppercase tracking-widest mb-3">
-            Ränge ab Platz 4
-          </Text>
-          <ScoreboardRowSkeleton />
+          <Text className="text-content font-display text-lg mb-3">Weitere Plätze</Text>
           <ScoreboardRowSkeleton />
           <ScoreboardRowSkeleton />
           <ScoreboardRowSkeleton />
         </View>
       )}
 
-      {/* Empty state when no data exists */}
+      {/* Leerzustand */}
       {processedUsers.length === 0 && !loading && (
-        <View className="py-14 items-center justify-center bg-surface border border-line rounded-3xl p-6 my-6">
-          <Ionicons name="trophy-outline" size={36} color={c.contentFaint} style={{ marginBottom: 12 }} />
-          <Text className="text-content text-xs font-black uppercase tracking-wider text-center mb-1">
-            Noch keine Einträge vorhanden
+        <StickerSurface tone="surface" radius="sheet" className="py-12 px-6 my-4 items-center">
+          <StickerSurface tone="sun" radius="pill" shadow={2} className="w-14 h-14 items-center justify-center mb-4">
+            <Ionicons name="podium" size={26} color={c.onSticker} />
+          </StickerSurface>
+          <Text className="text-content font-display-bold text-xl text-center mb-1.5">
+            Das Treppchen ist noch frei
           </Text>
-          <Text className="text-content-muted text-[11px] font-medium text-center leading-relaxed">
-            Sobald Getränke geloggt werden, erscheint hier das Scoreboard!
+          <Text className="text-content-muted font-body text-sm text-center leading-relaxed">
+            Sobald das erste Getränk eingetragen wird, startet hier das Rennen.
           </Text>
-        </View>
+        </StickerSurface>
       )}
 
-      {/* ==========================================
-          3. COMPETITIVE PODIUM (1-3)
-          ========================================== */}
+      {/* Siegertreppchen (Plätze 2 · 1 · 3) */}
       {podiumUsers.length > 0 && (
-        <View className="flex-row justify-center items-end mt-4 mb-8 px-1">
-
-          {/* #2 Place - Silver */}
-          {podiumUsers[1] && (
-            <Animated.View layout={LinearTransition.springify().damping(15)} key={podiumUsers[1].id} className="items-center mx-1.5 w-[28%]">
-              <TouchableOpacity
-                onPress={() => handleToggleExpand(podiumUsers[1].id)}
-                accessibilityRole="button"
-                accessibilityLabel={`Platz 2: ${displayName(podiumUsers[1])}, Details anzeigen`}
-                className="items-center w-full bg-surface border border-line-strong/30 rounded-2xl p-2.5 pt-6 relative"
-                style={{ minHeight: 135 }}
-              >
-                <View className="absolute -top-6 bg-surface border-2 border-line-strong w-11 h-11 rounded-full items-center justify-center overflow-hidden">
-                  {podiumUsers[1].avatar ? (
-                    <Image source={{ uri: podiumUsers[1].avatar }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-                  ) : (
-                    <Ionicons name="person" size={20} color={c.contentMuted} />
-                  )}
-                </View>
-                <View className="absolute top-2 right-2 bg-surface-alt px-1 py-0.5 rounded">
-                  <Text className="text-content text-[8px] font-black">#2</Text>
-                </View>
-                <Text className="text-content text-xs font-bold text-center mt-2 w-full" numberOfLines={1}>
-                  {displayName(podiumUsers[1]).split(" ")[0]}
-                </Text>
-                <Text className="text-content-muted text-[10px] font-black mt-1">
-                  {sortCriteria === "count"
-                    ? `${podiumUsers[1].periodCount} Drk`
-                    : `${podiumUsers[1].periodAlcoholGrams.toFixed(2)}g`}
-                </Text>
-                <View className="mt-2 bg-surface-alt/10 border border-line-strong/20 px-1.5 py-0.5 rounded-full">
-                  <Text className="text-content-muted text-[7px] font-black uppercase">
-                    Lvl {podiumUsers[1].level || 1} • {podiumUsers[1].rank}
-                  </Text>
-                </View>
-                <Text className="text-content-faint text-[8px] font-bold mt-1.5 text-center" numberOfLines={1}>
-                  {podiumUsers[1].title}
-                </Text>
-              </TouchableOpacity>
-            </Animated.View>
-          )}
-
-          {/* #1 Place - Gold */}
-          {podiumUsers[0] && (
-            <Animated.View layout={LinearTransition.springify().damping(15)} key={podiumUsers[0].id} className="items-center mx-1.5 w-[33%]">
-              <TouchableOpacity
-                onPress={() => handleToggleExpand(podiumUsers[0].id)}
-                accessibilityRole="button"
-                accessibilityLabel={`Platz 1: ${displayName(podiumUsers[0])}, Details anzeigen`}
-                className="items-center w-full bg-surface border-2 border-warning rounded-3xl p-3.5 pt-8 relative shadow-[0_0_15px_rgba(234,179,8,0.25)]"
-                style={{ minHeight: 165 }}
-              >
-                <View className="absolute -top-11 z-10">
-                  <Ionicons name="trophy" size={22} color={c.warning} />
-                </View>
-                <View className="absolute -top-7 bg-surface border-2 border-warning w-13 h-13 rounded-full items-center justify-center overflow-hidden">
-                  {podiumUsers[0].avatar ? (
-                    <Image source={{ uri: podiumUsers[0].avatar }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-                  ) : (
-                    <Ionicons name="person" size={24} color={c.warning} />
-                  )}
-                </View>
-                {/* Auf Goldgrund, nicht auf der Seitenflaeche: on-accent
-                    dreht sich mit dem Schema (dunkel auf hellem Gold,
-                    hell auf dunklem Amber) und bleibt so immer lesbar. */}
-                <View className="absolute top-2 right-2 bg-warning px-1.5 py-0.5 rounded">
-                  <Text className="text-on-accent text-[8px] font-black">#1</Text>
-                </View>
-                <Text className="text-content text-sm font-black text-center mt-2 w-full" numberOfLines={1}>
-                  {displayName(podiumUsers[0]).split(" ")[0]}
-                </Text>
-                <Text className="text-warning text-xs font-black mt-1">
-                  {sortCriteria === "count"
-                    ? `${podiumUsers[0].periodCount} Drk`
-                    : `${podiumUsers[0].periodAlcoholGrams.toFixed(2)}g`}
-                </Text>
-                <View className="mt-2 bg-warning/10 border border-warning/20 px-2 py-0.5 rounded-full">
-                  <Text className="text-warning text-[8px] font-black uppercase">
-                    Lvl {podiumUsers[0].level || 1} • {podiumUsers[0].rank}
-                  </Text>
-                </View>
-                <Text className="text-warning text-[8px] font-extrabold mt-1.5 text-center" numberOfLines={1}>
-                  {podiumUsers[0].title}
-                </Text>
-              </TouchableOpacity>
-            </Animated.View>
-          )}
-
-          {/* #3 Place - Bronze */}
-          {podiumUsers[2] && (
-            <Animated.View layout={LinearTransition.springify().damping(15)} key={podiumUsers[2].id} className="items-center mx-1.5 w-[28%]">
-              <TouchableOpacity
-                onPress={() => handleToggleExpand(podiumUsers[2].id)}
-                accessibilityRole="button"
-                accessibilityLabel={`Platz 3: ${displayName(podiumUsers[2])}, Details anzeigen`}
-                className="items-center w-full bg-surface border border-warning/30 rounded-2xl p-2.5 pt-6 relative"
-                style={{ minHeight: 135 }}
-              >
-                <View className="absolute -top-6 bg-surface border-2 border-warning w-11 h-11 rounded-full items-center justify-center overflow-hidden">
-                  {podiumUsers[2].avatar ? (
-                    <Image source={{ uri: podiumUsers[2].avatar }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-                  ) : (
-                    <Ionicons name="person" size={20} color={c.warning} />
-                  )}
-                </View>
-                <View className="absolute top-2 right-2 bg-warning px-1 py-0.5 rounded">
-                  <Text className="text-on-accent text-[8px] font-black">#3</Text>
-                </View>
-                <Text className="text-content text-xs font-bold text-center mt-2 w-full" numberOfLines={1}>
-                  {displayName(podiumUsers[2]).split(" ")[0]}
-                </Text>
-                <Text className="text-warning text-[10px] font-black mt-1">
-                  {sortCriteria === "count"
-                    ? `${podiumUsers[2].periodCount} Drk`
-                    : `${podiumUsers[2].periodAlcoholGrams.toFixed(2)}g`}
-                </Text>
-                <View className="mt-2 bg-warning/10 border border-warning/20 px-1.5 py-0.5 rounded-full">
-                  <Text className="text-warning text-[7px] font-black uppercase">
-                    Lvl {podiumUsers[2].level || 1} • {podiumUsers[2].rank}
-                  </Text>
-                </View>
-                <Text className="text-content-faint text-[8px] font-bold mt-1.5 text-center" numberOfLines={1}>
-                  {podiumUsers[2].title}
-                </Text>
-              </TouchableOpacity>
-            </Animated.View>
-          )}
-
+        <View className="flex-row items-end justify-center gap-2 mt-1 mb-5">
+          {renderPodiumSlot(podiumUsers[1], 2, c.stickerSky, 84)}
+          {renderPodiumSlot(podiumUsers[0], 1, c.accent, 114)}
+          {renderPodiumSlot(podiumUsers[2], 3, c.stickerSun, 68)}
         </View>
       )}
 
-      {/* ==========================================
-          4. LIST FOR THE REMAINING PLACES (4+)
-          ========================================== */}
+      {/* Aufgeklappte Details eines Podiums-Platzes */}
+      {expandedPodiumUser ? (
+        <StickerSurface tone="surface" shadow={2} className="p-4 mb-5">
+          <View className="flex-row items-center justify-between">
+            <Text className="text-content font-display text-lg">
+              {displayName(expandedPodiumUser)}
+            </Text>
+            <Text className="text-content-muted font-body-semibold text-xs">
+              Stufe {expandedPodiumUser.level || 1} · {expandedPodiumUser.title}
+            </Text>
+          </View>
+          {renderBreakdown(expandedPodiumUser)}
+        </StickerSurface>
+      ) : null}
+
       {listUsers.length > 0 && (
-        <Text className="text-content-faint text-[10px] font-black uppercase tracking-widest mb-3">Ränge ab Platz 4</Text>
+        <Text className="text-content font-display text-lg mb-3">Ab Platz 4</Text>
       )}
     </View>
   );
@@ -403,109 +429,90 @@ export default function ScoreboardScreen() {
   const renderRow = ({ item, index }: { item: ScoreboardRow; index: number }) => {
     const isSelf = item.id === meId;
     const isExpanded = expandedUserId === item.id;
-
-    const borderStyle = isSelf ? "border-accent/50" : "border-line";
     const realRank = index + 4;
+    const fg = isSelf ? c.onSticker : c.content;
+    const muted = isSelf ? c.onSticker : c.contentMuted;
 
     return (
-      <Animated.View
-        layout={LinearTransition.springify().damping(15)}
-        className={`bg-surface border rounded-2xl p-4 mb-3 shadow-lg ${borderStyle}`}
-      >
-        <TouchableOpacity
-          onPress={() => handleToggleExpand(item.id)}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: isExpanded }}
-          accessibilityLabel={`Platz ${realRank}: ${displayName(item)}, ${item.periodCount} Getränke`}
-          className="flex-row items-center justify-between"
-          activeOpacity={0.8}
-        >
-          <View className="flex-row items-center space-x-3 flex-1">
-            <View className="w-6 items-center justify-center">
-              <Text className="text-content-faint text-xs font-black">#{realRank}</Text>
+      <Animated.View layout={LinearTransition.springify().damping(15)} className="mb-3">
+        <StickerSurface tone={isSelf ? "mint" : "surface"} shadow={2} className="p-3.5">
+          <TouchableOpacity
+            onPress={() => handleToggleExpand(item.id)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isExpanded }}
+            accessibilityLabel={`Platz ${realRank}: ${displayName(item)}, ${item.periodCount} Getränke`}
+            className="flex-row items-center"
+            activeOpacity={0.8}
+          >
+            <Text
+              className="font-display-bold text-xl w-8 text-center"
+              style={{ color: fg }}
+            >
+              {realRank}
+            </Text>
+
+            <View
+              className="w-10 h-10 rounded-full items-center justify-center overflow-hidden mx-2"
+              style={{
+                backgroundColor: c.surface,
+                borderWidth: 2,
+                borderColor: c.ink,
+              }}
+            >
+              {item.avatar ? (
+                <Image
+                  source={{ uri: item.avatar }}
+                  style={{ width: "100%", height: "100%" }}
+                  contentFit="cover"
+                />
+              ) : (
+                <Text className="font-display-bold text-xs text-content">
+                  {initials(displayName(item))}
+                </Text>
+              )}
             </View>
 
-            {item.avatar ? (
-              <Image
-                source={{ uri: item.avatar }}
-                style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: c.line }}
-                contentFit="cover"
-              />
-            ) : (
-              <View className="w-9 h-9 rounded-full bg-surface border border-line items-center justify-center">
-                <Ionicons name="person" size={16} color={c.contentMuted} />
-              </View>
-            )}
-
-            <View className="ml-2.5 flex-1">
-              <View className="flex-row items-center flex-wrap gap-1">
-                 <Text className="text-content text-xs font-black mr-1" numberOfLines={1}>
-                   {displayName(item)}
-                 </Text>
-                <View className="bg-surface border border-line px-1.5 py-0.5 rounded">
-                  <Text className="text-accent-ink text-[6px] font-black uppercase tracking-wider leading-none">Lvl {item.level || 1}</Text>
-                </View>
-                <View className={`border px-1 py-0.5 rounded ${getRankBadgeColor(item.rank)}`}>
-                  <Text className="text-[6px] font-black uppercase tracking-wider leading-none">{item.rank}</Text>
-                </View>
-              </View>
-              <Text className="text-content-faint text-[9px] font-bold mt-0.5">{item.title}</Text>
+            <View className="flex-1 pr-2">
+              <Text className="font-body-bold text-base" style={{ color: fg }} numberOfLines={1}>
+                {displayName(item)}
+                {isSelf ? " (du)" : ""}
+              </Text>
+              <Text className="font-body-medium text-xs mt-0.5" style={{ color: muted }}>
+                Stufe {item.level || 1} · {item.title}
+              </Text>
             </View>
-          </View>
 
-          {/* Stats */}
-          <View className="flex-row items-center space-x-2">
-            <View className="items-end">
+            <View className="items-end mr-1.5">
               {sortCriteria === "count" ? (
                 <>
-                  <Text className="text-accent-ink text-sm font-black">{item.periodCount}x</Text>
-                  <Text className="text-danger text-[8px] font-bold">{item.periodAlcoholGrams.toFixed(2)}g Alk</Text>
+                  <Text className="font-display-bold text-xl leading-tight" style={{ color: fg }}>
+                    {item.periodCount}
+                  </Text>
+                  <Text className="font-body-medium text-xs" style={{ color: muted }}>
+                    {item.periodAlcoholGrams.toFixed(1)} g
+                  </Text>
                 </>
               ) : (
                 <>
-                  <Text className="text-danger text-sm font-black">{item.periodAlcoholGrams.toFixed(2)}g</Text>
-                  <Text className="text-accent-ink text-[8px] font-bold">{item.periodCount} Drk</Text>
+                  <Text className="font-display-bold text-lg leading-tight" style={{ color: fg }}>
+                    {item.periodAlcoholGrams.toFixed(1)} g
+                  </Text>
+                  <Text className="font-body-medium text-xs" style={{ color: muted }}>
+                    {item.periodCount} Stück
+                  </Text>
                 </>
               )}
             </View>
-            <Ionicons name={isExpanded ? "chevron-up" : "chevron-down"} size={14} color={c.contentFaint} style={{ marginLeft: 4 }} />
-          </View>
-        </TouchableOpacity>
 
-        {/* Expand breakdown details */}
-        {isExpanded && (
-          <View className="mt-4 pt-3 border-t border-line">
-            <Text className="text-content-muted text-[8px] font-black uppercase tracking-widest mb-2">Getränke-Aufteilung</Text>
-            <View className="flex-row flex-wrap justify-between bg-surface-alt/40 p-3 rounded-xl border border-line">
-              {Object.entries(item.categoryTally).map(([cat, count]) => (
-                <View key={cat} className="flex-row justify-between items-center w-[48%] py-1 border-b border-line">
-                  <View className="flex-row items-center">
-                     <Ionicons name={getCategoryIcon(cat)} size={11} color={getCategoryColorHex(cat)} />
-                     <Text className="text-content-muted text-[9px] font-bold ml-1">{cat}</Text>
-                  </View>
-                  <Text className="text-content text-[9px] font-black">{count}x</Text>
-                </View>
-              ))}
+            <Ionicons
+              name={isExpanded ? "chevron-up" : "chevron-down"}
+              size={18}
+              color={muted}
+            />
+          </TouchableOpacity>
 
-              <View className="w-full flex-row justify-between items-center mt-3 pt-2 border-t border-line">
-                <View className="flex-row items-center">
-                  <Ionicons name="scale-outline" size={11} color={c.danger} />
-                  <Text className="text-content-muted text-[9px] font-bold ml-1">Gesamtvolumen</Text>
-                </View>
-                <Text className="text-danger text-[9px] font-black">{(item.periodVolume / 1000).toFixed(2)}L</Text>
-              </View>
-
-              <View className="w-full flex-row justify-between items-center mt-1">
-                <View className="flex-row items-center">
-                  <Ionicons name="flame-outline" size={11} color={c.warning} />
-                  <Text className="text-content-muted text-[9px] font-bold ml-1">Kalorien</Text>
-                </View>
-                <Text className="text-warning text-[9px] font-black">{item.periodCalories} kcal</Text>
-              </View>
-            </View>
-          </View>
-        )}
-
+          {isExpanded ? renderBreakdown(item, isSelf) : null}
+        </StickerSurface>
       </Animated.View>
     );
   };
@@ -513,15 +520,16 @@ export default function ScoreboardScreen() {
   return (
     <View className="flex-1 bg-bg">
       <FlatList
-        className="flex-1 px-5 pt-4"
+        className="flex-1"
+        // Rand nur am Inhalt: px-5 an der FlatList selbst landet auf dem Web
+        // doppelt (aeussere und innere ScrollView) und frisst 40 px Breite.
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12 }}
         data={listUsers}
         keyExtractor={(item) => item.id}
         renderItem={renderRow}
         ListHeaderComponent={renderHeader}
         ListFooterComponent={<View className="h-10" />}
         showsVerticalScrollIndicator={false}
-        // Ohne diese beiden bleibt die Liste beim Aufklappen einer Zeile
-        // hängen: FlatList misst die Höhe einmal und merkt sich sie.
         removeClippedSubviews={false}
         initialNumToRender={10}
         refreshControl={
