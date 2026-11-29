@@ -17,76 +17,75 @@ import { User } from "@/services/mockData";
 import { Avatar } from "@/components/Avatar";
 import { useUnread } from "@/components/UnreadProvider";
 import { useThemeColors } from "@/services/theme";
+import { BrandLogo, StickerSurface, useStickerShadow } from "@/components/ui";
 
-// Eigene Fehlergrenze je Reiter-Bereich: Stuerzt ein Reiter ab, bleibt die
-// Navigation stehen und nur dieser Bereich zeigt den Fehlerbildschirm.
 export { ErrorBoundary } from "@/components/ErrorScreen";
 
 const { width: screenWidth } = Dimensions.get("window");
-const drawerWidth = screenWidth < 800 ? Math.min(screenWidth * 0.8, 340) : screenWidth * 0.35;
+const drawerWidth = screenWidth < 800 ? Math.min(screenWidth * 0.82, 340) : screenWidth * 0.35;
 
-/**
- * Ein Eintrag im Menü. Führt auf einen eigenen Screen — mehr tut er nicht.
- */
 function DrawerLink({
   icon,
-  color,
+  iconBg,
   label,
   hint,
   badge,
   onPress,
 }: {
   icon: React.ComponentProps<typeof Ionicons>["name"];
-  color: string;
+  iconBg: string;
   label: string;
   hint: string;
   badge?: number;
   onPress: () => void;
 }) {
+  const c = useThemeColors();
   return (
     <TouchableOpacity
       onPress={onPress}
+      activeOpacity={0.8}
       accessibilityRole="link"
       accessibilityLabel={label}
-      className="bg-surface border border-line p-4 rounded-3xl mb-3 flex-row items-center active:scale-95"
+      className="mb-3"
     >
-      <View
-        style={{ backgroundColor: `${color}1a`, borderColor: `${color}33` }}
-        className="w-10 h-10 rounded-xl border items-center justify-center"
-      >
-        <Ionicons name={icon} size={19} color={color} />
-      </View>
-      <View className="flex-1 ml-3.5">
-        <Text className="text-content text-xs font-black">{label}</Text>
-        <Text className="text-content-faint text-[9px] font-semibold mt-0.5">{hint}</Text>
-      </View>
-      {badge && badge > 0 ? (
+      <StickerSurface tone="surface" shadow={2} className="p-3.5 flex-row items-center">
         <View
-          style={{ backgroundColor: color }}
-          className="min-w-[20px] h-[20px] rounded-full items-center justify-center px-1.5 mr-1.5"
+          style={{
+            backgroundColor: iconBg,
+            borderWidth: 2,
+            borderColor: c.ink,
+          }}
+          className="w-11 h-11 rounded-full items-center justify-center"
         >
-          <Text className="text-[10px] font-black text-on-accent">
-            {badge > 99 ? "99+" : badge}
-          </Text>
+          <Ionicons name={icon} size={20} color={c.onSticker} />
         </View>
-      ) : null}
-      <Ionicons name="chevron-forward" size={16} color={color} />
+        <View className="flex-1 ml-3">
+          <Text className="text-content font-display text-base">{label}</Text>
+          <Text className="text-content-muted font-body text-xs mt-0.5">{hint}</Text>
+        </View>
+        {badge && badge > 0 ? (
+          <View
+            style={{
+              backgroundColor: c.accent,
+              borderWidth: 2,
+              borderColor: c.ink,
+            }}
+            className="min-w-[24px] h-[24px] rounded-full items-center justify-center px-1.5 mr-2"
+          >
+            <Text className="text-xs font-body-bold" style={{ color: c.onAccent }}>
+              {badge > 99 ? "99+" : badge}
+            </Text>
+          </View>
+        ) : null}
+        <Ionicons name="chevron-forward" size={18} color={c.contentMuted} />
+      </StickerSurface>
     </TouchableOpacity>
   );
 }
 
-/**
- * Tab-Leiste plus Menü.
- *
- * Das Menü ist bewusst nur noch ein Sprungbrett: je ein Eintrag pro Bereich,
- * jeder führt auf einen eigenen Screen. Vorher lagen Profil, Freunde,
- * Erfolge, Konsum-Verlauf, Standort, Rechtstexte, Passwort, Abmelden und
- * Kontolöschung als eine flache Reihe in genau diesem Overlay — zusammen mit
- * vierzehn Dialogen, die sich gegenseitig überlagerten und deshalb in einer
- * bestimmten JSX-Reihenfolge stehen mussten.
- */
 export default function TabsLayout() {
   const c = useThemeColors();
+  const btnShadow = useStickerShadow(2);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { unread } = useUnread();
@@ -97,8 +96,6 @@ export default function TabsLayout() {
 
   const drawerAnim = useRef(new Animated.Value(0)).current;
 
-  // Offene Beitrittsanfragen für die Glocke oben rechts. Die Glocke steht für
-  // etwas anderes als der Punkt am Menü-Symbol (ungelesene Nachrichten).
   const loadNotificationCount = useCallback(async () => {
     try {
       const userRes = await apiService.getCurrentUser();
@@ -116,21 +113,16 @@ export default function TabsLayout() {
     loadNotificationCount();
   }, [loadNotificationCount]);
 
-  // Nur im Vordergrund. Vorher lief dieser Takt auch dann weiter, wenn die
-  // App minimiert war — für ein Abzeichen, das niemand sieht.
   usePolling(loadNotificationCount, 15000);
 
   const openDrawer = async () => {
     setIsDrawerOpen(true);
     Animated.timing(drawerAnim, {
       toValue: 1,
-      duration: 300,
+      duration: 280,
       useNativeDriver: true,
     }).start();
 
-    // Nur so viel laden, wie das Menü selbst anzeigt: Name, Bild, Level und
-    // ob der Moderations-Eintrag erscheinen soll. Alles Weitere holt sich der
-    // jeweilige Screen.
     try {
       setDbUser(await apiService.getCurrentUser());
     } catch (e) {
@@ -141,7 +133,7 @@ export default function TabsLayout() {
   const closeDrawer = () => {
     Animated.timing(drawerAnim, {
       toValue: 0,
-      duration: 250,
+      duration: 220,
       useNativeDriver: true,
     }).start(() => setIsDrawerOpen(false));
   };
@@ -151,7 +143,6 @@ export default function TabsLayout() {
     else openDrawer();
   };
 
-  /** Menü schließen und weiterspringen. */
   const goTo = (pfad: string) => {
     triggerHaptic("light");
     closeDrawer();
@@ -173,38 +164,47 @@ export default function TabsLayout() {
       <Tabs
         screenOptions={{
           tabBarStyle: {
-            backgroundColor: c.bg,
-            borderTopWidth: 1,
-            borderTopColor: "rgba(255, 255, 255, 0.08)",
-            height: insets.bottom > 0 ? 56 + insets.bottom : 64,
+            backgroundColor: c.surface,
+            borderTopWidth: 2,
+            borderTopColor: c.ink,
+            height: insets.bottom > 0 ? 64 + insets.bottom : 70,
             paddingBottom: insets.bottom > 0 ? insets.bottom : 8,
-            paddingTop: 8,
+            paddingTop: 6,
           },
-          tabBarActiveTintColor: c.accent,
+          tabBarLabelStyle: {
+            fontFamily: "Figtree_600SemiBold",
+            fontSize: 12,
+          },
+          tabBarActiveTintColor: c.accentInk,
           tabBarInactiveTintColor: c.contentFaint,
           headerStyle: {
             backgroundColor: c.bg,
-            borderBottomWidth: 1,
-            borderBottomColor: "rgba(255, 255, 255, 0.08)",
           },
+          headerShadowVisible: false,
+          headerTitleAlign: "center",
           headerTitleStyle: {
             color: c.content,
-            fontWeight: "900",
-            letterSpacing: 1.2,
+            fontFamily: "Fredoka_700Bold",
+            fontSize: 22,
           },
           headerLeft: () => (
             <TouchableOpacity
               onPress={toggleDrawer}
               accessibilityLabel="Menü öffnen"
-              className="ml-4 p-1.5 relative active:scale-95"
+              className="ml-4 w-11 h-11 rounded-full items-center justify-center relative"
+              style={[btnShadow, { backgroundColor: c.surface }]}
             >
-              <Ionicons name="menu-outline" size={26} color={c.accent} />
-              {/* Ungelesene Nachrichten. Sitzt am Menü-Symbol, weil die Chats
-                  über das Menü erreichbar sind — die Glocke rechts steht fuer
-                  etwas anderes (offene Beitrittsanfragen). */}
+              <Ionicons name="menu" size={22} color={c.content} />
               {unread.total > 0 && (
-                <View className="absolute top-0 right-0 bg-accent min-w-[18px] h-[18px] rounded-full items-center justify-center border border-surface-alt px-1">
-                  <Text className="text-[10px] font-black text-on-accent text-center">
+                <View
+                  style={{
+                    backgroundColor: c.accent,
+                    borderWidth: 2,
+                    borderColor: c.ink,
+                  }}
+                  className="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] rounded-full items-center justify-center px-1"
+                >
+                  <Text className="text-xs font-body-bold text-center" style={{ color: c.onAccent }}>
                     {unread.total > 99 ? "99+" : unread.total}
                   </Text>
                 </View>
@@ -215,14 +215,20 @@ export default function TabsLayout() {
             <TouchableOpacity
               onPress={() => router.push("/notifications")}
               accessibilityLabel="Benachrichtigungen"
-              className="mr-4 relative p-1.5 active:scale-90"
+              className="mr-4 w-11 h-11 rounded-full items-center justify-center relative"
+              style={[btnShadow, { backgroundColor: c.surface }]}
             >
-              <Ionicons name="notifications" size={24} color={c.accent} />
+              <Ionicons name="notifications" size={21} color={c.content} />
               {notificationCount > 0 && (
-                <View className="absolute top-0 right-0 bg-danger min-w-[18px] h-[18px] rounded-full items-center justify-center border border-surface-alt px-1">
-                  {/* Fest weiss: ein Warnabzeichen ist in beiden Schemata ein
-                      kraeftiges Rot, auf dem dunkle Ziffern untergehen. */}
-                  <Text className="text-[10px] font-black text-white text-center">
+                <View
+                  style={{
+                    backgroundColor: c.danger,
+                    borderWidth: 2,
+                    borderColor: c.ink,
+                  }}
+                  className="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] rounded-full items-center justify-center px-1"
+                >
+                  <Text className="text-xs font-body-bold text-white text-center">
                     {notificationCount}
                   </Text>
                 </View>
@@ -235,19 +241,19 @@ export default function TabsLayout() {
           name="index"
           options={{
             title: "TrinkDuell",
-            tabBarLabel: "Dashboard",
-            tabBarIcon: ({ color, size, focused }) => (
-              <Ionicons name={focused ? "wine" : "wine-outline"} size={size} color={color} />
+            tabBarLabel: "Start",
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="beer" size={size} color={color} />
             ),
           }}
         />
         <Tabs.Screen
           name="feed"
           options={{
-            title: "Live-Pulse",
+            title: "Feed",
             tabBarLabel: "Feed",
-            tabBarIcon: ({ color, size, focused }) => (
-              <Ionicons name={focused ? "flash" : "flash-outline"} size={size} color={color} />
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="chatbubbles" size={size} color={color} />
             ),
           }}
         />
@@ -256,22 +262,18 @@ export default function TabsLayout() {
           options={{
             title: "Spiele",
             tabBarLabel: "Spiele",
-            tabBarIcon: ({ color, size, focused }) => (
-              <Ionicons
-                name={focused ? "game-controller" : "game-controller-outline"}
-                size={size}
-                color={color}
-              />
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="dice" size={size} color={color} />
             ),
           }}
         />
         <Tabs.Screen
           name="scoreboard"
           options={{
-            title: "Bestenliste",
+            title: "Rangliste",
             tabBarLabel: "Rangliste",
-            tabBarIcon: ({ color, size, focused }) => (
-              <Ionicons name={focused ? "trophy" : "trophy-outline"} size={size} color={color} />
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="podium" size={size} color={color} />
             ),
           }}
         />
@@ -307,53 +309,62 @@ export default function TabsLayout() {
               top: 0,
               bottom: 0,
               width: drawerWidth,
+              borderRightWidth: 2,
+              borderRightColor: c.ink,
             }}
-            className="bg-surface-alt border-r border-line"
+            className="bg-bg"
           >
-            <View className="flex-1 pt-12 pb-6 px-5 bg-surface-alt">
+            <View className="flex-1 pt-12 pb-6 px-5 bg-bg">
               <View className="flex-row justify-between items-center mb-6">
-                <Text className="text-content text-lg font-black tracking-widest uppercase">
-                  TrinkDuell
-                </Text>
+                <BrandLogo size="sm" />
                 <TouchableOpacity
                   onPress={closeDrawer}
                   accessibilityLabel="Menü schließen"
-                  className="p-1"
+                  className="w-11 h-11 rounded-full items-center justify-center"
+                  style={[btnShadow, { backgroundColor: c.surface }]}
                 >
-                  <Ionicons name="close-outline" size={24} color={c.contentFaint} />
+                  <Ionicons name="close" size={22} color={c.content} />
                 </TouchableOpacity>
               </View>
 
               <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-                {/* Der Kopf ist zugleich der Weg ins Profil — Bild und Name
-                    sind das, worauf man dafür ohnehin tippt. */}
                 <TouchableOpacity
                   onPress={() => goTo("/profile")}
+                  activeOpacity={0.85}
                   accessibilityRole="link"
                   accessibilityLabel="Profil öffnen"
-                  className="flex-row items-center bg-surface border border-line p-4 rounded-3xl mb-6 active:scale-95"
+                  className="mb-6"
                 >
-                  <Avatar
-                    uri={dbUser?.avatar}
-                    name={dbUser?.name}
-                    size={48}
-                    className="border border-line-strong"
-                  />
-                  <View className="flex-1 ml-3.5">
-                    <Text className="text-content text-sm font-black" numberOfLines={1}>
-                      {dbUser?.name || "Gast"}
-                    </Text>
-                    <Text className="text-accent-ink text-[9px] font-black uppercase tracking-widest mt-0.5">
-                      Level {dbUser?.currentLevel || dbUser?.level || 1} ·{" "}
-                      {dbUser?.title || "Neuling"}
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color={c.accent} />
+                  <StickerSurface tone="sun" radius="sheet" tilt={-1} className="p-4 flex-row items-center">
+                    <Avatar
+                      uri={dbUser?.avatar}
+                      name={dbUser?.name}
+                      size={48}
+                      className="border-2 border-ink"
+                    />
+                    <View className="flex-1 ml-3.5">
+                      <Text
+                        className="font-display-bold text-lg"
+                        style={{ color: c.onSticker }}
+                        numberOfLines={1}
+                      >
+                        {dbUser?.name || "Gast"}
+                      </Text>
+                      <Text
+                        className="font-body-semibold text-xs mt-0.5"
+                        style={{ color: c.onSticker }}
+                      >
+                        Stufe {dbUser?.currentLevel || dbUser?.level || 1} ·{" "}
+                        {dbUser?.title || "Neuling"}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={20} color={c.onSticker} />
+                  </StickerSurface>
                 </TouchableOpacity>
 
                 <DrawerLink
-                  icon="people-outline"
-                  color={c.accent2}
+                  icon="people"
+                  iconBg={c.stickerSky}
                   label="Freunde"
                   hint="Freunde, Gruppen & Events"
                   badge={unread.total}
@@ -361,27 +372,25 @@ export default function TabsLayout() {
                 />
 
                 <DrawerLink
-                  icon="settings-outline"
-                  color={c.accent}
+                  icon="settings"
+                  iconBg={c.stickerPink}
                   label="Einstellungen"
-                  hint="Konto, Datenschutz, Rechtliches"
+                  hint="Konto, Darstellung & Rechtliches"
                   onPress={() => goTo("/settings")}
                 />
 
                 <DrawerLink
-                  icon="help-circle-outline"
-                  color={c.success}
+                  icon="help-circle"
+                  iconBg={c.stickerMint}
                   label="Hilfe & Feedback"
                   hint="Häufige Fragen und Kontakt"
                   onPress={() => goTo("/help")}
                 />
 
-                {/* Nur fuer Moderatoren (ADMIN_USER_IDS auf dem Server).
-                    Reine Anzeigehilfe: die Routen pruefen unabhaengig davon. */}
                 {dbUser?.isModerator && (
                   <DrawerLink
-                    icon="shield-checkmark-outline"
-                    color={c.warning}
+                    icon="shield-checkmark"
+                    iconBg={c.stickerSun}
                     label="Admin-Konsole"
                     hint="Alles steuern & moderieren"
                     onPress={() => goTo("/admin")}

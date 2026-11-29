@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
+import { View, Text, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import { useAuth } from "../_layout";
 import { triggerHaptic } from "@/services/haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { useThemeColors } from "@/services/theme";
+import { BrandLogo, Button, StickerSurface, TextField } from "@/components/ui";
 
 export default function RegisterScreen() {
   const c = useThemeColors();
@@ -27,13 +28,13 @@ export default function RegisterScreen() {
 
     if (!username.trim() || !email.trim() || !password || !confirmPassword) {
       await triggerHaptic("error");
-      setError("Bitte fülle alle Felder aus!");
+      setError("Bitte fülle alle Felder aus.");
       return;
     }
 
     if (password !== confirmPassword) {
       await triggerHaptic("error");
-      setError("Die Passwörter stimmen nicht überein!");
+      setError("Die Passwörter stimmen nicht überein.");
       return;
     }
 
@@ -41,7 +42,7 @@ export default function RegisterScreen() {
     // otherwise the client waves a password through that the server rejects.
     if (password.length < 8) {
       await triggerHaptic("error");
-      setError("Das Passwort muss mindestens 8 Zeichen lang sein!");
+      setError("Das Passwort muss mindestens 8 Zeichen lang sein.");
       return;
     }
 
@@ -53,7 +54,7 @@ export default function RegisterScreen() {
       // 10-second timeout race condition for slow network / backend cold start
       const timeoutPromise = new Promise<never>((_, reject) => {
         setTimeout(() => {
-          reject(new Error("Zeitüberschreitung beim Server-Kaltstart (10s). Bitte versuche es erneut."));
+          reject(new Error("Der Server braucht gerade etwas länger. Versuch es bitte gleich nochmal."));
         }, 10000);
       });
 
@@ -73,179 +74,145 @@ export default function RegisterScreen() {
       className="flex-1 bg-bg"
     >
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
-        <View className="flex-1 justify-center px-6 py-12">
-          
-          {/* Logo / Title */}
-          <View className="items-center mb-8">
-            <View className="bg-gradient-to-tr from-cyan-400 to-fuchsia-500 p-3.5 rounded-3xl mb-3 shadow-lg">
-              <Ionicons name="beer" size={36} color={c.content} />
-            </View>
-            <Text className="text-content text-2xl font-black tracking-widest text-center">
-              TRINK<Text className="text-accent-ink">DUELL</Text>
+        <View className="flex-1 justify-center px-6 py-10 w-full max-w-md self-center">
+          <View className="mb-5">
+            <BrandLogo size="sm" />
+            <Text className="text-content font-display-bold text-3xl mt-4">
+              Komm mit in die Runde!
             </Text>
-            <Text className="text-content-muted text-[10px] font-semibold uppercase tracking-widest mt-1.5 text-center">
-              Account erstellen
+            <Text className="text-content-muted font-body-medium text-sm mt-1">
+              Kurz registrieren und direkt loslegen.
             </Text>
           </View>
 
-          {/* Form Card */}
-          <View className="bg-surface border border-line rounded-3xl p-6 shadow-2xl">
-            <Text className="text-content text-base font-black tracking-wide mb-5">Erstelle dein Profil</Text>
+          {error ? (
+            <StickerSurface tone="surface" shadow={2} className="p-3.5 mb-4 flex-row items-center">
+              <Ionicons name="alert-circle" size={20} color={c.danger} />
+              <Text className="text-danger font-body-semibold text-sm flex-1 ml-2.5">{error}</Text>
+            </StickerSurface>
+          ) : null}
 
-            {error && (
-              <View className="bg-danger/10 border border-danger/20 rounded-xl p-3 mb-4 flex-row items-center space-x-2">
-                <Ionicons name="alert-circle" size={18} color={c.danger} />
-                <Text className="text-danger text-xs font-semibold flex-1 ml-2">{error}</Text>
-              </View>
-            )}
+          <TextField
+            label="Benutzername"
+            icon="person"
+            placeholder="z. B. max_muster"
+            value={username}
+            onChangeText={setUsername}
+            autoCapitalize="none"
+            editable={!loading}
+            containerClassName="mb-3.5"
+          />
 
-            {/* Input Username */}
-            <View className="mb-3">
-              <Text className="text-content-muted text-[9px] font-black uppercase tracking-wider mb-1.5">Username</Text>
-              <View className="bg-surface border border-line rounded-2xl flex-row items-center px-4 py-2.5">
-                <Ionicons name="person-outline" size={16} color="rgba(255,255,255,0.4)" />
-                <TextInput
-                  placeholder="z. B. max_muster"
-                  placeholderTextColor="rgba(255,255,255,0.3)"
-                  value={username}
-                  onChangeText={setUsername}
-                  autoCapitalize="none"
-                  editable={!loading}
-                  className="flex-1 text-content font-bold text-sm ml-3"
-                />
-              </View>
-            </View>
+          <TextField
+            label="E-Mail-Adresse"
+            icon="mail"
+            placeholder="dein.name@domain.de"
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            editable={!loading}
+            containerClassName="mb-3.5"
+          />
 
-            {/* Input E-Mail */}
-            <View className="mb-3">
-              <Text className="text-content-muted text-[9px] font-black uppercase tracking-wider mb-1.5">E-Mail Adresse</Text>
-              <View className="bg-surface border border-line rounded-2xl flex-row items-center px-4 py-2.5">
-                <Ionicons name="mail-outline" size={16} color="rgba(255,255,255,0.4)" />
-                <TextInput
-                  placeholder="dein.name@domain.de"
-                  placeholderTextColor="rgba(255,255,255,0.3)"
-                  value={email}
-                  onChangeText={setEmail}
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                  editable={!loading}
-                  className="flex-1 text-content font-bold text-sm ml-3"
-                />
-              </View>
-            </View>
+          <TextField
+            label="Passwort"
+            icon="lock-closed"
+            placeholder="Mindestens 8 Zeichen"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoCapitalize="none"
+            editable={!loading}
+            containerClassName="mb-3.5"
+          />
 
-            {/* Input Password */}
-            <View className="mb-3">
-              <Text className="text-content-muted text-[9px] font-black uppercase tracking-wider mb-1.5">Passwort</Text>
-              <View className="bg-surface border border-line rounded-2xl flex-row items-center px-4 py-2.5">
-                <Ionicons name="lock-closed-outline" size={16} color="rgba(255,255,255,0.4)" />
-                <TextInput
-                  placeholder="••••••••"
-                  placeholderTextColor="rgba(255,255,255,0.3)"
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  editable={!loading}
-                  className="flex-1 text-content font-bold text-sm ml-3"
-                />
-              </View>
-            </View>
+          <TextField
+            label="Passwort bestätigen"
+            icon="lock-closed"
+            placeholder="Nochmal eingeben"
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            secureTextEntry
+            autoCapitalize="none"
+            editable={!loading}
+            containerClassName="mb-5"
+          />
 
-            {/* Input Password Confirmation */}
-            <View className="mb-5">
-              <Text className="text-content-muted text-[9px] font-black uppercase tracking-wider mb-1.5">Passwort bestätigen</Text>
-              <View className="bg-surface border border-line rounded-2xl flex-row items-center px-4 py-2.5">
-                <Ionicons name="lock-closed-outline" size={16} color="rgba(255,255,255,0.4)" />
-                <TextInput
-                  placeholder="••••••••"
-                  placeholderTextColor="rgba(255,255,255,0.3)"
-                  value={confirmPassword}
-                  onChangeText={setConfirmPassword}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  editable={!loading}
-                  className="flex-1 text-content font-bold text-sm ml-3"
-                />
-              </View>
-            </View>
-
-            {/* Terms & Privacy Acceptance */}
-            <TouchableOpacity
-              onPress={() => {
-                triggerHaptic("light");
-                setAcceptedTerms((prev) => !prev);
+          {/* Rechtlich unveraenderter Zustimmungstext */}
+          <TouchableOpacity
+            onPress={() => {
+              triggerHaptic("light");
+              setAcceptedTerms((prev) => !prev);
+            }}
+            disabled={loading}
+            className="flex-row items-start mb-5 py-1"
+            style={{ minHeight: 44 }}
+          >
+            <View
+              className="w-6 h-6 rounded-md items-center justify-center mr-3 mt-0.5"
+              style={{
+                backgroundColor: acceptedTerms ? c.accent2 : c.surface,
+                borderWidth: 2,
+                borderColor: c.ink,
               }}
-              disabled={loading}
-              className="flex-row items-start mb-5"
             >
-              <View
-                className={`w-5 h-5 rounded-md border items-center justify-center mr-2.5 mt-0.5 ${
-                  acceptedTerms ? "bg-accent-2 border-accent-2" : "border-line"
-                }`}
+              {acceptedTerms ? (
+                <Ionicons name="checkmark" size={16} color={c.onAccent2} />
+              ) : null}
+            </View>
+            <Text className="text-content-muted font-body text-xs leading-relaxed flex-1">
+              Ich bin 18 Jahre oder älter und akzeptiere die{" "}
+              <Text
+                className="text-accent-ink font-body-bold underline"
+                onPress={(e) => {
+                  e.stopPropagation();
+                  triggerHaptic("light");
+                  router.push("/legal/terms");
+                }}
               >
-                {acceptedTerms && <Ionicons name="checkmark" size={14} color={c.content} />}
-              </View>
-              <Text className="text-content-muted text-xs leading-relaxed flex-1">
-                Ich bin 18 Jahre oder älter und akzeptiere die{" "}
-                <Text
-                  className="text-accent-ink font-bold"
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    triggerHaptic("light");
-                    router.push("/legal/terms");
-                  }}
-                >
-                  Nutzungsbedingungen
-                </Text>{" "}
-                (inkl. Null-Toleranz gegen anstößige Inhalte) und die{" "}
-                <Text
-                  className="text-accent-ink font-bold"
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    triggerHaptic("light");
-                    router.push("/legal/privacy");
-                  }}
-                >
-                  Datenschutzerklärung
-                </Text>
-                .
+                Nutzungsbedingungen
+              </Text>{" "}
+              (inkl. Null-Toleranz gegen anstößige Inhalte) und die{" "}
+              <Text
+                className="text-accent-ink font-body-bold underline"
+                onPress={(e) => {
+                  e.stopPropagation();
+                  triggerHaptic("light");
+                  router.push("/legal/privacy");
+                }}
+              >
+                Datenschutzerklärung
               </Text>
-            </TouchableOpacity>
+              .
+            </Text>
+          </TouchableOpacity>
 
-            {/* Register Button */}
-            <TouchableOpacity
-              onPress={handleRegister}
-              disabled={loading || !acceptedTerms}
-              className={`rounded-2xl py-4 items-center justify-center shadow-lg active:scale-95 ${
-                loading || !acceptedTerms ? "bg-accent-2/50 opacity-70" : "bg-accent-2"
-              }`}
-            >
-              {loading ? (
-                <View className="flex-row items-center space-x-2">
-                  <ActivityIndicator color={c.content} size="small" />
-                  <Text className="text-content text-xs font-black uppercase tracking-wider ml-2">Registrierung läuft...</Text>
-                </View>
-              ) : (
-                <Text className="text-content text-sm font-black uppercase tracking-wider">Registrieren & Starten</Text>
-              )}
-            </TouchableOpacity>
-          </View>
+          <Button
+            label={loading ? "Konto wird erstellt…" : "Konto anlegen"}
+            variant="secondary"
+            iconRight={loading ? undefined : "arrow-forward"}
+            loading={loading}
+            disabled={!acceptedTerms}
+            onPress={handleRegister}
+          />
 
-          {/* Foot Links */}
-          <View className="flex-row justify-center mt-6 space-x-2">
-            <Text className="text-content-muted text-xs font-semibold">Bereits ein Konto?</Text>
+          <View className="flex-row justify-center items-center mt-6">
+            <Text className="text-content-muted font-body-medium text-sm">Schon ein Konto? </Text>
             <TouchableOpacity
               onPress={() => {
                 triggerHaptic("light");
                 router.push("/(auth)/login");
               }}
               disabled={loading}
+              className="py-2"
+              style={{ minHeight: 44, justifyContent: "center" }}
             >
-              <Text className="text-accent-ink text-xs font-black ml-1">Hier einloggen</Text>
+              <Text className="text-accent-ink font-body-bold text-sm underline">
+                Hier anmelden
+              </Text>
             </TouchableOpacity>
           </View>
-
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
