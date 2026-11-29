@@ -21,10 +21,10 @@
     }
   ],
   "r2_buckets": [
-    { "binding": "UPLOADS", "bucket_name": "trinkduell-uploads" }
+    { "binding": "UPLOADS", "bucket_name": "trinkduell-uploads" },
     // Privater Backup-Bucket (OHNE Custom Domain / Public Access!).
-    // Einkommentieren, nachdem `wrangler r2 bucket create trinkduell-backups` gelaufen ist:
-    // , { "binding": "BACKUPS", "bucket_name": "trinkduell-backups" }
+    // Angelegt am 29.11.2026 mit `wrangler r2 bucket create trinkduell-backups --location weur`.
+    { "binding": "BACKUPS", "bucket_name": "trinkduell-backups" }
   ],
   "durable_objects": {
     "bindings": [{ "name": "GAME_ROOMS", "class_name": "GameRoom" }]
@@ -36,7 +36,7 @@
     { "name": "LIMIT_GLOBAL", "namespace_id": "5101", "simple": { "limit": 3000, "period": 60 } }
   ],
   "triggers": {
-    "crons": ["17 3 * * *", "*/30 * * * *", "17 4 * * 0"]
+    "crons": ["17 3 * * *", "*/30 * * * *", "17 4 * * SUN"]
   }
   // Optional (ab Workers Paid + Cloudflare Email Service):
   // "send_email": [{ "name": "EMAIL" }]

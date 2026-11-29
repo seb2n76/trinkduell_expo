@@ -4,7 +4,7 @@
  *   Reset-Codes und veraltete Eintraege in `game_rooms_index` loeschen.
  * - einmal taeglich (`17 3 * * *`): verwaiste R2-Objekte loeschen (24-Stunden-
  *   Schonfrist, „Referenzen zuerst, dann Bucket listen").
- * - einmal woechentlich (`17 4 * * 0`): JSON-Export der wichtigsten D1-Tabellen
+ * - einmal woechentlich (`17 4 * * SUN`): JSON-Export der wichtigsten D1-Tabellen
  *   in den dedizierten PRIVATEN R2-Bucket `BACKUPS` (`trinkduell-backups`,
  *   NIEMALS in den oeffentlichen CDN-Bucket `UPLOADS`!).
  */
@@ -194,8 +194,8 @@ export async function handleScheduled(
     await cleanupOrphanedR2Objects(env, now);
   }
 
-  // Woechentlicher Cron ("17 4 * * 0", sonntags 04:17 UTC) erstellt JSON-Backup.
-  if (controller.cron === "17 4 * * 0") {
+  // Woechentlicher Cron ("17 4 * * SUN", sonntags 04:17 UTC) erstellt JSON-Backup.
+  if (controller.cron === "17 4 * * SUN") {
     await runWeeklyBackup(env, now);
   }
 }
