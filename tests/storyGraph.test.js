@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const graph = require("../server/games/storyGraph");
+const graph = require("../api/src/games/storyGraph.ts");
 
 /**
  * Regeln der Story-Engine v3 (Erzählgraph), direkt am Modul geprüft.

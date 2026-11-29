@@ -22,6 +22,7 @@ import { questRoutes } from "./routes/quests";
 import { moderationRoutes } from "./routes/moderation";
 import { adminRoutes } from "./routes/admin";
 import { uploadRoutes } from "./routes/uploads";
+import { gameRoutes } from "./routes/games";
 import { handleScheduled } from "./cron";
 
 export { GameRoom } from "./games/GameRoom";
@@ -78,6 +79,7 @@ app.route("/api/messages", chatRoutes);
 app.route("/api/events", eventRoutes);
 app.route("/api/uploads", uploadRoutes);
 app.route("/api/admin", adminRoutes);
+app.route("/api/game-rooms", gameRoutes);
 app.route("/api", feedRoutes);
 app.route("/api", questRoutes);
 app.route("/api", moderationRoutes);

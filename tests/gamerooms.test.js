@@ -349,6 +349,18 @@ test("Spielraeume: die Bremse trifft eine echte Party nicht", async (t) => {
     }
   });
 
+  await t.test("unveraenderter Raumzustand liefert 304 bei passendem If-None-Match", async () => {
+    const first = await call("GET", `/game-rooms/${code}?playerToken=${hostToken}`);
+    assert.equal(first.status, 200);
+    const etag = first.headers.get("etag");
+    assert.ok(etag && etag.startsWith('W/"'), `ETag fehlt oder falsches Format: ${etag}`);
+
+    const second = await call("GET", `/game-rooms/${code}?playerToken=${hostToken}`, undefined, undefined, undefined, {
+      "If-None-Match": etag,
+    });
+    assert.equal(second.status, 304, "Unveraenderter Zustand muss 304 liefern");
+  });
+
   await t.test("Abfragen auf einen unbekannten Raum werden dagegen gebremst", async () => {
     let letzterStatus = 0;
     for (let i = 0; i < 60; i++) {

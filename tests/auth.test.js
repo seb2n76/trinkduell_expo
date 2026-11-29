@@ -197,5 +197,21 @@ test("Authentifizierung", async (t) => {
       assert.equal(me.json.password, undefined);
       assert.equal(me.json.sessionValidAfter, undefined, "Internes Auth-Feld gehört nicht in die Antwort");
     });
+
+    await t.test("Login (PBKDF2) läuft lokal in vertretbarer Zeit durch", async () => {
+      const user = await register("pbkdf2");
+      const started = performance.now();
+      const login = await call(
+        "POST",
+        "/auth/login",
+        { emailOrUsername: user.name, password: user.password },
+        undefined,
+        "10.99.99.1"
+      );
+      const elapsedMs = performance.now() - started;
+
+      assert.equal(login.status, 200);
+      assert.ok(elapsedMs < 500, `Login dauerte zu lange (${elapsedMs.toFixed(1)} ms)`);
+    });
   });
 });

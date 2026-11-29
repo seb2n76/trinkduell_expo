@@ -1,0 +1,357 @@
+/**
+ * Spielraum-Routen (`/api/game-rooms/*`):
+ * - Validieren Auth (wo erforderlich) und Rate Limits im Worker.
+ * - Leiten Raum-Operationen an das Durable Object `GameRoom` (`idFromName(code)`) weiter.
+ * - Liefern ETag + `If-None-Match` -> 304 Not Modified fuer effizientes Polling.
+ */
+
+import { Hono } from "hono";
+import type { Context } from "hono";
+import type { AppEnv } from "../types";
+import { authenticate, getJsonBody, optionalAuthenticate } from "../middleware";
+import {
+  clearRateLimit,
+  clientIp,
+  HOUR,
+  MINUTE,
+  rateLimit,
+  rateLimitCheckOnly,
+  rateLimitHit,
+} from "../rateLimit";
+import { randomInt } from "../validation";
+
+export const gameRoutes = new Hono<AppEnv>();
+
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function generateRoomCode(): string {
+  let code = "";
+  for (let i = 0; i < 4; i++) {
+    code += CODE_ALPHABET[randomInt(0, CODE_ALPHABET.length)];
+  }
+  return code;
+}
+
+function roomToken(c: Context<AppEnv>): string | null {
+  const body = getJsonBody(c);
+  if (typeof body.playerToken === "string" && body.playerToken) return body.playerToken;
+  const q = c.req.query("playerToken");
+  return q || null;
+}
+
+function stubForCode(c: Context<AppEnv>, code: string): DurableObjectStub {
+  const normalized = (code || "").trim().toUpperCase();
+  return c.env.GAME_ROOMS.get(c.env.GAME_ROOMS.idFromName(normalized));
+}
+
+async function computeWeakEtag(payload: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(payload));
+  const bytes = new Uint8Array(digest);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return `W/"${btoa(binary)}"`;
+}
+
+// Raum erstellen (mit Kollisionspruefung gegen das DO)
+gameRoutes.post(
+  "/",
+  rateLimit({ scope: "roomcreate", ipMax: 30, windowMs: HOUR }),
+  async (c) => {
+    const body = getJsonBody(c);
+    const effectiveHostId = (await optionalAuthenticate(c)) || undefined;
+    const gameId = typeof body.gameId === "string" ? body.gameId : undefined;
+    const hostName = (typeof body.hostName === "string" ? body.hostName : "Host").slice(0, 32);
+    const hostAvatar = typeof body.hostAvatar === "string" ? body.hostAvatar : null;
+
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const code = generateRoomCode();
+      const stub = stubForCode(c, code);
+      const doRes = await stub.fetch("https://game-room/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code,
+          gameId,
+          hostId: effectiveHostId,
+          hostName,
+          hostAvatar,
+        }),
+      });
+      if (doRes.status === 409) continue; // Kollision -> neu wuerfeln
+      const created = (await doRes.json()) as Record<string, unknown>;
+      return c.json({ success: true, ...created }, 201);
+    }
+
+    return c.json(
+      { error: "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut." },
+      500
+    );
+  }
+);
+
+// Raum beitreten (Fehlversuche bremsen, Erfolge loeschen das Budget)
+gameRoutes.post("/:code/join", async (c) => {
+  const ip = clientIp(c);
+  const limitKey = `roomjoin:ip:${ip}`;
+  const check = await rateLimitCheckOnly(c.env.DB, limitKey, 30, 10 * MINUTE);
+  if (!check.allowed) {
+    c.header("Retry-After", String(check.retryAfterSec ?? 1));
+    return c.json(
+      { error: "Zu viele Versuche. Bitte warte einen Moment und probiere es dann erneut." },
+      429
+    );
+  }
+
+  const code = c.req.param("code");
+  const body = getJsonBody(c);
+  const stub = stubForCode(c, code);
+
+  const doRes = await stub.fetch("https://game-room/join", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      playerToken: roomToken(c),
+      playerName: (typeof body.playerName === "string" ? body.playerName : "Mitspieler").slice(0, 32),
+      playerAvatar: typeof body.playerAvatar === "string" ? body.playerAvatar : null,
+    }),
+  });
+
+  const data = (await doRes.json()) as { error?: string; [k: string]: unknown };
+  if (!doRes.ok) {
+    await rateLimitHit(c.env.DB, limitKey, 30, 10 * MINUTE);
+    if (data.error === "ROOM_NOT_FOUND") {
+      return c.json({ error: "Raum wurde nicht gefunden. Bitte Code prüfen." }, 404);
+    }
+    if (data.error === "GAME_ALREADY_STARTED") {
+      return c.json({ error: "Das Spiel in diesem Raum hat bereits begonnen." }, 400);
+    }
+    if (data.error === "ROOM_FULL") {
+      return c.json({ error: "Der Raum ist bereits voll (maximal 16 Spieler)." }, 400);
+    }
+    return c.json(
+      { error: "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut." },
+      500
+    );
+  }
+
+  if (check.hasRow) {
+    await clearRateLimit(c.env.DB, limitKey);
+  }
+  return c.json({ success: true, ...data });
+});
+
+// Raum-Status abfragen (Polling mit ETag / 304, 0 D1-Writes bei normalen Treffern)
+gameRoutes.get("/:code", async (c) => {
+  const ip = clientIp(c);
+  const limitKey = `roomlookup:ip:${ip}`;
+  const check = await rateLimitCheckOnly(c.env.DB, limitKey, 40, MINUTE);
+  if (!check.allowed) {
+    c.header("Retry-After", String(check.retryAfterSec ?? 1));
+    return c.json(
+      { error: "Zu viele Versuche. Bitte warte einen Moment und probiere es dann erneut." },
+      429
+    );
+  }
+
+  const code = c.req.param("code");
+  const token = roomToken(c);
+  const stub = stubForCode(c, code);
+  const qs = token ? `?playerToken=${encodeURIComponent(token)}` : "";
+  const doRes = await stub.fetch(`https://game-room/state${qs}`);
+
+  if (doRes.status === 404) {
+    await rateLimitHit(c.env.DB, limitKey, 40, MINUTE);
+    return c.json({ error: "Raum nicht gefunden oder abgelaufen." }, 404);
+  }
+
+  if (check.hasRow) {
+    await clearRateLimit(c.env.DB, limitKey);
+  }
+
+  const data = (await doRes.json()) as { room: Record<string, unknown> };
+  const room = data.room;
+
+  // ETag ueber den Zustand ohne das sekundenwechselnde `serverTime`, damit
+  // unveraenderte Polls wirklich mit 304 Not Modified abgekuerzt werden.
+  const stableForEtag = JSON.stringify({ success: true, room: { ...room, serverTime: 0 } });
+  const etag = await computeWeakEtag(stableForEtag);
+  c.header("ETag", etag);
+  c.header("Cache-Control", "no-cache");
+
+  if (c.req.header("if-none-match") === etag) {
+    return c.body(null, 304);
+  }
+
+  return c.json({ success: true, room });
+});
+
+// Spiel starten (Host)
+gameRoutes.post("/:code/start", async (c) => {
+  const code = c.req.param("code");
+  const body = getJsonBody(c);
+  const stub = stubForCode(c, code);
+
+  const doRes = await stub.fetch("https://game-room/start", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      playerToken: roomToken(c),
+      gameSetupData: body.gameSetupData,
+    }),
+  });
+
+  const data = (await doRes.json()) as { error?: string; room?: unknown };
+  if (!doRes.ok) {
+    if (data.error === "ROOM_NOT_FOUND") return c.json({ error: "Raum nicht gefunden." }, 404);
+    if (data.error === "NOT_HOST") return c.json({ error: "Nur der Host kann das Spiel starten." }, 403);
+    if (data.error === "NOT_ENOUGH_PLAYERS") {
+      return c.json({ error: "Es werden mindestens 2 Spieler benötigt." }, 400);
+    }
+    return c.json(
+      { error: "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut." },
+      500
+    );
+  }
+
+  return c.json({ success: true, room: data.room });
+});
+
+// Aktion / Entscheidung / Vote einreichen
+gameRoutes.post("/:code/action", async (c) => {
+  const code = c.req.param("code");
+  const body = getJsonBody(c);
+  const stub = stubForCode(c, code);
+
+  const doRes = await stub.fetch("https://game-room/action", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      playerToken: roomToken(c),
+      actionType: body.actionType,
+      payload: body.payload,
+    }),
+  });
+
+  const data = (await doRes.json()) as { error?: string; room?: unknown };
+  if (!doRes.ok) {
+    switch (data.error) {
+      case "ROOM_NOT_FOUND":
+        return c.json({ error: "Raum nicht gefunden." }, 404);
+      case "PLAYER_NOT_IN_ROOM":
+        return c.json({ error: "Kein gültiger Spieler-Nachweis für diesen Raum." }, 403);
+      case "ALREADY_CHOSE":
+        return c.json({ error: "In diesem Kapitel hast du schon entschieden." }, 409);
+      case "PHASE_CLOSED":
+        return c.json({ error: "Diese Phase ist vorbei." }, 409);
+      case "UNKNOWN_CHOICE":
+      case "NO_PROMPT_IN_CHAPTER":
+        return c.json({ error: "Diese Auswahl gibt es im aktuellen Kapitel nicht." }, 400);
+      case "TARGET_REQUIRED":
+        return c.json({ error: "Für diese Auswahl musst du eine Person bestimmen." }, 400);
+      case "NOT_YOUR_SCENE":
+        return c.json({ error: "Diese Szene gehört einer anderen Rolle." }, 403);
+      case "ELIMINATED":
+        return c.json({ error: "Du bist raus — aber du redest und stimmst weiter mit." }, 403);
+      case "NO_STORY_FOR_GAME":
+        return c.json({ error: "Für dieses Spiel gibt es keine Story-Definition." }, 400);
+      default:
+        return c.json(
+          { error: "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut." },
+          500
+        );
+    }
+  }
+
+  return c.json({ success: true, room: data.room });
+});
+
+// Naechstes Kapitel / Phase ueberspringen (Host)
+gameRoutes.post("/:code/next", async (c) => {
+  const code = c.req.param("code");
+  const body = getJsonBody(c);
+  const stub = stubForCode(c, code);
+
+  const doRes = await stub.fetch("https://game-room/next", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      playerToken: roomToken(c),
+      nextStatus: body.nextStatus,
+      nextChapterData: body.nextChapterData,
+      outcomeSummary: body.outcomeSummary,
+    }),
+  });
+
+  const data = (await doRes.json()) as { error?: string; room?: unknown };
+  if (!doRes.ok) {
+    if (data.error === "ROOM_NOT_FOUND") return c.json({ error: "Raum nicht gefunden." }, 404);
+    if (data.error === "NOT_HOST") {
+      return c.json({ error: "Nur der Host kann die Story vorantreiben." }, 403);
+    }
+    return c.json(
+      { error: "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut." },
+      500
+    );
+  }
+
+  return c.json({ success: true, room: data.room });
+});
+
+// Spiel-XP nach dem Finale gutschreiben (JWT + Raum-Token, DO schreibt in D1)
+gameRoutes.post("/:code/claim", authenticate, async (c) => {
+  const code = c.req.param("code");
+  const stub = stubForCode(c, code);
+
+  const doRes = await stub.fetch("https://game-room/claim", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      playerToken: roomToken(c),
+      userId: c.get("userId"),
+    }),
+  });
+
+  const data = (await doRes.json()) as {
+    error?: string;
+    awarded?: boolean;
+    points?: number;
+    reason?: string;
+  };
+  if (!doRes.ok) {
+    if (data.error === "ROOM_NOT_FOUND") return c.json({ error: "Raum nicht gefunden." }, 404);
+    if (data.error === "PLAYER_NOT_IN_ROOM") {
+      return c.json({ error: "Kein gültiger Spieler-Nachweis für diesen Raum." }, 403);
+    }
+    if (data.error === "GAME_NOT_FINISHED") {
+      return c.json({ error: "Das Spiel ist noch nicht beendet." }, 400);
+    }
+    return c.json(
+      { error: "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut." },
+      500
+    );
+  }
+
+  return c.json({
+    success: true,
+    awarded: data.awarded,
+    points: data.points,
+    reason: data.reason,
+  });
+});
+
+// Raum verlassen
+gameRoutes.post("/:code/leave", async (c) => {
+  const code = c.req.param("code");
+  const stub = stubForCode(c, code);
+
+  const doRes = await stub.fetch("https://game-room/leave", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ playerToken: roomToken(c) }),
+  });
+
+  const result = (await doRes.json()) as Record<string, unknown>;
+  return c.json({ success: true, ...result });
+});
