@@ -10,6 +10,7 @@
     "lint": "expo lint",
     "api:dev": "npm --prefix api run dev",
     "api:test": "node --test --test-concurrency=4 \"tests/*.test.js\"",
+    "site:build": "node site/build.mjs",
     "test": "node --test --test-concurrency=4 \"tests/*.test.js\""
   },
   "dependencies": {
