@@ -17,6 +17,7 @@ interface StoryNotebookModalProps {
   clues: ClueItem[];
   manifest: ManifestEntry[];
   manifestTraits: ManifestTraitDef[];
+  manifestLabel?: string;
   others: RoomPlayer[];
   myPlayerId: string;
   sharedThisRound: {
@@ -35,6 +36,7 @@ export function StoryNotebookModal({
   clues,
   manifest,
   manifestTraits,
+  manifestLabel = "Übersicht",
   others,
   myPlayerId,
   sharedThisRound,
@@ -77,7 +79,7 @@ export function StoryNotebookModal({
             </View>
             <View className="flex-1">
               <Button
-                label={`Bordkarten (${manifest.length})`}
+                label={`${manifestLabel} (${manifest.length})`}
                 variant={tab === "manifest" ? "secondary" : "neutral"}
                 size="md"
                 icon="id-card"
@@ -110,7 +112,7 @@ export function StoryNotebookModal({
                   <StickerSurface tone="surfaceAlt" radius="sticker" shadow={0} className="p-3.5 mb-4">
                     <Text className="text-content-muted font-body text-xs leading-5">
                       Du darfst pro Runde eine Hinweis-Karte privat einem Mitspieler zeigen. Vergleicht
-                      eure Funde mit den Bordkarten — Widersprüche entlarven Falschspuren!
+                      eure Funde mit der {manifestLabel} — Widersprüche entlarven Falschspuren!
                     </Text>
                   </StickerSurface>
                 )}
@@ -217,7 +219,7 @@ export function StoryNotebookModal({
               <View className="pb-8">
                 <StickerSurface tone="surfaceAlt" radius="sticker" shadow={0} className="p-3.5 mb-4">
                   <Text className="text-content-muted font-body text-xs leading-5">
-                    Öffentliche Passagierliste: Jeder Gast trägt eine eindeutige Kombination aus{" "}
+                    Öffentliche {manifestLabel}: Jeder Spieler trägt eine eindeutige Kombination aus{" "}
                     {manifestTraits.map((t) => t.label).join(", ") || "drei Merkmalen"}. Kombiniere
                     alle drei echten Spur-Säulen, um den Täter eindeutig zu bestimmen.
                   </Text>

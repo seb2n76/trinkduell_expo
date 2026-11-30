@@ -1,15 +1,14 @@
 /**
- * Typen für die Multi-Device-Story-Spiele (v1/v2 Storylets & v3 Erzählgraph).
+ * Typen für die Multi-Device-Story-Spiele (Story-Engine v3 — Erzählgraph).
  *
  * Alle Spiellogik liegt ausschließlich auf dem Server (`api/src/games/`).
  * Der Client rendert den Raumzustand und schickt Absichten zurück.
  */
 
 export type StoryGameId =
-  | "court_treason"
-  | "murder_express"
   | "murder_express_v3"
-  | "haunted_manor";
+  | "court_treason_v3"
+  | "haunted_manor_v3";
 
 /** Anzeigedaten für Katalog und Lobby. Kein Spielinhalt. */
 export interface StoryGameMeta {
@@ -25,8 +24,12 @@ export interface StoryGameMeta {
   icon: string;
   tagline: string;
   description: string;
+  /** Thematische Bezeichnung für die Merkmals-Übersicht im Notizbuch (z. B. „Bordkarten“). */
+  manifestLabel: string;
+  /** Thematische Bezeichnung der guten Fraktion im Finale (z. B. „Passagiere“). */
+  townLabel: string;
   /** Kennzeichnet Stories auf der tiefen v3-Erzählgraph-Engine. */
-  isV3?: boolean;
+  isV3: true;
 }
 
 // ─── Raumzustand, wie der Server ihn liefert ────────────────────────────────
@@ -40,7 +43,7 @@ export interface RoomPlayer {
   points: number;
   sipsTaken: number;
   hasSubmittedAction: boolean;
-  /** Hat im aktuellen Kapitel / der aktuellen Runde gewählt — was, bleibt geheim. */
+  /** Hat in der aktuellen Runde gewählt — was, bleibt geheim. */
   hasChosen: boolean;
   /** Nur die eigene Rolle, oder alle im Finale. */
   roleId?: string | null;
@@ -48,47 +51,14 @@ export interface RoomPlayer {
   allegiance: "town" | "traitor" | "neutral" | null;
   secretPrompt: string | null;
   personalGoalLabel?: string | null;
-  observation: string | null;
   eliminated: boolean;
 }
 
-export interface ChapterChoice {
-  id: string;
-  label: string;
-  targetRequired: boolean;
-}
-
-export interface CurrentChapter {
-  id: string;
-  act: number;
-  index: number;
-  title: string;
-  atmosphereHint: string | null;
-  text: string;
-  prompt: {
-    title: string;
-    description: string;
-    forRole: string | null;
-    choices: ChapterChoice[];
-  } | null;
-  discussion: { seconds: number; prompt: string } | null;
-  voting: { prompt: string } | null;
-}
-
 export interface PhaseInfo {
-  kind: "choice" | "reveal" | "vote" | "discussion";
+  kind: "choice" | "reveal" | "vote";
   startedAt: number;
   deadlineAt: number;
   seconds: number;
-}
-
-export interface ChoiceReveal {
-  playerId: string;
-  playerName: string;
-  choiceId: string | null;
-  label: string | null;
-  outcomeText: string | null;
-  targetName: string | null;
 }
 
 // ─── Story-Engine v3 (Erzählgraph) ───────────────────────────────────────────
@@ -244,18 +214,13 @@ export interface StoryRoom {
   currentChapterIndex: number;
   players: RoomPlayer[];
   gameState: {
-    format?: "chapters" | "storylets" | "graph";
+    format: "graph";
     storyLog: string[];
-    currentChapter: CurrentChapter | null;
     variables: Record<string, number>;
-    healthPoints?: number;
     phase: PhaseInfo | null;
-    reveals: ChoiceReveal[] | null;
     act?: number;
-    myChoice: { choiceId: string; outcomeText: string; targetPlayerId: string | null } | null;
     choiceCount: number;
     voteCount: number;
-    finalVotes?: Record<string, string>;
     finale: FinaleResult | null;
     graphPublic?: GraphPublicState | null;
     graphPrivate?: GraphPrivateState | null;

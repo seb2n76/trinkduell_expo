@@ -15,7 +15,6 @@ import { apiService } from "@/services/api";
 import { usePolling } from "@/services/polling";
 import { getStoryGame } from "@/games/stories";
 import {
-  ChapterChoice,
   GraphChoice,
   PhaseInfo,
   StoryGameId,
@@ -100,7 +99,6 @@ export function StoryGameShell({
   const [showPrivateArea, setShowPrivateArea] = useState(false);
   const [showNotebook, setShowNotebook] = useState(false);
   const [selectedVoteTarget, setSelectedVoteTarget] = useState<string | null>(null);
-  const [pendingV2Choice, setPendingV2Choice] = useState<ChapterChoice | null>(null);
   const [pendingPaidChoice, setPendingPaidChoice] = useState<GraphChoice | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,32 +120,24 @@ export function StoryGameShell({
 
   const me = room?.players?.find((p) => p.id === myPlayerId);
   const isHost = room?.isHost || room?.hostId === myPlayerId;
-  const isGraph = room?.gameState?.format === "graph" && !!room?.gameState?.graphPublic;
-  const gPub = isGraph ? room?.gameState?.graphPublic || null : null;
-  const gPriv = isGraph ? room?.gameState?.graphPrivate || null : null;
+  const gPub = room?.gameState?.graphPublic || null;
+  const gPriv = room?.gameState?.graphPrivate || null;
 
-  const chapter = room?.gameState?.currentChapter || null;
   const isFinale = room?.status === "finale";
   const finale = room?.gameState?.finale || null;
-  const myV2Choice = room?.gameState?.myChoice || null;
-  const healthPoints = room?.gameState?.healthPoints;
   const phase: PhaseInfo | null = room?.gameState?.phase || null;
-  const reveals = room?.gameState?.reveals || null;
 
   const msLeft = phase ? Math.max(0, phase.deadlineAt - (now + serverOffset.current)) : 0;
   const secondsLeft = Math.ceil(msLeft / 1000);
   const phaseProgress = phase ? Math.max(0, Math.min(1, msLeft / (phase.seconds * 1000))) : 0;
-  const isChoicePhase = phase?.kind === "choice";
   const isRevealPhase = phase?.kind === "reveal";
   const isVotePhase = phase?.kind === "vote";
-  const isDiscussionPhase = phase?.kind === "discussion";
 
   // Bei Rundenwechsel lokale Auswahlen sauber zuruecksetzen
-  const roundKey = isGraph ? `${gPub?.round}_${gPub?.id}` : `${chapter?.id}_${phase?.kind}`;
+  const roundKey = `${gPub?.round ?? 0}_${gPub?.id ?? ""}`;
   useEffect(() => {
     setSelectedVoteTarget(null);
     setPendingPaidChoice(null);
-    setPendingV2Choice(null);
   }, [roundKey]);
 
   const fetchRoomState = useCallback(async () => {
@@ -274,29 +264,6 @@ export function StoryGameShell({
     }
   };
 
-  const chooseV2Option = async (choice: ChapterChoice, targetId?: string) => {
-    if (choice.targetRequired && !targetId) {
-      triggerHaptic("light");
-      setPendingV2Choice(choice);
-      return;
-    }
-    triggerHaptic("medium");
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await apiService.submitGameRoomAction(roomCode, myPlayerToken, "choice", {
-        choiceId: choice.id,
-        targetPlayerId: targetId,
-      });
-      if (res?.room) setRoom(res.room);
-      setPendingV2Choice(null);
-    } catch (err: any) {
-      setError(err?.message || "Die Auswahl kam nicht durch.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleNext = async () => {
     if (!isHost || busy) return;
     setBusy(true);
@@ -307,7 +274,6 @@ export function StoryGameShell({
       });
       if (res?.room) setRoom(res.room);
       setSelectedVoteTarget(null);
-      setPendingV2Choice(null);
       setPendingPaidChoice(null);
       setError(null);
     } catch (err: any) {
@@ -343,25 +309,13 @@ export function StoryGameShell({
   };
 
   const others = (room?.players || []).filter((p) => p.id !== myPlayerId);
-  const waitingNames: string[] = isGraph
-    ? gPub?.waitingNames || []
-    : (room?.players || [])
-        .filter((p) => !p.eliminated && !p.hasChosen)
-        .map((p) => p.name);
+  const waitingNames: string[] = gPub?.waitingNames || [];
 
-  const waitingLine =
-    isRevealPhase
-      ? "Gleich geht es weiter in die nächste Runde …"
-      : isDiscussionPhase
-        ? "Redet miteinander — es geht weiter, wenn die Zeit um ist."
-        : waitingNames.length === 0
-          ? "Alle haben abgestimmt!"
-          : `Wartet auf: ${waitingNames.join(", ")}`;
-
-  const forRole = !isGraph ? chapter?.prompt?.forRole || null : null;
-  const isMyV2Scene = !forRole || me?.role === forRole;
-  const amGhost = !!me?.eliminated;
-  const canActV2 = !isGraph && isChoicePhase && isMyV2Scene && !amGhost;
+  const waitingLine = isRevealPhase
+    ? "Gleich geht es weiter in die nächste Runde …"
+    : waitingNames.length === 0
+      ? "Alle haben abgestimmt!"
+      : `Wartet auf: ${waitingNames.join(", ")}`;
 
   const manifestByPlayer = new Map(
     (gPub?.manifest || []).map((m) => [m.playerId, m.traits])
@@ -377,7 +331,7 @@ export function StoryGameShell({
   const allegianceLabel = (a?: string | null) => {
     if (a === "traitor") return { label: "Verräter", tone: "pink" as const };
     if (a === "neutral") return { label: "Neutral", tone: "sun" as const };
-    return { label: "Passagiere", tone: "mint" as const };
+    return { label: meta.townLabel, tone: "mint" as const };
   };
 
   return (
@@ -404,12 +358,12 @@ export function StoryGameShell({
                 </Text>
                 <Text className="text-content-muted font-body-medium text-xs">
                   Raum {roomCode}
-                  {isGraph && gPub ? ` · Runde ${gPub.round}/${gPub.totalRounds}` : ""}
+                  {gPub ? ` · Runde ${gPub.round}/${gPub.totalRounds}` : ""}
                 </Text>
               </View>
 
               <View className="flex-row items-center gap-2">
-                {isGraph && !isFinale ? (
+                {gPub && !isFinale ? (
                   <TouchableOpacity
                     onPress={() => {
                       triggerHaptic("light");
@@ -440,7 +394,7 @@ export function StoryGameShell({
               <View className="mb-3">
                 <View className="flex-row items-center justify-between mb-1.5">
                   <Text className="text-content font-body-semibold text-xs">
-                    {isGraph && gPub
+                    {gPub
                       ? `Akt ${gPub.act} · ${
                           isRevealPhase
                             ? "Auflösung"
@@ -448,13 +402,11 @@ export function StoryGameShell({
                               ? "Verdächtigung"
                               : "Entscheidung"
                         }`
-                      : isDiscussionPhase
-                        ? "Redezeit"
-                        : isRevealPhase
-                          ? "Auflösung"
-                          : isVotePhase
-                            ? "Abstimmung"
-                            : "Entscheidung"}
+                      : isRevealPhase
+                        ? "Auflösung"
+                        : isVotePhase
+                          ? "Abstimmung"
+                          : "Entscheidung"}
                   </Text>
                   <Text
                     className={`font-display-bold text-xs ${
@@ -477,31 +429,12 @@ export function StoryGameShell({
             )}
 
             {/* Spannungsanzeige (v3) — ohne geheime Rohzahlen */}
-            {isGraph && gPub?.tension && !isFinale && (
+            {gPub?.tension && !isFinale && (
               <StickerSurface tone="surface" radius="sticker" shadow={2} className="p-3 mb-3">
                 <View className="flex-row gap-3">
                   <TensionMeter label="Panik" stage={gPub.tension.panik} tone="danger" />
                   <TensionMeter label="Misstrauen" stage={gPub.tension.misstrauen} tone="warning" />
                   <TensionMeter label="Beweislage" stage={gPub.tension.hinweise} tone="success" />
-                </View>
-              </StickerSurface>
-            )}
-
-            {/* Team-HP (nur v2) */}
-            {!isGraph && healthPoints !== undefined && (
-              <StickerSurface tone="surface" radius="sticker" shadow={2} className="p-3 mb-3">
-                <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center">
-                    <Ionicons name="heart" size={16} color={c.danger} />
-                    <Text className="text-content font-body-bold text-xs ml-1.5">Team-HP</Text>
-                  </View>
-                  <View className="flex-1 mx-3 h-2.5 bg-bg rounded-full overflow-hidden">
-                    <View
-                      style={{ width: `${Math.max(0, Math.min(100, healthPoints))}%` }}
-                      className={`h-full ${healthPoints > 40 ? "bg-success" : "bg-danger"}`}
-                    />
-                  </View>
-                  <Text className="text-content font-display-bold text-xs">{healthPoints}%</Text>
                 </View>
               </StickerSurface>
             )}
@@ -677,7 +610,7 @@ export function StoryGameShell({
                     </StickerSurface>
                   )}
                 </View>
-              ) : isGraph && gPub ? (
+              ) : gPub ? (
                 /* ── V3 ERZÄHLGRAPH-RUNDE ──────────────────────────────────── */
                 <View className="pb-6 gap-4">
                   {/* Rückbezug-Banner („Weil ihr in Runde X …“) */}
@@ -1187,165 +1120,7 @@ export function StoryGameShell({
                     </StickerSurface>
                   )}
                 </View>
-              ) : (
-                /* ── V2 STORYLETS / KAPITEL (Abwärtskompatibilität) ────────── */
-                <View className="pb-6 gap-4">
-                  {chapter && (
-                    <StickerSurface tone="surface" radius="sheet" className="p-5">
-                      <View className="flex-row items-center justify-between mb-2">
-                        <Badge label={`Akt ${chapter.act}`} tone="sky" />
-                      </View>
-                      <Text className="text-content font-display-bold text-xl mb-2">
-                        {chapter.title}
-                      </Text>
-                      <Text className="text-content font-body text-base leading-6 mb-2">
-                        {chapter.text}
-                      </Text>
-                      {chapter.atmosphereHint ? (
-                        <Text className="text-content-muted font-body text-xs italic">
-                          „{chapter.atmosphereHint}“
-                        </Text>
-                      ) : null}
-                    </StickerSurface>
-                  )}
-
-                  {me?.role && (
-                    <StickerSurface tone="surfaceAlt" radius="sheet" className="p-4">
-                      <TouchableOpacity
-                        onPress={() => {
-                          triggerHaptic("light");
-                          setShowPrivateArea(!showPrivateArea);
-                        }}
-                        className="flex-row items-center justify-between"
-                        style={{ minHeight: 44 }}
-                      >
-                        <Text className="text-content font-display text-base">
-                          {showPrivateArea ? `Rolle: ${me.role}` : "Geheime Rolle ansehen"}
-                        </Text>
-                        <Ionicons
-                          name={showPrivateArea ? "chevron-up" : "chevron-down"}
-                          size={18}
-                          color={c.contentMuted}
-                        />
-                      </TouchableOpacity>
-                      {showPrivateArea && (
-                        <View className="mt-2 pt-2 border-t border-line gap-2">
-                          {me.secretPrompt ? (
-                            <Text className="text-content font-body text-sm leading-5">
-                              {me.secretPrompt}
-                            </Text>
-                          ) : null}
-                          {me.observation ? (
-                            <Text className="text-accent-ink font-body-semibold text-sm leading-5">
-                              Beobachtung: {me.observation}
-                            </Text>
-                          ) : null}
-                        </View>
-                      )}
-                    </StickerSurface>
-                  )}
-
-                  {myV2Choice ? (
-                    <StickerSurface tone="mint" radius="sticker" shadow={0} className="p-3.5">
-                      <Text className="font-body-semibold text-sm" style={{ color: c.onSticker }}>
-                        {myV2Choice.outcomeText}
-                      </Text>
-                    </StickerSurface>
-                  ) : null}
-
-                  {pendingV2Choice ? (
-                    <StickerSurface tone="surface" radius="sheet" className="p-4">
-                      <Text className="text-content font-display text-lg mb-2">Wen trifft es?</Text>
-                      <View className="gap-2">
-                        {others.map((p) => (
-                          <Button
-                            key={p.id}
-                            label={p.name}
-                            variant="neutral"
-                            size="md"
-                            iconRight="arrow-forward"
-                            disabled={busy}
-                            onPress={() => chooseV2Option(pendingV2Choice, p.id)}
-                          />
-                        ))}
-                        <Button
-                          label="Zurück"
-                          variant="ghost"
-                          size="md"
-                          onPress={() => setPendingV2Choice(null)}
-                        />
-                      </View>
-                    </StickerSurface>
-                  ) : null}
-
-                  {isRevealPhase && reveals ? (
-                    <StickerSurface tone="surface" radius="sheet" className="p-4">
-                      <SectionHeader title="So hat die Runde entschieden" />
-                      {reveals.map((r, idx) => (
-                        <ListRow
-                          key={r.playerId}
-                          title={`${r.playerName}${r.targetName ? ` → ${r.targetName}` : ""}`}
-                          subtitle={r.outcomeText || "Keine Auswahl getroffen."}
-                          isLast={idx === reveals.length - 1}
-                        />
-                      ))}
-                    </StickerSurface>
-                  ) : null}
-
-                  {isDiscussionPhase && chapter?.discussion ? (
-                    <StickerSurface tone="sun" radius="sheet" className="p-4">
-                      <Text className="font-display text-lg mb-1" style={{ color: c.onSticker }}>
-                        Redezeit
-                      </Text>
-                      <Text className="font-body text-sm leading-5" style={{ color: c.onSticker }}>
-                        {chapter.discussion.prompt}
-                      </Text>
-                    </StickerSurface>
-                  ) : null}
-
-                  {canActV2 && chapter?.prompt && !myV2Choice && !pendingV2Choice ? (
-                    <StickerSurface tone="surface" radius="sheet" className="p-4">
-                      <Text className="text-content font-display text-lg mb-1">
-                        {chapter.prompt.title}
-                      </Text>
-                      <Text className="text-content-muted font-body text-sm mb-3">
-                        {chapter.prompt.description}
-                      </Text>
-                      <View className="gap-2">
-                        {chapter.prompt.choices.map((ch) => (
-                          <Button
-                            key={ch.id}
-                            label={ch.label}
-                            variant="neutral"
-                            size="md"
-                            disabled={busy}
-                            onPress={() => chooseV2Option(ch)}
-                          />
-                        ))}
-                      </View>
-                    </StickerSurface>
-                  ) : null}
-
-                  {isVotePhase && chapter?.voting ? (
-                    <StickerSurface tone="surface" radius="sheet" className="p-4">
-                      <Text className="text-content font-display text-lg mb-2">
-                        {chapter.voting.prompt}
-                      </Text>
-                      <View className="gap-2">
-                        {others.map((cand) => (
-                          <Button
-                            key={cand.id}
-                            label={cand.name}
-                            variant={selectedVoteTarget === cand.id ? "primary" : "neutral"}
-                            size="md"
-                            onPress={() => submitGraphVote(cand.id)}
-                          />
-                        ))}
-                      </View>
-                    </StickerSurface>
-                  ) : null}
-                </View>
-              )}
+              ) : null}
             </ScrollView>
 
             {/* Fußzeile */}
@@ -1390,13 +1165,14 @@ export function StoryGameShell({
       </Modal>
 
       {/* Nachgelagertes Modal fuer RN-Web-Stacking (Falle 3.5) */}
-      {isGraph && gPub && gPriv ? (
+      {gPub && gPriv ? (
         <StoryNotebookModal
           visible={visible && showNotebook}
           onClose={() => setShowNotebook(false)}
           clues={gPriv.clues || []}
           manifest={gPub.manifest || []}
           manifestTraits={gPub.manifestTraits || []}
+          manifestLabel={meta.manifestLabel}
           others={others}
           myPlayerId={myPlayerId}
           sharedThisRound={gPriv.sharedThisRound || null}
