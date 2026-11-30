@@ -12,6 +12,7 @@
 
 import type { Env } from "../types";
 import * as storyEngine from "./storyEngine";
+import * as storyGraph from "./storyGraph";
 import { randomHex } from "../validation";
 import {
   awardGamePoints,
@@ -29,9 +30,11 @@ interface RoomPlayer {
   avatar: string | null;
   isHost: boolean;
   isReady: boolean;
+  roleId?: string | null;
   role: string | null;
   allegiance: string | null;
   secretPrompt: string | null;
+  personalGoalLabel?: string | null;
   observation?: string | null;
   eliminated?: boolean;
   points: number;
@@ -63,6 +66,8 @@ interface RoomState {
   revision: number;
   players: RoomPlayer[];
   gameState: {
+    format?: "chapters" | "storylets" | "graph";
+    graph?: any;
     storyLog: string[];
     currentChapter: any;
     votes: Record<string, string>;
@@ -147,6 +152,12 @@ function livingPlayers(room: RoomState): RoomPlayer[] {
 }
 
 function everyoneSubmitted(room: RoomState, kind: string): boolean {
+  if (room.gameState.format === "graph" && room.gameState.graph) {
+    if (kind !== "choice" && kind !== "vote") return false;
+    if (room.players.length === 0) return false;
+    const subs = room.gameState.graph.submissions || {};
+    return room.players.every((p) => Boolean(subs[p.id]));
+  }
   if (kind === "choice") {
     const story = storyEngine.getStory(room.gameId);
     const scene = currentSceneDef(room, story);
@@ -211,6 +222,8 @@ function enterFinale(room: RoomState, story: any): void {
 function sanitizeRoomForPlayer(room: RoomState, requestingPlayerId: string | null) {
   const isHost = room.hostId === requestingPlayerId;
   const isFinale = room.status === "finale";
+  const isGraph = room.gameState.format === "graph" && !!room.gameState.graph;
+  const gs = isGraph ? room.gameState.graph : null;
 
   const sanitizedPlayers = room.players.map((p) => {
     const isSelf = p.id === requestingPlayerId;
@@ -224,15 +237,51 @@ function sanitizeRoomForPlayer(room: RoomState, requestingPlayerId: string | nul
       sipsTaken: p.sipsTaken,
       hasSubmittedAction: !!p.submittedAction,
       eliminated: !!p.eliminated,
-      hasChosen: !!room.gameState.choices[p.id],
+      hasChosen: isGraph ? Boolean(gs.submissions && gs.submissions[p.id]) : !!room.gameState.choices[p.id],
+      roleId: isSelf || isFinale ? p.roleId || null : null,
       role: isSelf || isFinale ? p.role : null,
       allegiance: isSelf || isFinale ? p.allegiance : null,
       secretPrompt: isSelf ? p.secretPrompt : null,
+      personalGoalLabel: isSelf ? p.personalGoalLabel || null : null,
       observation: isSelf ? p.observation || null : null,
     };
   });
 
   const myChoice = requestingPlayerId ? room.gameState.choices[requestingPlayerId] || null : null;
+
+  if (isGraph) {
+    const subCount = Object.keys(gs.submissions || {}).length;
+    const isVoteNode = gs.view?.interaction?.mode === "suspect_vote";
+    return {
+      code: room.code,
+      gameId: room.gameId,
+      hostId: room.hostId,
+      status: room.status,
+      revision: room.revision,
+      currentChapterIndex: room.currentChapterIndex,
+      players: sanitizedPlayers,
+      gameState: {
+        format: "graph" as const,
+        storyLog: room.gameState.storyLog,
+        currentChapter: null,
+        variables: isFinale ? { ...gs.variables } : {},
+        phase: room.gameState.phase,
+        act: room.gameState.act,
+        reveals: null,
+        myChoice: null,
+        choiceCount: subCount,
+        voteCount: isVoteNode ? subCount : 0,
+        finale: isFinale ? room.gameState.finale : null,
+        graphPublic: storyGraph.publicNodeState(gs, room.players),
+        graphPrivate: requestingPlayerId
+          ? storyGraph.privateNodeState(gs, room.players, requestingPlayerId)
+          : null,
+      },
+      isHost,
+      myPlayerId: requestingPlayerId,
+      serverTime: Date.now(),
+    };
+  }
 
   return {
     code: room.code,
@@ -243,6 +292,7 @@ function sanitizeRoomForPlayer(room: RoomState, requestingPlayerId: string | nul
     currentChapterIndex: room.currentChapterIndex,
     players: sanitizedPlayers,
     gameState: {
+      format: room.gameState.format,
       storyLog: room.gameState.storyLog,
       currentChapter: room.gameState.currentChapter,
       variables: room.gameState.variables,
@@ -279,10 +329,16 @@ export class GameRoom {
     return Number(this.env.TRINKDUELL_PHASE_SEC) || 0;
   }
 
-  private openPhase(room: RoomState, kind: string): void {
+  private openPhase(room: RoomState, kind: string, explicitSeconds?: number): void {
     const story = storyEngine.getStory(room.gameId);
     const sceneDef = currentSceneDef(room, story);
-    const seconds = storyEngine.deadlineSecFor(sceneDef, kind, this.phaseOverrideSec());
+    const override = this.phaseOverrideSec();
+    const seconds =
+      override > 0
+        ? override
+        : typeof explicitSeconds === "number" && explicitSeconds > 0
+          ? explicitSeconds
+          : storyEngine.deadlineSecFor(sceneDef, kind, override);
     const now = Date.now();
     room.gameState.phase = {
       kind,
@@ -333,6 +389,30 @@ export class GameRoom {
     if (!story || room.status === "finale") return false;
 
     const kind = room.gameState.phase ? room.gameState.phase.kind : null;
+
+    if (storyGraph.isGraphFormat(story) && room.gameState.graph) {
+      const gs = room.gameState.graph;
+      if (kind === "choice" || kind === "vote" || !gs.pendingNextNodeId) {
+        storyGraph.resolveNode(story, gs, room.players);
+        this.openPhase(room, "reveal", 18);
+        return true;
+      }
+      const step = storyGraph.advanceGraph(story, gs, room.players);
+      if (step.ended) {
+        room.gameState.finale = step.ending;
+        room.status = "finale";
+        room.endedAt = Date.now();
+        room.endReason = "finale";
+        room.gameState.phase = null;
+        room.gameState.storyLog.push(step.ending.title);
+        return true;
+      }
+      room.gameState.act = step.view.act;
+      room.gameState.storyLog.push(step.view.title);
+      const nextKind = step.view.interaction.mode === "suspect_vote" ? "vote" : "choice";
+      this.openPhase(room, nextKind, step.view.interaction.deadlineSec);
+      return true;
+    }
 
     if (kind === "choice") {
       room.gameState.reveals = buildReveals(room);
@@ -409,17 +489,26 @@ export class GameRoom {
   private async syncGameSession(room: RoomState, overrideEndReason?: string): Promise<void> {
     if (!room.startedAt) return;
     const completed = room.status === "finale";
-    const roundsPlayed = Math.max(
-      room.gameState.usedStorylets.length,
-      room.currentChapterIndex + 1,
-      room.gameState.storyLog.length
-    );
-    const lastSceneId =
-      room.gameState.currentStoryletId ||
-      room.gameState.currentChapter?.id ||
-      `chapter_${room.currentChapterIndex + 1}`;
-    const lastSceneTitle = room.gameState.currentChapter?.title || null;
-    const lastAct = Number(room.gameState.currentChapter?.act || room.gameState.act || 1);
+    const isGraph = room.gameState.format === "graph" && !!room.gameState.graph;
+    const gs = isGraph ? room.gameState.graph : null;
+    const roundsPlayed = isGraph
+      ? Math.min(storyGraph.TOTAL_ROUNDS, (gs.history?.length || 0) + (gs.ended ? 0 : 1))
+      : Math.max(
+          room.gameState.usedStorylets.length,
+          room.currentChapterIndex + 1,
+          room.gameState.storyLog.length
+        );
+    const lastSceneId = isGraph
+      ? gs.nodeId || `round_${gs.round || 1}`
+      : room.gameState.currentStoryletId ||
+        room.gameState.currentChapter?.id ||
+        `chapter_${room.currentChapterIndex + 1}`;
+    const lastSceneTitle = isGraph
+      ? gs.view?.title || null
+      : room.gameState.currentChapter?.title || null;
+    const lastAct = isGraph
+      ? Number(gs.view?.act || storyGraph.actOfRound(gs.round || 1))
+      : Number(room.gameState.currentChapter?.act || room.gameState.act || 1);
     const endReason = completed
       ? "finale"
       : overrideEndReason || room.endReason || null;
@@ -667,6 +756,9 @@ export class GameRoom {
         if (story && room.players.length < story.minPlayers) {
           return Response.json({ error: "NOT_ENOUGH_PLAYERS" }, { status: 400 });
         }
+        if (story && story.maxPlayers && room.players.length > story.maxPlayers) {
+          return Response.json({ error: "TOO_MANY_PLAYERS" }, { status: 400 });
+        }
 
         const now = Date.now();
         room.status = "role_reveal";
@@ -674,14 +766,47 @@ export class GameRoom {
         room.startedAt = now;
         room.endedAt = null;
         room.endReason = null;
-        const jokersPerPlayer = Number((story as any)?.jokersPerPlayer ?? 0);
+        const jokersPerPlayer = storyGraph.isGraphFormat(story)
+          ? Number(story.jokersPerPlayer ?? 2)
+          : Number((story as any)?.jokersPerPlayer ?? 0);
         room.jokersIssued = jokersPerPlayer > 0 ? jokersPerPlayer * room.players.length : 0;
         room.jokersUsed = 0;
         room.lastActivity = now;
         room.revision += 1;
         room.gameState = freshGameState();
 
-        if (story) {
+        if (story && storyGraph.isGraphFormat(story)) {
+          const { assignments, seatOrder, caseSetup } = storyGraph.assignGraphRoles(
+            story,
+            room.players,
+            {
+              caseVariantId:
+                typeof body.gameSetupData?.caseVariantId === "string"
+                  ? body.gameSetupData.caseVariantId
+                  : undefined,
+            }
+          );
+          for (const assignment of assignments) {
+            const p = room.players.find((pl) => pl.id === assignment.playerId);
+            if (p) {
+              p.roleId = assignment.roleId;
+              p.role = assignment.role;
+              p.allegiance = assignment.allegiance;
+              p.secretPrompt = assignment.secretPrompt;
+              p.personalGoalLabel = assignment.personalGoalLabel || null;
+              p.observation = null;
+            }
+          }
+          const gs = storyGraph.createGraphState(story, room.players, seatOrder, caseSetup);
+          room.gameState.format = "graph";
+          room.gameState.graph = gs;
+          room.gameState.act = gs.view.act;
+          room.gameState.storyLog.push(gs.view.title);
+          room.status = "story_chapter";
+          const openingKind = gs.view.interaction.mode === "suspect_vote" ? "vote" : "choice";
+          this.openPhase(room, openingKind, gs.view.interaction.deadlineSec);
+        } else if (story) {
+          room.gameState.format = storyEngine.isStoryletFormat(story) ? "storylets" : "chapters";
           room.gameState.variables = storyEngine.initialVariables(story);
           for (const assignment of storyEngine.assignRoles(story, room.players)) {
             const p = room.players.find((pl) => pl.id === assignment.playerId);
@@ -743,6 +868,81 @@ export class GameRoom {
           payload: body.payload,
           timestamp: Date.now(),
         };
+
+        if (
+          body.actionType === "select_game" &&
+          room.status === "lobby" &&
+          room.hostId === playerId &&
+          typeof body.payload?.gameId === "string" &&
+          storyEngine.getStory(body.payload.gameId)
+        ) {
+          room.gameId = body.payload.gameId;
+          room.revision += 1;
+          await this.persistRoom(room);
+          return Response.json({ room: sanitizeRoomForPlayer(room, playerId) });
+        }
+
+        if (room.gameState.format === "graph" && room.gameState.graph) {
+          const story = storyEngine.getStory(room.gameId);
+          if (!story) return Response.json({ error: "NO_STORY_FOR_GAME" }, { status: 400 });
+          const gs = room.gameState.graph;
+
+          const statusForGraphErr = (code: string) => {
+            if (
+              [
+                "ALREADY_CHOSE",
+                "PHASE_CLOSED",
+                "ALREADY_CONFIRMED",
+                "ALREADY_SHARED_THIS_ROUND",
+                "GAME_OVER",
+              ].includes(code)
+            ) {
+              return 409;
+            }
+            if (["PLAYER_NOT_IN_ROOM", "NOT_HOOK_TARGET"].includes(code)) return 403;
+            return 400;
+          };
+
+          try {
+            if (body.actionType === "choice" || body.actionType === "vote") {
+              const sub = storyGraph.submitChoice(
+                story,
+                gs,
+                room.players,
+                playerId,
+                body.payload || {}
+              );
+              if (sub && sub.paidWith === "joker") {
+                room.jokersUsed = (room.jokersUsed || 0) + 1;
+              }
+            } else if (body.actionType === "hook") {
+              const res = storyGraph.confirmHook(
+                story,
+                gs,
+                room.players,
+                playerId,
+                body.payload || {}
+              );
+              if (res && res.paidWith === "joker") {
+                room.jokersUsed = (room.jokersUsed || 0) + 1;
+              }
+            } else if (body.actionType === "share_clue") {
+              storyGraph.shareClue(story, gs, room.players, playerId, body.payload || {});
+            } else if (body.actionType === "drink") {
+              player.sipsTaken = (player.sipsTaken || 0) + (body.payload?.count || 1);
+            } else {
+              return Response.json({ error: "UNKNOWN_ACTION" }, { status: 400 });
+            }
+          } catch (err) {
+            const code = err instanceof Error ? err.message : "UNKNOWN_ERROR";
+            return Response.json({ error: code }, { status: statusForGraphErr(code) });
+          }
+
+          room.revision += 1;
+          this.resolveDuePhases(room);
+          await this.persistRoom(room);
+          return Response.json({ room: sanitizeRoomForPlayer(room, playerId) });
+        }
 
         if (body.actionType === "choice") {
           const story = storyEngine.getStory(room.gameId);

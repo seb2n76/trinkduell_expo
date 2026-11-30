@@ -44,6 +44,8 @@ export interface TemplateContext {
   hookTarget?: string | null;
   pactPartner?: string | null;
   roleHolders?: Record<string, string>;
+  caseValues?: Record<string, string>;
+  casePrivateValues?: Record<string, string>;
 }
 
 /** Ersetzt die Platzhalter einer Vorlage (v1/v2 Storylets und v3 Erzaehlgraph). */
@@ -112,6 +114,15 @@ export function renderTemplate(template: unknown, ctx: TemplateContext): string 
         break;
       case "rolePlayer":
         value = ctx.roleHolders && ctx.roleHolders[arg] ? ctx.roleHolders[arg] : null;
+        break;
+      case "case":
+        value = ctx.caseValues && ctx.caseValues[arg] !== undefined ? ctx.caseValues[arg] : null;
+        break;
+      case "casePrivate":
+        value =
+          ctx.casePrivateValues && ctx.casePrivateValues[arg] !== undefined
+            ? ctx.casePrivateValues[arg]
+            : null;
         break;
       default:
         value = null;
