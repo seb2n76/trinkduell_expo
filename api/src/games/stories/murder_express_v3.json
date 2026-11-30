@@ -160,7 +160,7 @@
       "startingClues": ["clue_fake_murderer"],
       "personalGoal": {
         "label": "Unentdeckt bleiben — entweder ein falscher Verdächtiger wird angeklagt oder der Zug versinkt in Panik.",
-        "conditions": [{ "notFlag": "r3_taeter_verdacht" }],
+        "conditions": [{ "endingNotAllegiance": "town" }],
         "bonusPoints": 25
       }
     },
@@ -221,7 +221,7 @@
       "secretPrompt": "Du steckst mit {{rolePlayer:murderer|dem Mörder}} unter einer Decke! Decke {{rolePlayer:murderer|den Täter}} unauffällig in den Diskussionen, streue Zweifel an echten Hinweisen und nutze in Runde 7 dein Ablenkungsmanöver an der Notbremse.",
       "personalGoal": {
         "label": "Verhindern, dass der Mörder am Ende verurteilt wird.",
-        "conditions": [{ "notFlag": "r3_taeter_verdacht" }],
+        "conditions": [{ "endingNotAllegiance": "town" }],
         "bonusPoints": 25
       }
     },

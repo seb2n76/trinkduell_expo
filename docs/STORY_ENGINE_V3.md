@@ -253,7 +253,7 @@ Das erste passende Ende gewinnt; das **letzte hat keine Bedingungen**.
 
 Bedingungen (überall gleich): `{var, atLeast?, atMost?}`, `{flag}`, `{notFlag}`,
 `{suspectRole}`, `{suspectAllegiance}`, `{noSuspect: true}`, `{minPlayers}`,
-`{neverSuspected: true}` (nur `personalGoal`).
+`{neverSuspected: true}` & `{endingNotAllegiance}` (in `personalGoal`).
 
 ## Platzhalter
 

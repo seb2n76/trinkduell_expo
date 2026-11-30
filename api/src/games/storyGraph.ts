@@ -75,6 +75,7 @@ const CONDITION_KEYS = new Set([
   "noSuspect",
   "minPlayers",
   "neverSuspected",
+  "endingNotAllegiance",
 ]);
 
 const PRIVATE_TOKEN = /\{\{\s*(rolePlayer|pactPartner|casePrivate)\b/;
@@ -124,6 +125,12 @@ function conditionHolds(cond: any, ctx: any): boolean {
   if (cond.noSuspect === true && ctx.suspect) return false;
   if (cond.minPlayers !== undefined && ctx.playerCount < cond.minPlayers) return false;
   if (cond.neverSuspected === true && !ctx.neverSuspected) return false;
+  if (
+    cond.endingNotAllegiance !== undefined &&
+    ctx.endingWinnerAllegiance === cond.endingNotAllegiance
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -952,11 +959,11 @@ function buildTensionSummary(gs: any) {
   const hinweise = gs.variables.hinweise || 0;
 
   const panikStage =
-    panik >= 75
+    panik >= 65
       ? { level: 4, label: "Kurz vor Eskalation" }
-      : panik >= 50
+      : panik >= 40
         ? { level: 3, label: "Nerven liegen blank" }
-        : panik >= 25
+        : panik >= 15
           ? { level: 2, label: "Unruhig" }
           : { level: 1, label: "Noch gefasst" };
 
@@ -1611,6 +1618,7 @@ export function evaluateEnding(story: any, gs: any, players: any[]) {
         ...ctx,
         playerFlags: (gs.playerFlags && gs.playerFlags[p.id]) || [],
         neverSuspected: !(gs.history || []).some((h: any) => h.suspectId === p.id),
+        endingWinnerAllegiance: ending.winnerAllegiance,
       };
       personalGoalMet = conditionsHold(roleDef.personalGoal.conditions, pCtx);
       if (personalGoalMet && roleDef.personalGoal.bonusPoints) {
