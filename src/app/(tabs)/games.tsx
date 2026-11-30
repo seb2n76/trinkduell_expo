@@ -55,12 +55,12 @@ const GAME_CATALOG: { category: string; games: GameCatalogEntry[] }[] = [
         badge: "Story-RPG",
       },
       {
-        id: "story_murder_express",
+        id: "story_murder_express_v3",
         title: "Mord im Mitternachts-Express",
-        description: "1920er Noir-Krimi: Tunnel-Dunkelheit, Alibis & Kreuzverhör.",
+        description: "1920er Noir-Krimi (4–8 Sp., ~35 Min): Notizbuch-Hinweise, Falschspuren & 5 Enden.",
         icon: "search-outline",
         color: "#38bdf8",
-        badge: "Story-RPG",
+        badge: "Tief · Neu",
       },
       {
         id: "story_haunted_manor",
@@ -577,7 +577,7 @@ function GamesScreenContent() {
             <View className="flex-row" style={{ gap: 10 }}>
               <TouchableOpacity
                 activeOpacity={0.85}
-                onPress={() => openStoryLobby("murder_express")}
+                onPress={() => openStoryLobby("murder_express_v3")}
                 className="flex-1 bg-accent py-3 rounded-2xl items-center flex-row justify-center shadow active:scale-95"
               >
                 <Ionicons name="add-circle" size={16} color={c.onAccent} />

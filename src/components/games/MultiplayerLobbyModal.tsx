@@ -16,6 +16,14 @@ import { apiService } from "@/services/api";
 import { usePolling } from "@/services/polling";
 import { STORY_GAMES_LIST, getStoryGame } from "@/games/stories";
 import { StoryGameId } from "@/games/storyEngine/types";
+import {
+  Badge,
+  Button,
+  ListRow,
+  SectionHeader,
+  SheetHeader,
+  StickerSurface,
+} from "@/components/ui";
 
 interface MultiplayerLobbyModalProps {
   visible: boolean;
@@ -42,7 +50,7 @@ export function MultiplayerLobbyModal({
   const c = useThemeColors();
   const [room, setRoom] = useState<any>(null);
   const [selectedGameId, setSelectedGameId] = useState<StoryGameId>(
-    initialGameId || "court_treason"
+    initialGameId || "murder_express_v3"
   );
   const [hasHostPickedGame, setHasHostPickedGame] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -51,7 +59,6 @@ export function MultiplayerLobbyModal({
 
   const selectedGame = getStoryGame(selectedGameId);
 
-  // Poll room data periodically
   const fetchRoomState = useCallback(async () => {
     if (!roomCode) return;
     try {
@@ -62,7 +69,6 @@ export function MultiplayerLobbyModal({
           setSelectedGameId(res.room.gameId as StoryGameId);
         }
         if (res.room.status !== "lobby") {
-          // Game has started!
           onGameStarted(res.room);
         }
       }
@@ -78,17 +84,40 @@ export function MultiplayerLobbyModal({
     fetchRoomState();
   }, [visible, roomCode, fetchRoomState]);
 
-  // 2,5 Sekunden ist der Takt einer laufenden Runde — aber nur, solange die
-  // App im Vordergrund ist. Im Hintergrund fragte er bisher unveraendert
-  // weiter, obwohl niemand hinsieht.
   usePolling(fetchRoomState, 2500, { enabled: visible && !!roomCode });
+
+  const handleSelectGame = async (gameId: StoryGameId) => {
+    triggerHaptic("light");
+    setHasHostPickedGame(true);
+    setSelectedGameId(gameId);
+    try {
+      const res = await apiService.submitGameRoomAction(
+        roomCode,
+        myPlayerToken,
+        "select_game",
+        { gameId }
+      );
+      if (res?.room) setRoom(res.room);
+    } catch {
+      // Fallback: gameId wird spaetestens bei /start uebertragen.
+    }
+  };
 
   const handleStartGame = async () => {
     if (!isHost || !room) return;
 
     if (room.players.length < selectedGame.minPlayers) {
-      const msg = `Für dieses Spiel werden mindestens ${selectedGame.minPlayers} Spieler benötigt (aktuell: ${room.players.length}).`;
-      notify("Zu wenige Spieler", msg);
+      notify(
+        "Zu wenige Spieler",
+        `Für diese Story werden mindestens ${selectedGame.minPlayers} Spieler benötigt (aktuell: ${room.players.length}).`
+      );
+      return;
+    }
+    if (room.players.length > selectedGame.maxPlayers) {
+      notify(
+        "Zu viele Spieler",
+        `Diese Story ist für maximal ${selectedGame.maxPlayers} Spieler gedacht (aktuell: ${room.players.length}).`
+      );
       return;
     }
 
@@ -96,10 +125,6 @@ export function MultiplayerLobbyModal({
     triggerHaptic("heavy");
 
     try {
-      // Rollenverteilung und Kapitel 1 macht der Server. Bis August 2026
-      // stand hier beides: der Host würfelte die Rollen auf seinem Gerät aus
-      // und schickte sie mit — er konnte sich also selbst zum Detektiv und
-      // einen Mitspieler zum Mörder erklären.
       const res = await apiService.startGameRoom(roomCode, myPlayerToken, {
         gameId: selectedGameId,
       });
@@ -109,7 +134,8 @@ export function MultiplayerLobbyModal({
       }
     } catch (err: any) {
       triggerHaptic("error");
-      const msg = err.response?.data?.error || err.message || "Spiel konnte nicht gestartet werden.";
+      const msg =
+        err.response?.data?.error || err.message || "Spiel konnte nicht gestartet werden.";
       notify("Fehler", msg);
     } finally {
       setStarting(false);
@@ -126,81 +152,86 @@ export function MultiplayerLobbyModal({
     onClose();
   };
 
+  const handleCopyCode = async () => {
+    triggerHaptic("light");
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(roomCode);
+        setCopiedCode(true);
+        setTimeout(() => setCopiedCode(false), 2000);
+      } else {
+        notify("Raum-Code", `Teile diesen Code mit deinen Freunden: ${roomCode}`);
+      }
+    } catch {
+      notify("Raum-Code", `Teile diesen Code mit deinen Freunden: ${roomCode}`);
+    }
+  };
+
+  const currentCount = room?.players?.length || 1;
+  const missing = Math.max(0, selectedGame.minPlayers - currentCount);
+  const tooMany = currentCount > selectedGame.maxPlayers;
+  const cannotStart = starting || missing > 0 || tooMany;
+
   return (
-    <Modal visible={visible} animationType="slide" transparent={false}>
-      <View className="flex-1 bg-bg pt-14 px-5 items-center">
+    <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={handleLeave}>
+      <View className="flex-1 bg-bg pt-12 px-5 items-center">
         <View className="w-full max-w-2xl flex-1">
-          {/* Header */}
-          <View className="flex-row items-center justify-between mb-5">
-            <TouchableOpacity onPress={handleLeave} className="flex-row items-center p-1">
-              <Ionicons name="close-circle-outline" size={20} color={c.warning} />
-              <Text className="text-warning text-xs font-black uppercase ml-1">Verlassen</Text>
-            </TouchableOpacity>
-
-            <Text className="text-content text-sm font-black uppercase tracking-wider">
-              Multiplayer-Lobby
-            </Text>
-
-            <View className="w-16" />
-          </View>
+          <SheetHeader
+            title="Story-Lobby"
+            subtitle={isHost ? "Wähle eine Story und lade deine Runde ein" : "Warte auf den Spielstart"}
+            onClose={handleLeave}
+          />
 
           <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-            {/* Room Code Showcase */}
-            <View className="bg-surface border border-line rounded-3xl p-6 items-center shadow-sm mb-6">
-              <Text className="text-content-faint text-[10px] font-black uppercase tracking-widest mb-2">
+            {/* Raum-Code */}
+            <StickerSurface tone="sun" radius="sheet" className="p-5 mb-5 items-center">
+              <Text className="font-body-semibold text-sm mb-2" style={{ color: c.onSticker }}>
                 Raum-Code für Mitspieler
               </Text>
               <View className="flex-row items-center justify-center my-2">
                 {roomCode.split("").map((char, index) => (
                   <View
                     key={index}
-                    className="bg-surface-alt border border-line w-12 h-14 rounded-2xl items-center justify-center mx-1.5 shadow-sm"
+                    className="w-12 h-14 rounded-sticker items-center justify-center mx-1.5"
+                    style={{
+                      backgroundColor: c.surface,
+                      borderWidth: 2,
+                      borderColor: c.ink,
+                    }}
                   >
-                    <Text className="text-warning text-3xl font-black font-mono">{char}</Text>
+                    <Text className="text-content text-3xl font-display-bold">{char}</Text>
                   </View>
                 ))}
               </View>
-              <Text className="text-content-faint text-[11px] font-bold text-center mt-3">
-                Freunde öffnen TrinkDuell → <Text className="text-content font-black">„Code eingeben“</Text> → Code abtippen
-              </Text>
-              <TouchableOpacity
-                onPress={async () => {
-                  triggerHaptic("light");
-                  try {
-                    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-                      await navigator.clipboard.writeText(roomCode);
-                      setCopiedCode(true);
-                      setTimeout(() => setCopiedCode(false), 2000);
-                    } else {
-                      notify("Raum-Code", `Teile diesen Code mit deinen Freunden: ${roomCode}`);
-                    }
-                  } catch {
-                    notify("Raum-Code", `Teile diesen Code mit deinen Freunden: ${roomCode}`);
-                  }
-                }}
-                className="mt-3 px-4 py-2 rounded-xl bg-surface-alt border border-line flex-row items-center"
+              <Text
+                className="font-body text-xs text-center mt-2 mb-3"
+                style={{ color: c.onSticker }}
               >
-                <Ionicons
-                  name={copiedCode ? "checkmark-outline" : "copy-outline"}
-                  size={14}
-                  color={copiedCode ? c.success : c.accent}
-                />
-                <Text className="text-content text-[10px] font-black uppercase tracking-wider ml-1.5">
-                  {copiedCode ? "Code kopiert!" : "Code kopieren"}
-                </Text>
-              </TouchableOpacity>
-            </View>
+                Freunde öffnen TrinkDuell → „Code eingeben“ → Code abtippen
+              </Text>
+              <Button
+                label={copiedCode ? "Code kopiert" : "Code kopieren"}
+                variant="neutral"
+                size="md"
+                icon={copiedCode ? "checkmark-circle" : "copy"}
+                fullWidth={false}
+                onPress={handleCopyCode}
+              />
+            </StickerSurface>
 
-            {/* Game Selector (Host only) or Game Preview (Client) */}
-            {isHost ? (
-              <View className="mb-6">
-                <Text className="text-content-faint text-[10px] font-black uppercase tracking-wider mb-3">
-                  Story-Spiel auswählen
-                </Text>
+            {/* Story-Auswahl (Host) oder Vorschau (Gast) */}
+            <View className="mb-5">
+              <SectionHeader title={isHost ? "Story auswählen" : "Gewählte Story"} />
+              <Text className="text-content-muted font-body-semibold text-xs -mt-1.5 mb-2.5">
+                {selectedGame.minPlayers}–{selectedGame.maxPlayers} Spieler · ca.{" "}
+                {selectedGame.durationMinutes} Min
+              </Text>
+
+              {isHost ? (
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ paddingBottom: 12, paddingTop: 4, paddingHorizontal: 2 }}
+                  contentContainerStyle={{ paddingBottom: 10, paddingTop: 4, paddingHorizontal: 2 }}
                 >
                   {STORY_GAMES_LIST.map((game) => {
                     const isSelected = game.id === selectedGameId;
@@ -208,164 +239,143 @@ export function MultiplayerLobbyModal({
                       <TouchableOpacity
                         key={game.id}
                         activeOpacity={0.85}
-                        onPress={() => {
-                          triggerHaptic("light");
-                          setHasHostPickedGame(true);
-                          setSelectedGameId(game.id);
-                        }}
-                        className={`w-72 bg-surface rounded-3xl p-5 mr-3 shadow-md ${
-                          isSelected
-                            ? "border-2 border-warning bg-warning/5"
-                            : "border border-line"
-                        }`}
+                        onPress={() => handleSelectGame(game.id)}
+                        className="mr-3"
+                        style={{ width: 288 }}
                       >
-                        <View className="flex-row items-center justify-between mb-2.5">
-                          <View className="px-2.5 py-0.5 rounded-full bg-surface-alt border border-line">
-                            <Text className="text-warning text-[8px] font-black uppercase">
-                              {game.genre}
+                        <StickerSurface
+                          tone={isSelected ? "surfaceAlt" : "surface"}
+                          radius="sheet"
+                          shadow={isSelected ? 4 : 2}
+                          className="p-4"
+                        >
+                          <View className="flex-row items-center justify-between mb-2 gap-2">
+                            <Badge
+                              label={game.isV3 ? "Tiefe Story" : game.genre}
+                              tone={isSelected ? "accent" : game.isV3 ? "sky" : "neutral"}
+                              icon={game.isV3 ? "sparkles" : "book"}
+                            />
+                            <Text className="text-content-muted font-body-semibold text-xs">
+                              ~{game.durationMinutes} Min · {game.minPlayers}–{game.maxPlayers} Sp.
                             </Text>
                           </View>
-                          <Text className="text-content-faint text-[9px] font-bold">
-                            {game.minPlayers}–{game.maxPlayers} Spieler
+                          <Text className="text-content font-display-bold text-lg mb-1">
+                            {game.title}
                           </Text>
-                        </View>
-                        <Text className="text-content text-sm font-black mb-1.5">{game.title}</Text>
-                        <Text className="text-content-muted text-[11px] font-medium leading-relaxed" numberOfLines={2}>
-                          {game.description}
-                        </Text>
+                          <Text className="text-accent-ink font-body-semibold text-xs mb-1.5">
+                            {game.tagline}
+                          </Text>
+                          <Text
+                            className="text-content-muted font-body text-xs leading-5"
+                            numberOfLines={3}
+                          >
+                            {game.description}
+                          </Text>
+                        </StickerSurface>
                       </TouchableOpacity>
                     );
                   })}
                 </ScrollView>
-              </View>
-            ) : (
-              <View className="bg-surface border border-line rounded-3xl p-5 mb-6 shadow-sm">
-                <View className="flex-row items-center mb-1.5">
-                  <Ionicons name="sparkles" size={16} color={c.warning} />
-                  <Text className="text-content text-xs font-black uppercase ml-2">
+              ) : (
+                <StickerSurface tone="surface" radius="sheet" className="p-4">
+                  <View className="flex-row items-center justify-between mb-2 gap-2">
+                    <Badge
+                      label={selectedGame.isV3 ? "Tiefe Story" : selectedGame.genre}
+                      tone={selectedGame.isV3 ? "sky" : "neutral"}
+                      icon={selectedGame.isV3 ? "sparkles" : "book"}
+                    />
+                    <Text className="text-content-muted font-body-semibold text-xs">
+                      ~{selectedGame.durationMinutes} Min · {selectedGame.minPlayers}–
+                      {selectedGame.maxPlayers} Sp.
+                    </Text>
+                  </View>
+                  <Text className="text-content font-display-bold text-lg mb-1">
                     {selectedGame.title}
                   </Text>
-                </View>
-                <Text className="text-content-muted text-xs font-medium leading-relaxed">
-                  {selectedGame.description}
-                </Text>
-              </View>
-            )}
-
-            {/* Players in Lobby */}
-            <View className="mb-8">
-              <View className="flex-row items-center justify-between mb-3 px-1">
-                <Text className="text-content-faint text-[10px] font-black uppercase tracking-wider">
-                  Bereite Spieler ({room?.players?.length || 1})
-                </Text>
-                <View className="flex-row items-center">
-                  <View className="w-2 h-2 rounded-full bg-success mr-1.5" />
-                  <Text className="text-success text-[10px] font-bold">Live</Text>
-                </View>
-              </View>
-
-              {loading && !room ? (
-                <ActivityIndicator size="small" color={c.warning} />
-              ) : (
-                <View className="gap-2.5">
-                  {room?.players?.map((player: any, idx: number) => {
-                    const isMe = player.id === myPlayerId;
-                    return (
-                      <View
-                        key={player.id || idx}
-                        className={`flex-row items-center justify-between p-4 rounded-2xl border shadow-sm ${
-                          isMe
-                            ? "bg-warning/10 border-warning/50"
-                            : "bg-surface border-line"
-                        }`}
-                      >
-                        <View className="flex-row items-center">
-                          <View className="w-10 h-10 rounded-full bg-surface-alt border border-line items-center justify-center mr-3 overflow-hidden">
-                            {player.avatar ? (
-                              <Image source={{ uri: player.avatar }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-                            ) : (
-                              <Ionicons name="person" size={18} color={c.contentFaint} />
-                            )}
-                          </View>
-                          <View>
-                            <View className="flex-row items-center">
-                              <Text className="text-content text-xs font-black mr-2">
-                                {player.name}
-                              </Text>
-                              {player.isHost && (
-                                <View className="bg-warning/20 border border-warning/40 px-1.5 py-0.5 rounded">
-                                  <Text className="text-warning text-[8px] font-black uppercase">
-                                    Host 👑
-                                  </Text>
-                                </View>
-                              )}
-                              {isMe && (
-                                <Text className="text-warning text-[9px] font-bold ml-1.5">
-                                  (Du)
-                                </Text>
-                              )}
-                            </View>
-                            <Text className="text-content-faint text-[9px] font-bold mt-0.5">
-                              Bereit zum Mitspielen
-                            </Text>
-                          </View>
-                        </View>
-
-                        <Ionicons name="checkmark-circle" size={20} color={c.success} />
-                      </View>
-                    );
-                  })}
-                </View>
+                  <Text className="text-accent-ink font-body-semibold text-xs mb-1.5">
+                    {selectedGame.tagline}
+                  </Text>
+                  <Text className="text-content-muted font-body text-sm leading-5">
+                    {selectedGame.description}
+                  </Text>
+                </StickerSurface>
               )}
+            </View>
+
+            {/* Spieler in der Lobby */}
+            <View className="mb-8">
+              <SectionHeader
+                title={`Bereite Spieler (${currentCount})`}
+                actionLabel="Live"
+              />
+
+              <StickerSurface tone="surface" radius="sheet" className="px-4 py-1">
+                {loading && !room ? (
+                  <View className="py-6 items-center">
+                    <ActivityIndicator size="small" color={c.accent} />
+                  </View>
+                ) : (
+                  room?.players?.map((player: any, idx: number) => {
+                    const isMe = player.id === myPlayerId;
+                    const isLast = idx === (room?.players?.length || 1) - 1;
+                    return (
+                      <ListRow
+                        key={player.id || idx}
+                        title={`${player.name}${isMe ? " (Du)" : ""}`}
+                        subtitle={player.isHost ? "Spielleitung (Host)" : "Bereit zum Mitspielen"}
+                        isLast={isLast}
+                        icon={player.avatar ? undefined : "person"}
+                        iconBg={isMe ? c.stickerMint : c.surfaceAlt}
+                        iconColor={c.onSticker}
+                        right={
+                          <View className="flex-row items-center gap-2">
+                            {player.avatar ? (
+                              <View
+                                className="w-8 h-8 rounded-full overflow-hidden"
+                                style={{ borderWidth: 1.5, borderColor: c.ink }}
+                              >
+                                <Image
+                                  source={{ uri: player.avatar }}
+                                  style={{ width: "100%", height: "100%" }}
+                                  contentFit="cover"
+                                />
+                              </View>
+                            ) : null}
+                            {player.isHost ? <Badge label="Host" tone="sun" /> : null}
+                            <Ionicons name="checkmark-circle" size={22} color={c.success} />
+                          </View>
+                        }
+                      />
+                    );
+                  })
+                )}
+              </StickerSurface>
             </View>
           </ScrollView>
 
-          {/* Start Game Action Bar (Host) or Waiting status (Client) */}
+          {/* Fußzeile */}
           <View className="py-4 border-t border-line">
             {isHost ? (
-              (() => {
-                const currentCount = room?.players?.length || 1;
-                const missing = Math.max(0, selectedGame.minPlayers - currentCount);
-                const cannotStart = starting || missing > 0;
-                return (
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={handleStartGame}
-                    disabled={cannotStart}
-                    className={`w-full py-4 rounded-2xl items-center justify-center flex-row shadow-lg ${
-                      cannotStart
-                        ? "bg-surface-alt border border-line opacity-60"
-                        : "bg-warning active:scale-95"
-                    }`}
-                  >
-                    {starting ? (
-                      <ActivityIndicator size="small" color={c.onAccent} />
-                    ) : (
-                      <>
-                        <Ionicons
-                          name="play"
-                          size={18}
-                          color={cannotStart ? c.contentMuted : c.onAccent}
-                        />
-                        <Text
-                          className={`font-black text-xs uppercase tracking-wider ml-2 ${
-                            cannotStart ? "text-content-muted" : "text-on-accent"
-                          }`}
-                        >
-                          {missing > 0
-                            ? `Noch ${missing} weitere${missing === 1 ? "r" : ""} Spieler nötig (min. ${selectedGame.minPlayers})`
-                            : "Story-Spiel starten"}
-                        </Text>
-                      </>
-                    )}
-                  </TouchableOpacity>
-                );
-              })()
+              <Button
+                label={
+                  missing > 0
+                    ? `Noch ${missing} weitere${missing === 1 ? "r" : ""} Spieler nötig (min. ${selectedGame.minPlayers})`
+                    : tooMany
+                      ? `Maximal ${selectedGame.maxPlayers} Spieler für diese Story`
+                      : "Story starten"
+                }
+                variant="primary"
+                size="lg"
+                icon="play"
+                loading={starting}
+                disabled={cannotStart}
+                onPress={handleStartGame}
+              />
             ) : (
               <View className="flex-row items-center justify-center py-2">
-                <ActivityIndicator size="small" color={c.warning} className="mr-2.5" />
-                <Text className="text-content-faint text-xs font-bold">
-                  Warte auf Spielstart durch den Host...
+                <ActivityIndicator size="small" color={c.accent} />
+                <Text className="text-content-muted font-body-semibold text-sm ml-2.5">
+                  Warte auf Spielstart durch den Host …
                 </Text>
               </View>
             )}
