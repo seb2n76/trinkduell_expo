@@ -1,0 +1,2766 @@
+{
+  "id": "haunted_manor_v3",
+  "format": "graph",
+  "title": "Escape the Haunted Manor",
+  "subtitle": "Geistervilla, Spuk-Spuren & Exorzismus",
+  "genre": "Grusel-Mystery & Deduktion",
+  "durationMinutes": 35,
+  "minPlayers": 4,
+  "maxPlayers": 8,
+  "themeColor": "#4c1d95",
+  "accentColor": "#a855f7",
+  "icon": "skull",
+  "tagline": "Verriegelte Türen, kalte Schatten und ein Besessener unter euch.",
+  "description": "Im Gewittersturm fallen die Flügeltüren von Villa Rabenhorst ins Schloss. Ein uralter Hausgeist hat heimlich ein Mitglied eurer Gruppe übernommen. Kombiniert Spuk-Hinweise im Notizbuch, entlarvt Trugbilder und bannt den Spuk vor Mitternacht.",
+  "jokersPerPlayer": 2,
+  "variables": {
+    "panik": 10,
+    "hinweise": 0,
+    "misstrauen": 10
+  },
+  "variableBounds": {
+    "panik": [
+      0,
+      100
+    ],
+    "hinweise": [
+      0,
+      10
+    ],
+    "misstrauen": [
+      0,
+      100
+    ]
+  },
+  "manifestTraits": [
+    {
+      "key": "fluegel",
+      "label": "Flügel",
+      "values": [
+        "Ostflügel",
+        "Westflügel"
+      ]
+    },
+    {
+      "key": "licht",
+      "label": "Licht",
+      "values": [
+        "Laterne",
+        "Taschenlampe"
+      ]
+    },
+    {
+      "key": "talisman",
+      "label": "Schutz",
+      "values": [
+        "Salzbeutel",
+        "Silberkreuz"
+      ]
+    }
+  ],
+  "caseVariants": [
+    {
+      "id": "spiegel_pakt",
+      "title": "Der Spiegel-Pakt",
+      "summary": "Ein gebrochenes Erbversprechen band einen unruhigen Geist an den Spiegelsaal — nur der silberne Handspiegel bricht den eisigen Kältefluch.",
+      "publicFields": {
+        "weapon": "ein eisiger Kältehauch aus dem großen Spiegelsaal",
+        "weaponShort": "Frostfluch des Spiegelsaals",
+        "sceneDetail": "Dichte Eisblumen kriechen über alle Türgriffe, und jeder Spiegel in der Halle beschlägt mit seltsamen Schriftzeichen.",
+        "timeOfDeath": "beim ersten Donnerschlag um 23:15 Uhr im Spiegelsaal erwacht",
+        "motiveShort": "ein gebrochenes Erbversprechen aus dem Spiegelsaal",
+        "npcLead": "Haushälterin Greiner",
+        "evidenceObject": "der silberne Handspiegel"
+      },
+      "privateFields": {
+        "killerBriefing": "Der Geist des Spiegel-Pakts hat von dir Besitz ergriffen! Halte die Gruppe vom silbernen Handspiegel fern, streue Trugbilder und treibe die Panik über die Grenze."
+      }
+    },
+    {
+      "id": "mitternachts_glocke",
+      "title": "Die Mitternachts-Glocke",
+      "summary": "Ein abgebrochenes Ritual im Glockenturm weckte den Schatten des Hauses — der geweihte Bronze-Klöppel ist der Schlüssel zur Befreiung.",
+      "publicFields": {
+        "weapon": "dreizehn dumpfe Glockenschläge aus dem alten Turm",
+        "weaponShort": "Fluch der Mitternachts-Glocke",
+        "sceneDetail": "Tiefe Schwingungen lassen die Kronleuchter klirren, während hoch oben aus dem Glockenturm ein unheimliches Dröhnen herabfährt.",
+        "timeOfDeath": "beim ersten Glockenschlag um 23:20 Uhr im Turmgang erwacht",
+        "motiveShort": "ein abgebrochenes Bann-Ritual im alten Glockenturm",
+        "npcLead": "Dr. Albrechts Grammophon",
+        "evidenceObject": "der geweihte Bronze-Klöppel"
+      },
+      "privateFields": {
+        "killerBriefing": "Der Schatten der Mitternachts-Glocke lenkt heimlich deine Schritte! Verhindere, dass die Gruppe den geweihten Bronze-Klöppel richtig einsetzt, und lenke den Verdacht auf andere."
+      }
+    },
+    {
+      "id": "versiegeltes_gewaechshaus",
+      "title": "Das versiegelte Gewächshaus",
+      "summary": "Eine seltene Nachtblume aus den Katakomben brach das alte Schutzsiegel — die leuchtende Bernstein-Phiole bannt die wispernden Schatten.",
+      "publicFields": {
+        "weapon": "wispernde Schatten und plötzlich verdorrte Ranken im Korridor",
+        "weaponShort": "Schatten-Fluch des Gewächshauses",
+        "sceneDetail": "Dürrer Efeu raschelt ohne Wind an den Fenstern, und ein schwaches Wispern zieht aus dem gläsernen Wintergarten herüber.",
+        "timeOfDeath": "beim Öffnen des Wintergartens um 23:25 Uhr entfesselt",
+        "motiveShort": "eine gebrochene Siegel-Verschließung im alten Gewächshaus",
+        "npcLead": "Gärtner Jakobs Tagebuch",
+        "evidenceObject": "die leuchtende Bernstein-Phiole"
+      },
+      "privateFields": {
+        "killerBriefing": "Die Schatten aus dem versiegelten Gewächshaus sprechen durch dich! Sabotiere heimlich die Suche nach der Bernstein-Phiole und stürze die Expedition ins Chaos."
+      }
+    }
+  ],
+  "clues": {
+    "clue_curse_origin": {
+      "id": "clue_curse_origin",
+      "title": "Bann-Archiv des Gelehrten",
+      "category": "kontext",
+      "text": "Spuk-Art: {{case:weapon}}. Erwacht: {{case:timeOfDeath}}. Die passende Bann-Reliquie ist {{case:evidenceObject}}!"
+    },
+    "clue_wing_aura": {
+      "id": "clue_wing_aura",
+      "title": "Spur — Kälte-Flügel",
+      "category": "spur",
+      "text": "Deine paranormale Aura schlägt scharf aus: Die erste eisige Präsenz zog unmittelbar aus dem {{case:killer_fluegel}} in die Halle."
+    },
+    "clue_light_flicker": {
+      "id": "clue_light_flicker",
+      "title": "Spur — Flackerndes Licht",
+      "category": "spur",
+      "text": "Als die Flügeltüren ins Schloss fielen, flackerte ausgerechnet eine {{case:killer_licht}} für drei Sekunden unnatürlich violett."
+    },
+    "clue_talisman_burn": {
+      "id": "clue_talisman_burn",
+      "title": "Spur — Versengter Schutz",
+      "category": "spur",
+      "text": "Im Kaminschein der Séance erkennst du feine graue Asche am Türrahmen — ein deutlicher Abdruck von einem {{case:killer_talisman}}."
+    },
+    "clue_fake_possessed": {
+      "id": "clue_fake_possessed",
+      "title": "Spuk-Notiz im Korridor",
+      "category": "spur",
+      "text": "Am Rand der Treppe glomm plötzlich das Echo einer {{casePrivate:decoy_licht}} auf. Passt nicht zu dir — ideal als Trugbild zum Weiterzeigen.",
+      "isFake": true
+    },
+    "clue_grammophon": {
+      "id": "clue_grammophon",
+      "title": "Dr. Albrechts Grammophon",
+      "category": "kontext",
+      "text": "Zwischen dem Knistern der Wachswalze verrät Dr. Albrecht das wahre Fluch-Motiv: {{case:motiveShort}}."
+    },
+    "clue_wing_confirm": {
+      "id": "clue_wing_confirm",
+      "title": "Bestätigung — Haushälterin Greiner",
+      "category": "spur",
+      "text": "Das flüsternde Echo von Haushälterin Greiner deutet stumm und eindeutig zurück in den {{case:killer_fluegel}}."
+    },
+    "clue_light_confirm": {
+      "id": "clue_light_confirm",
+      "title": "Bestätigung — Gärtner Jakobs Tagebuch",
+      "category": "spur",
+      "text": "Gärtner Jakob notierte den Ursprung ({{case:motiveShort}}) und warnte ausdrücklich vor dem Schatten an einer {{case:killer_licht}}."
+    },
+    "clue_talisman_confirm": {
+      "id": "clue_talisman_confirm",
+      "title": "Bestätigung — Claras Brief",
+      "category": "spur",
+      "text": "Hinter dem losen Ziegel warnt Clara von Rabenhorst: Wer vom Hausgeist gelenkt wird, trägt einen {{case:killer_talisman}}."
+    },
+    "clue_fake_cultist": {
+      "id": "clue_fake_cultist",
+      "title": "Falsche Bann-Rune",
+      "category": "spur",
+      "text": "Eine hastig geritzte Rune im Keller deutet auf einen {{casePrivate:decoy_talisman}} — perfekt, um vor dem Exorzismus Zweifel zu säen.",
+      "isFake": true
+    },
+    "clue_camera_tape": {
+      "id": "clue_camera_tape",
+      "title": "Tonspur: Geister-Echo",
+      "category": "kontext",
+      "text": "Auf deiner Kamera-Tonspur hörst du das Fluch-Motiv ({{case:motiveShort}}) — im Bild blitzt kurz ein {{case:killer_talisman}} auf."
+    }
+  },
+  "roles": [
+    {
+      "id": "possessed",
+      "name": "Der Besessene",
+      "allegiance": "traitor",
+      "secretPrompt": "{{casePrivate:killerBriefing}} Bleib bis Mitternacht unerkannt: Lenke den Exorzismus auf ein unschuldiges Mitglied oder treibe die Spuk-Panik über das Limit. Drei Gefährten teilen je zwei deiner Expeditions-Merkmale!",
+      "startingClues": [
+        "clue_fake_possessed"
+      ],
+      "personalGoal": {
+        "label": "Unentdeckt bleiben — entweder trifft der Exorzismus einen Unschuldigen oder die Villa übernimmt das Team.",
+        "conditions": [
+          {
+            "endingNotAllegiance": "town"
+          }
+        ],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "medium",
+      "name": "Das Medium",
+      "allegiance": "town",
+      "secretPrompt": "Du spürst paranormale Auren stärker als jeder andere. Im Notizbuch liegt deine erste harte Spur zum Flügel. In Runde 2 führst du eine ruhige Séance durch und sicherst die entscheidende Schutz-Spur.",
+      "startingClues": [
+        "clue_wing_aura"
+      ],
+      "personalGoal": {
+        "label": "Den Besessenen überführen und mindestens 5 Hinweise für den Bann sichern.",
+        "conditions": [
+          {
+            "suspectRole": "possessed"
+          },
+          {
+            "var": "hinweise",
+            "atLeast": 5
+          }
+        ],
+        "bonusPoints": 30
+      }
+    },
+    {
+      "id": "scholar",
+      "name": "Der Gelehrte",
+      "allegiance": "town",
+      "secretPrompt": "Du kennst die alten Chroniken von Villa Rabenhorst. Dein Notizbuch kennt Spuk-Art und Bann-Reliquie. In Runde 5 entzifferst du in der Bibliothek die entscheidende Bestätigung für die Gruppe.",
+      "startingClues": [
+        "clue_curse_origin"
+      ],
+      "personalGoal": {
+        "label": "Den Hausgeist bannen und die Spuk-Panik unter 60 halten.",
+        "conditions": [
+          {
+            "suspectAllegiance": "traitor"
+          },
+          {
+            "var": "panik",
+            "atMost": 59
+          }
+        ],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "exorcist",
+      "name": "Der Exorzist",
+      "allegiance": "town",
+      "secretPrompt": "Du bist unberührt vom Fluch, doch deine Reliquien ziehen merkwürdige Phänomene an — das macht dich leicht verdächtig! Du sahst das violette Licht-Flackern (im Notizbuch). In Runde 4 weihst du den Raum oder schweigst.",
+      "startingClues": [
+        "clue_light_flicker"
+      ],
+      "personalGoal": {
+        "label": "Die Nacht überstehen, ohne je als Besessener nominiert zu werden.",
+        "conditions": [
+          {
+            "neverSuspected": true
+          }
+        ],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "warden",
+      "name": "Der Schlosswächter",
+      "allegiance": "town",
+      "minPlayers": 5,
+      "secretPrompt": "Du kennst jeden verborgenen Durchgang in Villa Rabenhorst und weißt bereits, aus welchem Flügel der Spuk kam. In Runde 5 öffnest du den Geheimgang im Keller für wertvolle Beweise.",
+      "startingClues": [
+        "clue_wing_confirm"
+      ],
+      "personalGoal": {
+        "label": "Die Nerven im Team halten (Panik unter 70) und den Besessenen stellen.",
+        "conditions": [
+          {
+            "suspectAllegiance": "traitor"
+          },
+          {
+            "var": "panik",
+            "atMost": 69
+          }
+        ],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "cultist",
+      "name": "Der Schatten-Flüsterer",
+      "allegiance": "traitor",
+      "minPlayers": 6,
+      "secretPrompt": "Du hörst denselben Hausgeist wie {{rolePlayer:possessed|der Besessene}}! Decke {{rolePlayer:possessed|deinen Verbündeten}} unauffällig im Kreis, säe Zweifel an echten Spuren und lösche in Runde 7 heimlich alle Lichter.",
+      "personalGoal": {
+        "label": "Verhindern, dass der Besessene beim finalen Exorzismus gebannt wird.",
+        "conditions": [
+          {
+            "endingNotAllegiance": "town"
+          }
+        ],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "cameraman",
+      "name": "Der Dokumentarfilmer",
+      "allegiance": "neutral",
+      "minPlayers": 7,
+      "secretPrompt": "Deine Kamera läuft die ganze Nacht — das wird der größte Geister-Beweis aller Zeiten! Auf deiner Tonspur steckt schon ein Hinweis. Starte in Runde 8 deine Scheinwerfer-Enthüllung für deinen ganz eigenen Triumph!",
+      "startingClues": [
+        "clue_camera_tape"
+      ],
+      "personalGoal": {
+        "label": "Deine Scheinwerfer-Aufnahme in Runde 8 sichern und mindestens 5 Hinweise erreichen.",
+        "conditions": [
+          {
+            "flag": "skandal_enthuellt"
+          },
+          {
+            "var": "hinweise",
+            "atLeast": 5
+          }
+        ],
+        "bonusPoints": 40
+      }
+    },
+    {
+      "id": "archaeologist",
+      "name": "Die Archäologin",
+      "allegiance": "town",
+      "minPlayers": 8,
+      "secretPrompt": "Du suchst ein seltenes Artefakt in den Katakomben — nichts Böses, aber du willst das Siegel nicht unnötig zerstören. Du hast bereits Claras Schutz-Spur im Notizbuch. Nutze in Runde 6 dein Wissen über die Wandnische!",
+      "startingClues": [
+        "clue_talisman_confirm"
+      ],
+      "personalGoal": {
+        "label": "Die Villa verlassen, ohne dass das Katakomben-Siegel gewaltsam aufgebrochen wurde.",
+        "conditions": [
+          {
+            "notFlag": "siegel_gebrochen"
+          }
+        ],
+        "bonusPoints": 30
+      }
+    }
+  ],
+  "startNodeId": "r1_eingangshalle",
+  "nodes": {
+    "r1_eingangshalle": {
+      "id": "r1_eingangshalle",
+      "round": 1,
+      "act": 1,
+      "title": "Die verriegelte Eingangshalle",
+      "publicNarrative": "Donner grollt über Villa Rabenhorst, als die schweren Eichentüren hinter eurer Expedition wie von Geisterhand krachend ins Schloss fallen! Das rostige Riegelwerk friert sofort zu. Auf dem Marmorkamin züngeln bläuliche Flammen ohne Rauch. {{case:sceneDetail}} Auf der breiten Holztreppe flackert kurz das schemenhafte Echo von Haushälterin Greiner auf und flüstert eine Warnung: Der Hausgeist hat bereits einen von euch berührt! Vor Mitternacht müsst ihr den Spuk durchschauen und den Besessenen bannen.",
+      "privateInsights": [
+        {
+          "forRole": "possessed",
+          "secretText": "Ein kaltes Flüstern lenkt deine Gedanken, doch niemand ahnt etwas. Im Notizbuch liegt dein falsches Licht-Trugbild — zeige es erst, wenn die anderen anfangen, Spuren zu vergleichen."
+        },
+        {
+          "forRole": "medium",
+          "secretText": "Mit dem Flügel allein bleibt die halbe Expedition verdächtig. Vergleiche die Bordkarten im Notizbuch und finde heraus, wer die Licht-Spur und das Schutz-Utensil kennt."
+        },
+        {
+          "forRole": "scholar",
+          "secretText": "Die Zeichen in der Halle passen exakt zu den alten Chroniken im Notizbuch. Achte genau darauf, wer das Thema Bann-Reliquie auffällig schnell ablenkt."
+        },
+        {
+          "forRole": "exorcist",
+          "secretText": "Deine geweihte Tasche vibriert spürbar in der Kälte — weckt das falsche Misstrauen, gerätst du zuerst in Verdacht. Teile deine Licht-Spur klug!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Mut gegen den Spuk: Alle nehmen einen ruhigen Schluck (Wasser zählt genauso), setzen 1 Joker ein oder sagen laut in einem Satz, was sie beim Knall der Tür getan haben.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "In einem Satz laut sagen, wo du beim Türknall standest",
+        "onComplete": {
+          "panikDelta": -5
+        },
+        "onSkip": {
+          "panikDelta": 5
+        }
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 120,
+        "discussionPrompt": "Erste Minuten in der Geistervilla: Zieht ihr ruhig einen Schutzkreis am Kamin, rennt ihr sofort in den Spiegelsaal oder ruft ihr das Echo von Haushälterin Greiner direkt an?",
+        "choices": [
+          {
+            "id": "schutzkreis_ziehen",
+            "label": "Ruhig einen Schutzkreis am Kamin ziehen und die Halle prüfen"
+          },
+          {
+            "id": "spiegelsaal_rennen",
+            "label": "Sofort losstürmen und alle Türen zum Spiegelsaal aufreißen"
+          },
+          {
+            "id": "greiner_rufen",
+            "label": "Das Geister-Echo von Haushälterin Greiner sofort streng ansprechen",
+            "requiresSipsOrJoker": 1,
+            "alternativeLabel": "Dem Geister-Echo laut eine Frage stellen (statt Schluck)"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r1_greiner",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "greiner_rufen"
+          },
+          "keyDecision": "Geister-Echo von Haushälterin Greiner direkt eingeschüchtert",
+          "impactWeight": 2,
+          "resolutionText": "Ihr ruft das blasse Echo auf der Treppe energisch an. Die Gestalt zuckt wie ein Schatten im Wind zusammen, flüstert noch hastig etwas von einem kalten Luftzug und löst sich dann erschrocken auf. Immerhin bleibt die Halle ruhig genug für eine erste Séance.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": 10,
+            "setFlags": [
+              "greiner_verscheucht",
+              "halle_geschuetzt"
+            ]
+          },
+          "nextNodeId": "r2_seance"
+        },
+        {
+          "id": "r1_schutzkreis",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "schutzkreis_ziehen"
+          },
+          "keyDecision": "Schutzkreis in der Eingangshalle beruhigte die Geister-Aura",
+          "impactWeight": 3,
+          "resolutionText": "Mit ruhiger Hand schließt die Expedition einen engen Kreis vor den blauen Kaminflammen. Die klirrende Kälte weicht ein Stück zurück, und Haushälterin Greiners Echo nickt dankbar von der Galerie — diese Besonnenheit hilft euch später enorm.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "setFlags": [
+              "halle_geschuetzt"
+            ]
+          },
+          "nextNodeId": "r2_seance"
+        },
+        {
+          "id": "r1_flucht",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "spiegelsaal_rennen"
+          },
+          "keyDecision": "Panischer Aufbruch in den Spiegelsaal weckte den Hausgeist",
+          "impactWeight": 3,
+          "resolutionText": "Schritte poltern über das alte Parkett, Türen fliegen krachend auf, und kalte Zugluft bläst mehrere Kerzen aus. Im dunklen Spiegelsaal hallt plötzlich ein schrilles Klirren wider — ein hoher Wandspiegel reißt quer über die gesamte Fläche!",
+          "stateChanges": {
+            "panikDelta": 15,
+            "misstrauenDelta": 10,
+            "setFlags": [
+              "panik_start"
+            ]
+          },
+          "nextNodeId": "r2_spiegelsaal"
+        },
+        {
+          "id": "r1_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "keyDecision": "Zögern in der Halle ließ die Kälte ungebremst vordringen",
+          "impactWeight": 1,
+          "resolutionText": "Niemand aus der Expedition übernimmt rechtzeitig die Führung, während das unheimliche blaue Feuer im Kamin immer höher züngelt. Erschrockene Rufe treiben die Gruppe ungeordnet durch die hohe Flügeltür in den angrenzenden Spiegelsaal, wo die Schatten an den Wänden bereits unruhig tanzen.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 5,
+            "setFlags": [
+              "panik_start"
+            ]
+          },
+          "nextNodeId": "r2_spiegelsaal"
+        }
+      ]
+    },
+    "r2_seance": {
+      "id": "r2_seance",
+      "round": 2,
+      "act": 1,
+      "title": "Séance am Kamin",
+      "publicNarrative": "Im ruhigen, warmen Licht des geschützten Kamins legt das Medium behutsam seine Hände auf den runden, alten Holztisch. Die Luft in der Halle knistert vor statischer Spannung, und in der grauen Kaminasche zeichnen sich langsam feine Linien ab — deutliche Spuren von {{case:evidenceObject}} und einem seltsam versengten Schutz-Utensil. Während {{player:1|ein Gefährte}} wachsam die große Flügeltür bewacht, spürt jeder am Tisch den eisigen Hauch. Doch ein einziges geflüstertes Gegenwort reicht, um die Séance heimlich zu trüben.",
+      "privateInsights": [
+        {
+          "forRole": "medium",
+          "secretText": "Du spürst die genaue Form des versengten Schutz-Utensils! Wähle deine geheime Séance-Option, um diese harte Schutz-Spur direkt in dein Notizbuch zu sichern."
+        },
+        {
+          "forRole": "possessed",
+          "secretText": "Perfekter Moment: Mit deiner geheimen Sabotage-Wahl störst du unbemerkt den Schutzkreis und legst ein falsches Trugbild aus — für alle anderen siehst du völlig normal aus."
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Nerven in der Séance: Wer jetzt die Augen schließt und ruhig im Kreis bleibt (1 Schluck, 1 Joker oder laut eine Vermutung zum Ursprung des Fluchs teilt), empfängt ein klares Echo.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Eigene Fluch-Vermutung laut teilen (statt Schluck)",
+        "reward": {
+          "secretText": "Aus dem Kamin flüstert dir eine ferne Stimme Dr. Albrechts Warnung zu: Der Spuk begann durch {{case:motiveShort}}.",
+          "grantFlag": "hat_seance_echo"
+        },
+        "onComplete": {
+          "misstrauenDelta": -5
+        },
+        "onSkip": {
+          "panikDelta": 5
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 120,
+        "discussionPrompt": "Die Kerzenflammen zittern im Kreis: Konzentriert ihr euch auf die Zeichen am Kamin oder achtet ihr still darauf, wessen Schatten sich merkwürdig bewegt?",
+        "choices": [
+          {
+            "id": "zeichen_pruefen",
+            "label": "Die Aschezeichen am Kamin gemeinsam genau untersuchen"
+          },
+          {
+            "id": "schatten_beobachten",
+            "label": "Aufmerksam die Gesichter und Schatten der Runde beobachten"
+          },
+          {
+            "id": "medium_seance",
+            "label": "Geheim (Medium): Séance vertiefen & versengte Schutz-Spur sichern",
+            "onlyForRole": "medium",
+            "coverAs": "zeichen_pruefen"
+          },
+          {
+            "id": "besessener_trugbild",
+            "label": "Geheim (Besessener): Kreis heimlich stören & Trugbild auslegen",
+            "onlyForRole": "possessed",
+            "coverAs": "zeichen_pruefen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r2a_sabotage",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "besessener_trugbild"
+          },
+          "callbackHint": "Weil ihr in Runde 1 den Schutzkreis sauber gezogen habt, fällt die spätere Trugbild-Spur besonders scharf auf.",
+          "keyDecision": "Während der Séance wurde heimlich ein Trugbild in den Kreis gestreut",
+          "impactWeight": 3,
+          "resolutionText": "Ein eisiger Windstoß fährt plötzlich durch den geschlossenen Raum, die Kaminasche wirbelt auf! Eine Spur verwischt, und am Boden glimmt kurz ein falsches Licht-Zeichen. Niemand merkt, wer nachgeholfen hat — doch das Medium hat seinen echten Befund bereits notiert.",
+          "stateChanges": {
+            "misstrauenDelta": 10,
+            "setFlags": [
+              "falschspur_gestreut",
+              "seance_gelungen"
+            ],
+            "grantClues": [
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_burn",
+                "source": "Séance"
+              }
+            ]
+          },
+          "nextNodeId": "r3_aura_pruefung"
+        },
+        {
+          "id": "r2a_medium",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "medium_seance"
+          },
+          "callbackHint": "Weil ihr in Runde 1 ruhig den Schutzkreis gezogen habt, gelang die Séance des Mediums lückenlos.",
+          "keyDecision": "Ruhige Séance sicherte die versengte Schutz-Spur",
+          "impactWeight": 2,
+          "resolutionText": "Mit ruhiger, fester Stimme führt das Medium den gesamten Kreis sicher durch die eisige Kältewelle. Am alten Türrahmen tritt plötzlich deutlich der Asche-Abdruck des Täter-Schutzsymbols hervor! Keine Störung, kein Kontrollverlust — die Expedition geht gestärkt in die erste große Prüfung.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "setFlags": [
+              "seance_gelungen"
+            ],
+            "grantClues": [
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_burn",
+                "source": "Séance"
+              }
+            ]
+          },
+          "nextNodeId": "r3_aura_pruefung"
+        },
+        {
+          "id": "r2a_zeichen",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "zeichen_pruefen"
+          },
+          "resolutionText": "Gemeinsam leuchtet ihr mit ruhigen Händen den gesamten grauen Kaminrand aus und erkennt deutlich, dass der Hausgeist gezielt auf eines der mitgebrachten Schutz-Utensilien reagiert. Die Expedition rückt spürbar enger zusammen, um erstmals offen alle Beobachtungen des Abends zu prüfen.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "grantClues": [
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_burn",
+                "source": "Kamin-Fund"
+              }
+            ]
+          },
+          "nextNodeId": "r3_aura_pruefung"
+        },
+        {
+          "id": "r2a_schatten",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "schatten_beobachten"
+          },
+          "resolutionText": "Statt auf die feinen Linien in der Kaminasche zu achten, mustert jeder misstrauisch die langen Schatten seiner Nachbarn an der dunklen Wand. Zwei Gesichter wirken seltsam ungerührt von der eisigen Kälte. Der gegenseitige Argwohn wächst vor der ersten Aura-Prüfung spürbar.",
+          "stateChanges": {
+            "misstrauenDelta": 10,
+            "grantClues": [
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_burn",
+                "source": "Kamin-Fund"
+              }
+            ]
+          },
+          "nextNodeId": "r3_aura_pruefung"
+        },
+        {
+          "id": "r2a_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Unsicher flüstern aufgeregte Stimmen im Kreis durcheinander, während die dicken Wachskerzen am Tisch bedenklich tiefer brennen. Immerhin prägt sich das Medium noch rasch den blassen Asche-Abdruck am alten Türrahmen ein, bevor die gesamte Expedition zur ersten Prüfung schreitet.",
+          "stateChanges": {
+            "panikDelta": 5,
+            "grantClues": [
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_burn",
+                "source": "Kamin-Fund"
+              }
+            ]
+          },
+          "nextNodeId": "r3_aura_pruefung"
+        }
+      ]
+    },
+    "r2_spiegelsaal": {
+      "id": "r2_spiegelsaal",
+      "round": 2,
+      "act": 1,
+      "title": "Scherben im Spiegelsaal",
+      "publicNarrative": "Im hohen, staubigen Spiegelsaal wirft der volle Mond blasses, silbriges Licht auf ein halbes Dutzend mannshoher Spiegel in vergoldeten Rahmen. In der Mitte des Raums steht ein antikes Messing-Grammophon, und direkt daneben liegt eine unbeschädigte Wachswalze von Dr. Albrecht! Doch plötzlich zeigt der größte Spiegel hinter euch die blasse Gestalt des stummen Spiegel-Butlers — und eines eurer Spiegelbilder bewegt sich eine Sekunde zu spät. Zugleich ruft {{player:2|ein Gefährte}} aus der Halle herüber, dass am Kamin noch frische Asche-Spuren warten.",
+      "privateInsights": [
+        {
+          "forRole": "possessed",
+          "secretText": "Wenn Dr. Albrechts Walze abgespielt wird, fliegt der Fluch-Ursprung auf! Zerschlage in deiner geheimen Aktion den Spiegel samt Walze und streue ein Trugbild."
+        },
+        {
+          "forRole": "medium",
+          "secretText": "Während alle auf den Spiegel starren, kannst du mit deiner geheimen Option kurz zum Kamin zurückgehen und die Schutz-Spur retten."
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Blick in den Spiegel: Wer jetzt nicht wegzuckt (1 Schluck, 1 Joker oder 5 Sekunden ruhig seinem Gegenüber in die Augen schaut), erkennt die Beschriftung auf Dr. Albrechts Walze.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "5 Sekunden ruhigen Blickkontakt halten (statt Schluck)",
+        "reward": {
+          "secretText": "Auf der Etikette der Wachswalze steht klar der Ursprung des Spuks: {{case:motiveShort}}!",
+          "grantFlag": "hoerte_grammophon",
+          "grantClue": {
+            "clueId": "clue_grammophon",
+            "source": "Wachswalze"
+          }
+        },
+        "onComplete": {
+          "panikDelta": -5
+        },
+        "onSkip": {
+          "panikDelta": 10
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 120,
+        "discussionPrompt": "Der Spiegel flackert, die Wachswalze liegt offen auf dem Tisch: Sichert ihr zuerst die Aufnahme oder zieht ihr alle geordnet in die Halle zurück?",
+        "choices": [
+          {
+            "id": "walze_sichern",
+            "label": "Sofort Dr. Albrechts Wachswalze vom Tisch sichern"
+          },
+          {
+            "id": "saal_beruhigen",
+            "label": "Ruhe bewahren und die Gruppe geordnet sammeln"
+          },
+          {
+            "id": "besessener_spiegel_bruch",
+            "label": "Geheim (Besessener): Spiegel & Walze im Gedränge zerbrechen & Trugbild streuen",
+            "onlyForRole": "possessed",
+            "coverAs": "walze_sichern"
+          },
+          {
+            "id": "medium_schnellblick",
+            "label": "Geheim (Medium): Rasch am Kamin die Schutz-Spur sichern",
+            "onlyForRole": "medium",
+            "coverAs": "saal_beruhigen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r2b_spiegel_bruch",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "besessener_spiegel_bruch"
+          },
+          "callbackHint": "Weil in Runde 1 Panik im Spiegelsaal ausbrach, konnte der Besessene die Wachswalze unbemerkt zerbrechen.",
+          "keyDecision": "Spiegel und Wachswalze zersplitterten im Tumult",
+          "impactWeight": 3,
+          "resolutionText": "Ein lauter Schlag erschüttert das Glas! Der große Wandspiegel zerspringt in hundert Scherben, und unter einem Schuh knackt Dr. Albrechts Wachswalze entzwei. Zwischen den Splittern flimmert nur ein seltsames Trugbild auf. Wer hat hier nachgeholfen?",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 15,
+            "setFlags": [
+              "spiegel_zerbrochen",
+              "falschspur_gestreut"
+            ],
+            "grantClues": [
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_burn",
+                "source": "Kamin-Blick"
+              }
+            ]
+          },
+          "nextNodeId": "r3_aura_pruefung"
+        },
+        {
+          "id": "r2b_medium",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "medium_schnellblick"
+          },
+          "resolutionText": "Während sich der kalte Spiegelsaal hinter euch langsam wieder beruhigt, sichert das Medium am Kamin der Eingangshalle rasch den unverkennbaren Asche-Abdruck des Schutz-Utensils. Die Gestalt des Spiegel-Butlers verblasst im dunklen Glas — jetzt steht die erste große Aura-Prüfung an.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": [
+              "seance_gelungen"
+            ],
+            "grantClues": [
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_burn",
+                "source": "Kamin-Blick"
+              }
+            ]
+          },
+          "nextNodeId": "r3_aura_pruefung"
+        },
+        {
+          "id": "r2b_walze",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "walze_sichern"
+          },
+          "resolutionText": "Eine blitzschnelle Hand rettet Dr. Albrechts kostbare Wachswalze, nur einen Herzschlag bevor der kleine Beistelltisch scheppernd umkippt! Kurz knistert das alte Grammophon auf und verrät ein klares Stück vom wahren Fluch-Motiv. Der Spiegel-Butler verneigt sich stumm und verschwindet im Glas.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "grantClues": [
+              {
+                "to": "choosers:walze_sichern",
+                "clueId": "clue_grammophon",
+                "source": "Grammophon"
+              },
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_burn",
+                "source": "Kamin-Fund"
+              }
+            ]
+          },
+          "nextNodeId": "r3_aura_pruefung"
+        },
+        {
+          "id": "r2b_beruhigen",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "saal_beruhigen"
+          },
+          "resolutionText": "Mit besonnenen, klaren Worten bringt ihr die aufgeschreckte Expedition wieder zusammen und verlasst den unruhig flimmernden Spiegelsaal in geschlossener Reihe. Die schlimmste Kälte weicht langsam aus den Knochen, doch Dr. Albrechts geheimnisvolle Aufnahme bleibt fürs Erste leider ungespielt.",
+          "stateChanges": {
+            "panikDelta": -10,
+            "grantClues": [
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_burn",
+                "source": "Kamin-Fund"
+              }
+            ]
+          },
+          "nextNodeId": "r3_aura_pruefung"
+        },
+        {
+          "id": "r2b_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Hektische Stimmen überschlagen sich vor den plötzlich beschlagenen, eisigen Spiegeln, doch niemand aus der Gruppe handelt wirklich entschlossen. Schließlich zieht sich die fröstelnde Expedition Schritt für Schritt in die große Eingangshalle zurück — das gegenseitige Misstrauen ist bereits spürbar erwacht.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 5,
+            "grantClues": [
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_burn",
+                "source": "Kamin-Fund"
+              }
+            ]
+          },
+          "nextNodeId": "r3_aura_pruefung"
+        }
+      ]
+    },
+    "r3_aura_pruefung": {
+      "id": "r3_aura_pruefung",
+      "round": 3,
+      "act": 1,
+      "title": "Erste Aura-Prüfung",
+      "publicNarrative": "Um den langen, abgenutzten Holztisch der Eingangshalle flackern Laternen und Taschenlampen im kalten Zugwind, der unter der schweren Haustür hindurchkriecht. Jetzt legt die Expedition erstmals ihre Karten offen auf den Tisch: Wer erkundete vorhin welchen Flügel der Villa, welches Licht flackerte verdächtig auf, und wer verhielt sich beim ersten Erwachen des Spuks ({{case:timeOfDeath}}) merkwürdig? Öffnet euer Notizbuch und zeigt verlässlichen Gefährten gezielt eine echte Spur — aber bleibt wachsam vor Trugbildern des Hausgeists!",
+      "privateInsights": [
+        {
+          "requiresFlag": "greiner_verscheucht",
+          "secretText": "Die Galerie über euch bleibt leer. Weil ihr Haushälterin Greiners Echo in Runde 1 so schroff angerufen habt, zeigt sie euch jetzt keinen Weg."
+        },
+        {
+          "requiresFlag": "halle_geschuetzt",
+          "secretText": "Oben am Geländer flüstert Haushälterin Greiner dir leise zu: Hütet euch vor dem, der zu rasch auf einen Unschuldigen zeigt — der Geist liebt frühe Zwietracht."
+        },
+        {
+          "requiresFlag": "spiegel_zerbrochen",
+          "secretText": "Ohne den intakten Spiegel und die Wachswalze fehlt euch ein wichtiger Beleg. Umso wichtiger sind jetzt eure drei harten Bordkarten-Merkmale."
+        }
+      ],
+      "drinkingHook": {
+        "type": "interrogation_bailout",
+        "targets": "random_one",
+        "publicInstruction": "Im Lichtkegel: {{hookTarget}} spricht jetzt offen vor dem Kreis — 1 Schluck (oder Joker / 15 Sekunden erklären, wessen Aura gerade am ruhigsten wirkt) stärkt das Vertrauen.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "15 Sekunden laut eine Person am Tisch einschätzen",
+        "reward": {
+          "secretText": "Deine ruhige Stimme beruhigt die Gruppe — in Akt II genießt du spürbaren Vertrauensvorschuss.",
+          "grantFlag": "alibi_gewaehrt"
+        },
+        "onComplete": {
+          "misstrauenDelta": -5
+        },
+        "onSkip": {
+          "misstrauenDelta": 10
+        }
+      },
+      "interaction": {
+        "mode": "suspect_vote",
+        "deadlineSec": 180,
+        "discussionPrompt": "Erste Aura-Abstimmung! Vergleicht Ausrüstung und erste Spuk-Spuren: Wen haltet ihr nach Akt I für besessen?",
+        "choices": []
+      },
+      "branches": [
+        {
+          "id": "r3_besessener_visier",
+          "trigger": {
+            "type": "suspect_has_allegiance",
+            "allegiance": "traitor"
+          },
+          "callbackHint": "Euer Gespür sitzt — der Druck zwingt die Expedition offensiv weiter ins alte Gewächshaus.",
+          "keyDecision": "Bereits in der ersten Aura-Prüfung den richtigen Besessenen ins Visier genommen",
+          "impactWeight": 3,
+          "resolutionText": "Alle Kerzenflammen auf dem Holztisch zucken für einen Herzschlag grell violett auf, als die Mehrheit entschlossen auf {{suspect}} zeigt! {{suspect}} wehrt den schweren Vorwurf äußerlich kühl ab, doch der Druck sitzt tief. Statt weiter zu streiten, stößt die Gruppe die Glastür zum verwilderten Gewächshaus auf.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": 10,
+            "setFlags": [
+              "r3_taeter_verdacht"
+            ],
+            "rememberEvent": {
+              "kind": "r3_accused",
+              "text": "{{suspect}} geriet bei der ersten Aura-Prüfung schwer unter Verdacht."
+            }
+          },
+          "nextNodeId": "r4_gewaechshaus"
+        },
+        {
+          "id": "r3_unschuldiger",
+          "trigger": {
+            "type": "suspect_has_allegiance",
+            "allegiance": "town"
+          },
+          "keyDecision": "Ein unschuldiges Mitglied wurde bei der Aura-Prüfung verdächtigt",
+          "impactWeight": 3,
+          "resolutionText": "Misstrauische, verhärtete Blicke richten sich geschlossen auf {{suspect}}, während draußen ein greller weißer Blitz den ganzen Saal für eine Sekunde taghell erleuchtet. Alle verzweifelten Beteuerungen verhallen im hitzigen Streit — genau die bittere Zwietracht, von der der Hausgeist lebt!",
+          "stateChanges": {
+            "misstrauenDelta": 15,
+            "setFlags": [
+              "r3_falscher_verdacht"
+            ],
+            "grantPlayerFlags": [
+              {
+                "to": "suspect",
+                "flag": "zu_unrecht_beschuldigt"
+              }
+            ],
+            "rememberEvent": {
+              "kind": "r3_accused",
+              "text": "{{suspect}} wurde bei der Aura-Prüfung schwer belastet."
+            }
+          },
+          "nextNodeId": "r4_schatten_saal"
+        },
+        {
+          "id": "r3_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Bitteres Unentschieden im flackernden Kerzenkreis! Zwei misstrauische Lager starren sich über die kalten Laternen hinweg argwöhnisch an, ohne sich auch nur annähernd auf einen Namen zu einigen. Ein eisiger Zug fährt durch die alte Villa, während sich die Expedition weiter spaltet.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 10,
+            "setFlags": [
+              "r3_falscher_verdacht"
+            ],
+            "rememberEvent": {
+              "kind": "r3_accused",
+              "text": "Die erste Aura-Prüfung endete ohne klaren Verdacht."
+            }
+          },
+          "nextNodeId": "r4_schatten_saal"
+        }
+      ]
+    },
+    "r4_gewaechshaus": {
+      "id": "r4_gewaechshaus",
+      "round": 4,
+      "act": 2,
+      "title": "Das verwilderte Gewächshaus",
+      "publicNarrative": "Schwerer Nachtregen prasselt unaufhörlich gegen das brüchige, von Efeu überwucherte Glasdach des alten Wintergartens. Unter einem zerbrochenen Pflanztisch liegt Gärtner Jakobs abgenutztes, in Leder gebundenes Tagebuch — klamm von der Nachtluft, aber noch erstaunlich gut lesbar! Direkt daneben ruht im feuchten Boden eine alte Steinplatte mit einem unversehrten Katakomben-Siegel, die den schmalen Eingang zum dunklen Geheimgang bedeckt. Am anderen Ende des Wintergartens windet sich eine eiserne Wendeltreppe direkt hinauf in Dr. Albrechts staubige Bibliothek.",
+      "privateInsights": [
+        {
+          "forRole": "exorcist",
+          "secretText": "Wenn du jetzt heimlich das Gewächshaus mit deiner Reliquie weihst, reinigst du die Luft, entlastest dich selbst und sicherst Gärtner Jakobs Licht-Bestätigung!"
+        },
+        {
+          "forRole": "archaeologist",
+          "secretText": "Halt — wenn die Gruppe das alte Katakomben-Siegel gewaltsam aufbricht, geht dein persönliches Ziel verloren! Überrede sie, lieber Jakobs Tagebuch zu prüfen."
+        }
+      ],
+      "drinkingHook": {
+        "type": "secret_pact",
+        "publicInstruction": "Zwischen den dunklen Farnen schließen zwei Gefährten still einen geheimen Schutz-Pakt. Niemand sonst erfährt, wer verbündet ist.",
+        "privateInstruction": "Geheimer Schutz-Pakt mit {{pactPartner}}: Tauscht unauffällig ein Nicken aus und bestätigt beide (1 Schluck, 1 Joker oder stilles Handzeichen), um später ein gemeinsames Schutz-Wissen zu erhalten.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Stilles Handzeichen tauschen (statt Schluck)",
+        "onComplete": {
+          "grantPlayerFlags": [
+            {
+              "to": "hookTargets",
+              "flag": "pact_verbuendete"
+            }
+          ]
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Gärtner Jakobs Tagebuch und die versiegelte Steinplatte liegen vor euch: Prüft ihr in Ruhe das Tagebuch oder brecht ihr das Siegel zu den Katakomben auf?",
+        "choices": [
+          {
+            "id": "tagebuch_lesen",
+            "label": "Gärtner Jakobs Tagebuch ruhig studieren und in die Bibliothek gehen"
+          },
+          {
+            "id": "siegel_aufbrechen",
+            "label": "Das alte Katakomben-Siegel unter der Steinplatte gewaltsam aufbrechen"
+          },
+          {
+            "id": "exorzist_weihe",
+            "label": "Geheim (Exorzist): Gewächshaus weihen & Jakobs Licht-Notiz freilegen",
+            "onlyForRole": "exorcist",
+            "coverAs": "tagebuch_lesen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r4a_weihe",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "exorzist_weihe"
+          },
+          "callbackHint": "Weil ihr in Runde 3 entschlossen geblieben seid, wirkt die Weihe des Exorzisten mit voller Kraft.",
+          "keyDecision": "Gewächshaus geweiht — Gärtner Jakobs echte Licht-Spur gesichert",
+          "impactWeight": 3,
+          "resolutionText": "Ein warmes, ruhiges Leuchten streift über die beschlagenen Glasscheiben! Der modrige Schatten weicht zurück, und auf der letzten Seite von Gärtner Jakobs Tagebuch wird eine klare Notiz sichtbar. Euer Weg führt zielstrebig hinab in den Geheimgang.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": -5,
+            "setFlags": [
+              "raum_geweiht"
+            ],
+            "grantClues": [
+              {
+                "to": "role:exorcist",
+                "clueId": "clue_light_confirm",
+                "source": "Raum-Weihe"
+              }
+            ]
+          },
+          "nextNodeId": "r5_geheimgang"
+        },
+        {
+          "id": "r4a_siegel",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "siegel_aufbrechen"
+          },
+          "keyDecision": "Katakomben-Siegel gewaltsam aufgebrochen — alte Kälte strömte hervor",
+          "impactWeight": 2,
+          "resolutionText": "Mit einem lauten, unheilvollen Knirschen zerbricht das jahrzehntealte Wachs- und Steinsiegel unter euren Händen! Eiskalte, modrige Kellerluft schlägt euch sofort entgegen, doch darunter liegt ein vergessenes Bündel Notizen zum Fluch. Die Panik steigt, während ihr vorsichtig in den Geheimgang hinabsteigt.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": 10,
+            "misstrauenDelta": 10,
+            "setFlags": [
+              "siegel_gebrochen"
+            ]
+          },
+          "nextNodeId": "r5_geheimgang"
+        },
+        {
+          "id": "r4a_tagebuch",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "tagebuch_lesen"
+          },
+          "resolutionText": "Besonnen lasst ihr das alte Steinsiegel völlig unberührt und entziffert stattdessen Gärtner Jakobs sorgfältige, zittrige Einträge. Sie verweisen eindeutig auf Dr. Albrechts geheime Bann-Chronik im Obergeschoss. Mit merklich ruhigerem Puls steigt die Gruppe die eiserne Wendeltreppe zur Bibliothek hinauf.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5
+          },
+          "nextNodeId": "r5_bibliothek"
+        },
+        {
+          "id": "r4a_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Zwischen feuchten, herabhängenden Ranken und lautem Regenprasseln auf dem Glasdach kann sich die uneinige Expedition nicht rasch entscheiden. Schließlich tastet ihr euch gemeinsam über die knarrende eiserne Wendeltreppe hinauf Richtung Bibliothek, während hinter euch ein hohes Glasfenster bedrohlich zittert.",
+          "stateChanges": {
+            "panikDelta": 5
+          },
+          "nextNodeId": "r5_bibliothek"
+        }
+      ]
+    },
+    "r4_schatten_saal": {
+      "id": "r4_schatten_saal",
+      "round": 4,
+      "act": 2,
+      "title": "Schatten im Spiegelsaal",
+      "publicNarrative": "Nach der hitzigen, zerfahrenen ersten Aura-Prüfung herrscht eine seltsam eisige Kälte zwischen den Gefährten. {{event:r3_accused|Die Expedition ist spürbar und tief gespalten.}} Oben in der dunklen, staubigen Holzgalerie knarrt plötzlich ein loses Brett unter unsichtbaren Schritten, und aus dem Obergeschoss klingt für einen kurzen Moment das leise Kratzen einer alten Grammophon-Nadel herab. Zugleich schwingt unten die schmale Kellertür zum Geheimgang langsam einen Spalt weit auf. Ihr müsst wählen: hinauf in Dr. Albrechts Bibliothek oder hinab in den Geheimgang?",
+      "privateInsights": [
+        {
+          "requiresFlag": "zu_unrecht_beschuldigt",
+          "secretText": "Weil dich das Team in Runde 3 zu Unrecht verdächtigte, winkt dir der stumme Spiegel-Butler im Glas zu und deutet eindeutig auf Claras Geheimgang und die Schutz-Utensilien!"
+        },
+        {
+          "forRole": "exorcist",
+          "secretText": "Immer wieder mustern die anderen misstrauisch deine Reliquien. Du kannst den Saal jetzt offen weihen (entlastet dich + Licht-Spur) oder deine Reliquien unauffällig verborgen halten."
+        }
+      ],
+      "drinkingHook": {
+        "type": "secret_pact",
+        "publicInstruction": "Im Halbdunkel der Galerie tauschen zwei Gefährten still ein Schutz-Zeichen aus. Niemand sonst weiß, wer verbündet ist.",
+        "privateInstruction": "Geheimer Schutz-Pakt mit {{pactPartner}}: Bestätigt beide diskret (1 Schluck, 1 Joker oder stilles Handzeichen), um später eine gemeinsame Schutz-Info zu erhalten.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Stilles Handzeichen geben (statt Schluck)",
+        "onComplete": {
+          "grantPlayerFlags": [
+            {
+              "to": "hookTargets",
+              "flag": "pact_verbuendete"
+            }
+          ]
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Wohin wendet sich die gespaltene Gruppe nach dem Streit: hinauf in Dr. Albrechts Bibliothek oder hinunter in den verborgenen Geheimgang?",
+        "choices": [
+          {
+            "id": "zur_bibliothek",
+            "label": "Hinauf in Dr. Albrechts Bibliothek steigen und die Chronik prüfen"
+          },
+          {
+            "id": "zum_geheimgang",
+            "label": "Durch die offene Kellertür hinab in den Geheimgang steigen"
+          },
+          {
+            "id": "exorzist_offen_weihen",
+            "label": "Geheim (Exorzist): Raum offen weihen & Gärtner Jakobs Licht-Spur prüfen",
+            "onlyForRole": "exorcist",
+            "coverAs": "zum_geheimgang"
+          },
+          {
+            "id": "exorzist_verbergen",
+            "label": "Geheim (Exorzist): Reliquien unauffällig verbergen und Verdacht senken",
+            "onlyForRole": "exorcist",
+            "coverAs": "zur_bibliothek"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r4b_weihe",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "exorzist_offen_weihen"
+          },
+          "callbackHint": "Nach dem hitzigen Streit in Runde 3 bricht die offene Weihe des Exorzisten endlich den Bann des Misstrauens.",
+          "keyDecision": "Offene Weihe beruhigte den Saal und öffnete den Weg in den Geheimgang",
+          "impactWeight": 3,
+          "resolutionText": "Ein klarer, warmer und ruhiger Schein zieht durch den eisigen Saal! Das unheimliche Flüstern in den dunklen Ecken verstummt augenblicklich, und an der kalten Schwelle zum Keller blitzt Gärtner Jakobs Licht-Hinweis deutlich auf. Geschlossen steigt ihr hinab in den Geheimgang.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": -10,
+            "setFlags": [
+              "raum_geweiht"
+            ],
+            "grantClues": [
+              {
+                "to": "role:exorcist",
+                "clueId": "clue_light_confirm",
+                "source": "Raum-Weihe"
+              }
+            ]
+          },
+          "nextNodeId": "r5_geheimgang"
+        },
+        {
+          "id": "r4b_verborgen",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "exorzist_verbergen"
+          },
+          "keyDecision": "Wichtige Bann-Utensilien blieben aus Vorsicht verborgen",
+          "impactWeight": 2,
+          "resolutionText": "Niemand aus dem Kreis traut sich mehr, seine Karten oder Geheimnisse offen zu zeigen, während ein eisiger Luftzug über die knarrenden Stufen streicht. Die langen Schatten im feuchten Geheimgang wirken noch dichter und bedrohlicher, als die Expedition zögernd hinabsteigt.",
+          "stateChanges": {
+            "misstrauenDelta": 10,
+            "setFlags": [
+              "reliquie_verborgen"
+            ]
+          },
+          "nextNodeId": "r5_geheimgang"
+        },
+        {
+          "id": "r4b_bibliothek",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "zur_bibliothek"
+          },
+          "resolutionText": "Mit erhobenen Taschenlampen folgt ihr dem leisen, rhythmischen Knistern die knarrende Holztreppe hinauf in die staubige Bibliothek. Hohe, dunkle Bücherregale ragen bis unter das hohe Dach, und mitten auf dem Lesepult wartet tatsächlich Dr. Albrechts altes Messing-Grammophon.",
+          "stateChanges": {
+            "hinweiseDelta": 1
+          },
+          "nextNodeId": "r5_bibliothek"
+        },
+        {
+          "id": "r4b_geheimgang",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "zum_geheimgang"
+          },
+          "resolutionText": "Mit hochgehaltenen Lichtern und eng beieinander steigt ihr über feuchte, glitschige Steinstufen hinab in den schmalen Geheimgang tief unter der Villa. In die kalten Wände sind uralte Bann-Zeichen eingeritzt, und direkt dahinter liegt Claras vergessenes unterirdisches Versteck.",
+          "stateChanges": {
+            "misstrauenDelta": 5
+          },
+          "nextNodeId": "r5_geheimgang"
+        },
+        {
+          "id": "r4b_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Nach langem, gereiztem Hin und Her im eisigen Zugwind schlägt die schmale Kellertür plötzlich wie von Geisterhand krachend wieder zu. Zähneknirschend und misstrauisch folgt die Expedition dem einzigen freien Weg die knarrende Treppe hinauf in Dr. Albrechts Bibliothek.",
+          "stateChanges": {
+            "panikDelta": 10
+          },
+          "nextNodeId": "r5_bibliothek"
+        }
+      ]
+    },
+    "r5_bibliothek": {
+      "id": "r5_bibliothek",
+      "round": 5,
+      "act": 2,
+      "title": "Dr. Albrechts Bibliothek",
+      "publicNarrative": "Tausende verstaubte, nach altem Papier riechende Lederbände füllen die hohe, zweistöckige Bibliothek von Villa Rabenhorst. Mitten auf dem schweren Eichentisch steht Dr. Albrechts glänzendes Messing-Grammophon, und gleich daneben liegen aufgeschlagene Bann-Chroniken voller handgeschriebener Randnotizen. Ein blasser Mondlichtstrahl fällt genau auf einen versteckten Wandschrank hinter der Bücherei! Hier erfahrt ihr endlich, aus welchem Flügel die erste Welle des Spuks kam — doch der Hausgeist reagiert gereizt, wenn ihr zu hektisch in den Schriften wühlt.",
+      "privateInsights": [
+        {
+          "requiresFlag": "panik_start",
+          "secretText": "Weil in Runde 1 Panik ausbrach, springt die Grammophon-Nadel wild und Bücher fallen aus den Regalen — ohne fachkundiges Eingreifen verliert ihr hier die Nerven!"
+        },
+        {
+          "requiresFlag": "halle_geschuetzt",
+          "secretText": "Dank eures Schutzkreises aus Runde 1 bleibt die Bibliothek bemerkenswert ruhig — Dr. Albrechts Aufnahme läuft klar und nennt euch den Flügel!"
+        },
+        {
+          "forRole": "scholar",
+          "secretText": "Deine große Szene im Obergeschoss: Entziffere mit deiner geheimen Gelehrten-Aktion die alte Bann-Chronik völlig fehlerfrei und sichere die bestätigte Flügel-Spur fürs Notizbuch!"
+        },
+        {
+          "forRole": "warden",
+          "secretText": "Du kennst noch den alten, geheimen Federmechanismus hinter dem hohen Bücherregal! Öffne ihn mit deiner Spezialaktion, um Claras bestätigte Schutz-Spur zu sichern."
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Kühler Kopf zwischen den Regalen: Alle nehmen einen ruhigen Schluck (Wasser zählt genauso), setzen 1 Joker ein oder nennen kurz ihren aktuellen Hauptverdacht.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Aktuellen Hauptverdacht in einem Satz nennen (statt Schluck)",
+        "onComplete": {
+          "panikDelta": -10
+        },
+        "onSkip": {
+          "panikDelta": 5
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Die alte Chronik und das Grammophon warten auf euch: Geht ihr behutsam und systematisch vor oder reißt ihr hastig alle Schubladen auf?",
+        "choices": [
+          {
+            "id": "chronik_ruhig",
+            "label": "Grammophon behutsam abspielen und Chronik sauber prüfen"
+          },
+          {
+            "id": "regale_aufreissen",
+            "label": "Hektisch alle Regale und Geheimfächer nach der Reliquie durchwühlen"
+          },
+          {
+            "id": "gelehrter_entziffern",
+            "label": "Geheim (Gelehrter): Bann-Chronik präzise entziffern",
+            "onlyForRole": "scholar",
+            "coverAs": "chronik_ruhig"
+          },
+          {
+            "id": "waechter_geheimfach",
+            "label": "Geheim (Wächter): Geheimmechanismus hinter dem Bücherregal öffnen",
+            "onlyForRole": "warden",
+            "coverAs": "chronik_ruhig"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r5a_gelehrter",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "gelehrter_entziffern"
+          },
+          "callbackHint": "Die genaue Übersetzung des Gelehrten entlarvt die wahre Bewegungsrichtung des Spuks.",
+          "keyDecision": "Gelehrter entzifferte die Bann-Chronik und bestätigte den Flügel",
+          "impactWeight": 3,
+          "resolutionText": "Mit geübtem, ruhigem Blick übersetzt der Gelehrte die verblassten lateinischen Randnotizen direkt neben dem Grammophon. Jedes einzelne Wort sitzt: Die erste Kältewelle strömte eindeutig aus einem ganz bestimmten Flügel der Villa! Ein entscheidender Durchbruch wandert sofort ins Notizbuch.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "setFlags": [
+              "chronik_gelesen"
+            ],
+            "grantClues": [
+              {
+                "to": "role:scholar",
+                "clueId": "clue_wing_confirm",
+                "source": "Bann-Chronik"
+              }
+            ]
+          },
+          "nextNodeId": "r6_claras_tagebuch"
+        },
+        {
+          "id": "r5a_waechter",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "waechter_geheimfach"
+          },
+          "keyDecision": "Schlosswächter öffnete das Geheimfach hinter dem Bücherregal",
+          "impactWeight": 2,
+          "resolutionText": "Ein leises, metallisches Klicken ertönt, und das hohe Eichenregal schwingt langsam einen schmalen Spalt weit auf! Im trockenen Versteck liegt eine alte Notiz von Clara von Rabenhorst, die das Schutz-Utensil des Besessenen klar bestätigt. Die Expedition schöpft neuen Mut.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": [
+              "geheimfach_offen"
+            ],
+            "grantClues": [
+              {
+                "to": "role:warden",
+                "clueId": "clue_talisman_confirm",
+                "source": "Geheimfach"
+              }
+            ]
+          },
+          "nextNodeId": "r6_claras_tagebuch"
+        },
+        {
+          "id": "r5a_ruhig_geschuetzt",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "chronik_ruhig"
+          },
+          "conditions": [
+            {
+              "flag": "halle_geschuetzt"
+            }
+          ],
+          "callbackHint": "Weil ihr in Runde 1 den Schutzkreis gezogen habt, läuft Dr. Albrechts Aufnahme glasklar durch.",
+          "keyDecision": "Ruhe aus Runde 1 hielt den Spuk während der Aufnahme fern",
+          "impactWeight": 3,
+          "resolutionText": "Ohne jede Störung und ohne ein Zittern dreht sich die alte Wachswalze unter der Nadel. Dr. Albrechts ruhige Stimme hallt klar durch die Bibliothek und bestätigt genau, in welchem Flügel der Hausgeist erstmals Fuß fasste! Ein gewaltiger Schritt Richtung Exorzismus.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "setFlags": [
+              "chronik_gelesen"
+            ],
+            "grantClues": [
+              {
+                "to": "choosers:chronik_ruhig",
+                "clueId": "clue_wing_confirm",
+                "source": "Dr. Albrecht"
+              }
+            ]
+          },
+          "nextNodeId": "r6_claras_tagebuch"
+        },
+        {
+          "id": "r5a_ruhig_panik",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "chronik_ruhig"
+          },
+          "callbackHint": "Weil in Runde 1 Panik ausbrach, zerreißt eine Kälteböe die Grammophon-Aufnahme.",
+          "resolutionText": "Kaum setzt die feine Nadel auf dem Wachs auf, fährt ein gewaltiger eisiger Stoß durch die gesamte Bibliothek! Schwere Bücher stürzen polternd aus den Regalen zu Boden, und alle Lichter flackern gefährlich auf — der Abstieg in die stockfinsteren Katakomben ruft.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 5
+          },
+          "nextNodeId": "r6_katakomben_dunkel"
+        },
+        {
+          "id": "r5a_hektisch",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "regale_aufreissen"
+          },
+          "resolutionText": "Schubladen fliegen krachend auf, schwere alte Lederbücher prasseln laut von den Regalen — ein hoher Messingleuchter kippt um, und schlagartig verlöschen alle Lampen im gesamten Obergeschoss! In völliger Dunkelheit tastet ihr euch schwer atmend hinunter Richtung Katakomben.",
+          "stateChanges": {
+            "panikDelta": 15,
+            "misstrauenDelta": 10
+          },
+          "nextNodeId": "r6_katakomben_dunkel"
+        },
+        {
+          "id": "r5a_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Während ihr vor dem alten Messing-Grammophon uneins zögert und leise streitet, schlägt plötzlich die schwere Bibliothekstür krachend zu und sämtliche Lichter gehen schlagartig aus. Im schwachen, blassen Mondschein bleibt euch nur der eilige Abstieg in die kalten Katakomben.",
+          "stateChanges": {
+            "panikDelta": 10
+          },
+          "nextNodeId": "r6_katakomben_dunkel"
+        }
+      ]
+    },
+    "r5_geheimgang": {
+      "id": "r5_geheimgang",
+      "round": 5,
+      "act": 2,
+      "title": "Der Geheimgang im Keller",
+      "publicNarrative": "Feuchte, von grünem Moos überzogene Steinstufen führen tief hinab unter das uralte Fundament von Villa Rabenhorst. Auf einem niedrigen steinernen Altar liegt eine schwere, rostige Metallkassette mit Gärtner Jakobs eingravierten Initialen — doch eine ganze Seite seines Ritualplans wurde frisch herausgerissen! Nur noch der obere, ausgefranste Rand hängt locker unter dem eisernen Riegel. Kalte Wassertropfen hallen gleichmäßig durch das dunkle Gewölbe, während ihr spürt, wie nah die Bann-Reliquie und die Wahrheit bereits sind.",
+      "privateInsights": [
+        {
+          "requiresFlag": "raum_geweiht",
+          "secretText": "Weil in Runde 4 die Weihe gelang, weicht der Schatten vom Altar — die Inschrift verrät euch ohne Widerstand die bestätigte Licht-Spur!"
+        },
+        {
+          "requiresFlag": "reliquie_verborgen",
+          "secretText": "Weil in Runde 4 die Reliquien verborgen blieben, flackern die Schatten um den Altar unruhig — vorsicht vor voreiligem Verdacht gegen den Exorzisten!"
+        },
+        {
+          "forRole": "scholar",
+          "secretText": "Deine große Ermittlungs-Szene unter der Villa: Entziffere mit deiner geheimen Gelehrten-Aktion die alte Inschrift am Steinaltar und sichere die bestätigte Licht-Spur."
+        },
+        {
+          "forRole": "warden",
+          "secretText": "Du kennst noch den verborgenen, lockeren Schlüsselstein im alten Kellergewölbe! Öffne ihn mit deiner Spezialaktion für eine sichere Bestätigung im Notizbuch."
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Mut am Steinaltar: Wer jetzt tief in die dunkle Kassette greift (1 Schluck, 1 Joker oder laut eine Person am Tisch von seinem Verdacht freispricht), tastet einen verborgenen Zettel.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Eine Person am Tisch laut freisprechen (statt Schluck)",
+        "reward": {
+          "secretText": "Auf dem vergilbten Zettel nennt Gärtner Jakob das Fluch-Motiv ({{case:motiveShort}}) und warnt vor einer {{case:killer_licht}}!",
+          "grantFlag": "las_altar_zettel",
+          "grantClue": {
+            "clueId": "clue_light_confirm",
+            "source": "Steinaltar"
+          }
+        },
+        "onComplete": {
+          "misstrauenDelta": -5
+        },
+        "onSkip": {
+          "misstrauenDelta": 10
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Die Metallkassette ruht auf dem kalten Altar: Öffnet ihr den Mechanismus bedacht Stück für Stück oder stemmt ihr den Deckel mit Gewalt auf?",
+        "choices": [
+          {
+            "id": "kassette_bedacht",
+            "label": "Den alten Verschluss am Altar ruhig und bedacht entriegeln"
+          },
+          {
+            "id": "kassette_aufstemmen",
+            "label": "Die Metallkassette ohne Zögern gewaltsam aufbrechen"
+          },
+          {
+            "id": "gelehrter_altar",
+            "label": "Geheim (Gelehrter): Altar-Inschrift sauber lesen und Spur sichern",
+            "onlyForRole": "scholar",
+            "coverAs": "kassette_bedacht"
+          },
+          {
+            "id": "waechter_schluesselstein",
+            "label": "Geheim (Wächter): Den geheimen Schlüsselstein im Gewölbe drehen",
+            "onlyForRole": "warden",
+            "coverAs": "kassette_bedacht"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r5b_gelehrter",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "gelehrter_altar"
+          },
+          "keyDecision": "Altar-Inschrift entziffert — Licht-Spur zweifelsfrei bestätigt",
+          "impactWeight": 3,
+          "resolutionText": "Der Gelehrte fährt behutsam mit den Fingern über die tief eingeritzten Bann-Zeichen am kalten Stein. Sofort gibt der verborgene Mechanismus leise nach und enthüllt Gärtner Jakobs vollständigen Vermerk zum flackernden Licht! Mit festen Fakten schreitet ihr weiter in Claras Kammer.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": [
+              "chronik_gelesen"
+            ],
+            "grantClues": [
+              {
+                "to": "role:scholar",
+                "clueId": "clue_light_confirm",
+                "source": "Steinaltar"
+              }
+            ]
+          },
+          "nextNodeId": "r6_claras_tagebuch"
+        },
+        {
+          "id": "r5b_waechter",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "waechter_schluesselstein"
+          },
+          "keyDecision": "Schlosswächter öffnete den geheimen Schlüsselstein unter dem Altar",
+          "impactWeight": 2,
+          "resolutionText": "Mit einem vertrauten, ruhigen Handgriff dreht der Schlosswächter den leicht losen Ziegel direkt neben dem Steinaltar. Ein erstaunlich trockenes Geheimfach springt knarrend auf und offenbart die eindeutig bestätigte Licht-Spur der Villa — die gesamte Expedition atmet sichtlich erleichtert auf.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": [
+              "geheimfach_offen"
+            ],
+            "grantClues": [
+              {
+                "to": "role:warden",
+                "clueId": "clue_light_confirm",
+                "source": "Schlüsselstein"
+              }
+            ]
+          },
+          "nextNodeId": "r6_claras_tagebuch"
+        },
+        {
+          "id": "r5b_bedacht_geweiht",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "kassette_bedacht"
+          },
+          "conditions": [
+            {
+              "flag": "raum_geweiht"
+            }
+          ],
+          "callbackHint": "Weil in Runde 4 die Weihe gelang, springt die Metallkassette ohne Spuk-Widerstand auf.",
+          "keyDecision": "Weihe aus Runde 4 machte den Fund am Steinaltar möglich",
+          "impactWeight": 3,
+          "resolutionText": "Ohne jedes Zittern und ohne einen einzigen kalten Hauch gleitet der verrostete Riegel ruhig zurück. Im trockenen Inneren der Kassette liegt Gärtner Jakobs sauber erhaltene Warnung samt vollkommen klarer Licht-Spur! Der Hausgeist verliert in diesem Moment spürbar an Boden.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "grantClues": [
+              {
+                "to": "choosers:kassette_bedacht",
+                "clueId": "clue_light_confirm",
+                "source": "Steinaltar"
+              }
+            ]
+          },
+          "nextNodeId": "r6_claras_tagebuch"
+        },
+        {
+          "id": "r5b_bedacht",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "kassette_bedacht"
+          },
+          "callbackHint": "Ohne die Weihe aus Runde 4 bleibt der Altar von eisigem Misstrauen umgeben.",
+          "resolutionText": "Nur zögernd und mit leisem Ächzen gibt der rostige Metallriegel ein paar knappe Zeilen frei, während kalte Schatten unruhig um eure Füße streichen. Immerhin eskaliert die Lage nicht weiter, und ihr erreicht sicher die verborgene Kammer mit Claras Tagebuch.",
+          "stateChanges": {
+            "misstrauenDelta": 5,
+            "grantClues": [
+              {
+                "to": "choosers:kassette_bedacht",
+                "clueId": "clue_light_confirm",
+                "source": "Steinaltar"
+              }
+            ]
+          },
+          "nextNodeId": "r6_claras_tagebuch"
+        },
+        {
+          "id": "r5b_aufstemmen",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "kassette_aufstemmen"
+          },
+          "resolutionText": "Mit einem ohrenbetäubenden Krachen bricht der schwere Metalldeckel auf — sofort fegt eine eisige Druckwelle durch den gesamten tiefen Keller und bläst in einem einzigen Atemzug alle Laternen aus! In stockfinsterer Dunkelheit hallt ein hohles Lachen durch die Katakomben.",
+          "stateChanges": {
+            "panikDelta": 15,
+            "misstrauenDelta": 10
+          },
+          "nextNodeId": "r6_katakomben_dunkel"
+        },
+        {
+          "id": "r5b_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Während ihr vor dem kalten Steinaltar lautstark und uneins über das richtige Vorgehen streitet, schlägt plötzlich ein eisiger Luftzug durch das tiefe Gewölbe und löscht sämtliche Lichter. Die engen Katakomben versinken für endlose, atemlose Sekunden im völligen Dunkeln.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 5
+          },
+          "nextNodeId": "r6_katakomben_dunkel"
+        }
+      ]
+    },
+    "r6_claras_tagebuch": {
+      "id": "r6_claras_tagebuch",
+      "round": 6,
+      "act": 2,
+      "title": "Claras Tagebuch",
+      "publicNarrative": "In einer erstaunlich trockenen Wandnische der tiefen, kalten Katakomben liegt endlich der versiegelte Brief von Clara von Rabenhorst — genau neben den frischen Spuren von {{case:evidenceObject}}. Als ihr eure bisher gesammelten Hinweise in Ruhe gedanklich abgleicht, prallt plötzlich ein deutlicher, unübersehbarer Widerspruch aufeinander: Ein gefälschtes Trugbild kursiert heimlich in der Gruppe! Doch Claras letzter Brief verrät unmissverständlich, welches Schutz-Utensil der Besessene trägt — wenn niemand das wertvolle Blatt noch rechtzeitig verschwinden lässt.",
+      "privateInsights": [
+        {
+          "requiresFlag": "falschspur_gestreut",
+          "secretText": "Achtung: Weil in Runde 2 ein Trugbild in Umlauf kam, steckt mindestens eine falsche Spur im Notizbuch! Prüfe genau, von wem du welche Karte hast."
+        },
+        {
+          "requiresFlag": "pact_verbuendete",
+          "secretText": "Euer geheimer Schutz-Pakt aus Runde 4 schützt euren Blick! Ihr bekommt die verlässliche Bestätigung: Der Besessene trägt tatsächlich einen {{case:killer_talisman}}."
+        },
+        {
+          "forRole": "possessed",
+          "secretText": "Die Gruppe kommt der Wahrheit zu nahe! Mit deiner geheimen Aktion kannst du jetzt Claras Brief heimlich zerreißen und die Beweislast der Expedition drücken."
+        },
+        {
+          "forRole": "archaeologist",
+          "secretText": "Deine Spezialszene: Prüfe diskret die versteckte Wandnische neben dem Altar und sichere Claras Schutz-Spur, ohne das alte Siegel zu beschädigen!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "interrogation_bailout",
+        "targets": "suspect",
+        "publicInstruction": "Spiegel-Probe im Gewölbe: {{hookTarget}} steht unter Verdacht — 1 Schluck (oder Joker / eine direkte Frage der Gruppe ehrlich beantworten) glättet die Nerven.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Eine direkte Frage der Runde ehrlich beantworten",
+        "onComplete": {
+          "misstrauenDelta": -5
+        },
+        "onSkip": {
+          "misstrauenDelta": 10
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Wendepunkt in den Katakomben: Gleicht ihr jetzt offen alle Widersprüche im Notizbuch ab oder lest ihr sofort Claras Brief in der Wandnische?",
+        "choices": [
+          {
+            "id": "widersprueche_pruefen",
+            "label": "Offen alle bisherigen Spuk-Spuren und Trugbilder abgleichen"
+          },
+          {
+            "id": "clara_brief_lesen",
+            "label": "Sofort Claras Brief aus der Wandnische bergen und prüfen"
+          },
+          {
+            "id": "besessener_brief_weg",
+            "label": "Geheim (Besessener): Claras Brief heimlich im Schatten vernichten",
+            "onlyForRole": "possessed",
+            "coverAs": "widersprueche_pruefen"
+          },
+          {
+            "id": "archaeologin_nische",
+            "label": "Geheim (Archäologin): Schutz-Spur fachkundig aus der Wandnische bergen",
+            "onlyForRole": "archaeologist",
+            "coverAs": "clara_brief_lesen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r6a_brief_weg",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "besessener_brief_weg"
+          },
+          "callbackHint": "Weil schon in Runde 2 ein Trugbild gestreut wurde, weckt das fehlende Blatt jetzt offenes Misstrauen.",
+          "keyDecision": "Claras letzter Brief verschwand spurlos in der Nische",
+          "impactWeight": 3,
+          "resolutionText": "Als jemand voller Hoffnung nach Claras altem Umschlag greift, zerfällt das feuchte Papier zu grauem Staub — jemand hat die entscheidende Seite bereits heimlich herausgerissen! Die Beweislast schrumpft gefährlich, doch das Medium erkennt an der Wand immerhin das eingeritzte Schutz-Symbol.",
+          "stateChanges": {
+            "hinweiseDelta": -1,
+            "misstrauenDelta": 15,
+            "setFlags": [
+              "akte_verbrannt"
+            ],
+            "grantClues": [
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_confirm",
+                "source": "Wand-Symbol"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schutzkreis_wankt"
+        },
+        {
+          "id": "r6a_archaeologin",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "archaeologin_nische"
+          },
+          "keyDecision": "Archäologin barg unbeschädigt die bestätigte Schutz-Spur",
+          "impactWeight": 2,
+          "resolutionText": "Mit ruhiger, geübter Hand hebt die Archäologin den losen Ziegel am Boden der Nische und rettet Claras versiegelte Notiz vollkommen unversehrt! Die dritte große Spur-Säule steht damit endlich auf felsenfestem Grund — die Expedition ist bereit für die große Konfrontation.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": [
+              "archaeologin_fund"
+            ],
+            "grantClues": [
+              {
+                "to": "role:archaeologist",
+                "clueId": "clue_talisman_confirm",
+                "source": "Wandnische"
+              },
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_confirm",
+                "source": "Claras Brief"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schutzkreis_wankt"
+        },
+        {
+          "id": "r6a_clara",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "clara_brief_lesen"
+          },
+          "resolutionText": "Claras feine, klare Handschrift auf dem vergilbten Papier ist absolut unmissverständlich: Sie beschreibt genau das Schutz-Utensil des Besessenen und die seltsame Wirkung von {{case:evidenceObject}}. Wer jetzt alle drei Expeditions-Merkmale sauber kombiniert, steht unmittelbar vor der Lösung des Rätsels!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "grantClues": [
+              {
+                "to": "choosers:clara_brief_lesen",
+                "clueId": "clue_talisman_confirm",
+                "source": "Claras Brief"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schutzkreis_wankt"
+        },
+        {
+          "id": "r6a_widersprueche",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "widersprueche_pruefen"
+          },
+          "resolutionText": "In aller Ruhe legt ihr jede einzelne Beobachtung der Nacht nebeneinander und entlarvt Schritt für Schritt verdächtige Ausreden. Die Expedition gewinnt deutlich an Fokus — und tief in der Wandnische entdeckt das Medium zusätzlich die klare Bestätigung zum gesuchten Schutz-Utensil.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "grantClues": [
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_confirm",
+                "source": "Claras Brief"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schutzkreis_wankt"
+        },
+        {
+          "id": "r6a_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Zwei hitzige, völlig gegensätzliche Theorien prallen im feuchten Steingewölbe aufeinander, ohne dass jemand alle Fakten sauber sortiert. Immerhin rettet das Medium im schnellen Vorbeigehen noch Claras Warnung zum Schutz-Utensil, bevor die kalten Kellerwände plötzlich bedrohlich zu beben beginnen.",
+          "stateChanges": {
+            "panikDelta": 5,
+            "grantClues": [
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_confirm",
+                "source": "Claras Brief"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schutzkreis_wankt"
+        }
+      ]
+    },
+    "r6_katakomben_dunkel": {
+      "id": "r6_katakomben_dunkel",
+      "round": 6,
+      "act": 2,
+      "title": "Finsternis in den Katakomben",
+      "publicNarrative": "Stockfinstere, klirrende Nacht tief unter den Mauern von Villa Rabenhorst! Nur noch ein schwaches, geisterhaftes blaues Leuchten von den alten eingeritzten Bann-Runen an der feuchten Steinwand wirft lange, unruhig zitternde Schatten über das Gewölbe. Leise Schritte schlurfen über die kalten Fliesen, eine alte Holztür knarrt — und plötzlich ruft jemand erschrocken, Claras Brief sei aus der Wandnische verschwunden! In dieser Dunkelheit kann der Besessene erneut zuschlagen, doch wer kühlen Kopf bewahrt, erkennt im blauen Schimmer ein verräterisches Detail.",
+      "privateInsights": [
+        {
+          "requiresFlag": "alibi_gewaehrt",
+          "secretText": "Dein Vertrauensvorschuss aus Runde 3 hält die Gruppe bei dir — doch direkt neben dir flüstert jemand hastig im Dunkeln und stößt an die Wandnische."
+        },
+        {
+          "requiresFlag": "pact_verbuendete",
+          "secretText": "Dein Schutz-Partner aus Runde 4 drückt dir im Dunkeln kurz den Ärmel und flüstert die Bestätigung: Der Besessene trägt eindeutig einen {{case:killer_talisman}}!"
+        },
+        {
+          "forRole": "possessed",
+          "secretText": "Im Schutz der Finsternis kannst du jetzt Claras Brief aus der Wandnische vernichten und die Beweislast der Expedition empfindlich schwächen."
+        },
+        {
+          "forRole": "archaeologist",
+          "secretText": "Du kennst den Aufbau der Katakomben blind — nutze deine geheime Option, um Claras Schutz-Spur sicher aus der Nische zu bergen."
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Ruhiger Atem im Dunkeln: Wer jetzt nicht in Panik gerät (1 Schluck, 1 Joker oder still bis 5 zählen und danach eine verdächtige Person nennen), erkennt im blauen Schimmer ein Detail.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Still bis 5 zählen und eine Verdachtsperson nennen",
+        "reward": {
+          "secretText": "Im blauen Schein der Bann-Rune blitzt an der Jacke des Schattens eindeutig ein {{case:killer_talisman}} auf!",
+          "grantFlag": "sah_schutz_schimmer",
+          "grantClue": {
+            "clueId": "clue_talisman_confirm",
+            "source": "Runen-Schimmer"
+          }
+        },
+        "onComplete": {
+          "panikDelta": -10
+        },
+        "onSkip": {
+          "panikDelta": 15
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Kein Licht, flüsternde Echos im Gewölbe: Haltet ihr eng zusammen und blockiert den Ausgang oder entzündet ihr gemeinsam sofort die Not-Kerzen neu?",
+        "choices": [
+          {
+            "id": "ausgang_halten",
+            "label": "Eng zusammenbleiben und den Ausgang der Katakomben blockieren"
+          },
+          {
+            "id": "kerzen_entzuenden",
+            "label": "Gemeinsam mit ruhiger Hand alle Laternen wieder entzünden"
+          },
+          {
+            "id": "besessener_brief_weg",
+            "label": "Geheim (Besessener): Im Dunkeln Claras Brief vernichten",
+            "onlyForRole": "possessed",
+            "coverAs": "ausgang_halten"
+          },
+          {
+            "id": "archaeologin_nische",
+            "label": "Geheim (Archäologin): Im Dunkeln die Schutz-Spur aus der Nische holen",
+            "onlyForRole": "archaeologist",
+            "coverAs": "kerzen_entzuenden"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r6b_brief_weg",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "besessener_brief_weg"
+          },
+          "callbackHint": "In der Finsternis der Katakomben konnte der Besessene unbemerkt Beweise vernichten.",
+          "keyDecision": "In den dunklen Katakomben wurde Claras Brief zerstört",
+          "impactWeight": 3,
+          "resolutionText": "Als endlich die erste Laterne wieder aufflammt, liegt in der Wandnische nur noch zerrissenes Papier. Claras Brief ist verloren! Die Nerven liegen blank — doch das Medium erspäht am Rand des Ziegels immerhin noch das eingeritzte Schutz-Symbol.",
+          "stateChanges": {
+            "hinweiseDelta": -1,
+            "panikDelta": 10,
+            "misstrauenDelta": 15,
+            "setFlags": [
+              "akte_verbrannt"
+            ],
+            "grantClues": [
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_confirm",
+                "source": "Wand-Symbol"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schutzkreis_wankt"
+        },
+        {
+          "id": "r6b_archaeologin",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "archaeologin_nische"
+          },
+          "resolutionText": "Noch bevor die ersten Lichter im Gewölbe zurückkehren, sichert die Archäologin vollkommen lautlos Claras versiegelte Notiz aus dem Versteck der Wandnische. Eine Laterne nach der anderen flammt endlich wieder auf, und die Expedition steigt schwer atmend hinauf in die Halle.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": [
+              "archaeologin_fund"
+            ],
+            "grantClues": [
+              {
+                "to": "role:archaeologist",
+                "clueId": "clue_talisman_confirm",
+                "source": "Wandnische"
+              },
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_confirm",
+                "source": "Claras Brief"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schutzkreis_wankt"
+        },
+        {
+          "id": "r6b_kerzen",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "kerzen_entzuenden"
+          },
+          "resolutionText": "Schulter an Schulter und ohne Panik bringt ihr im Dunkeln alle Laternen und Taschenlampen wieder zum Leuchten! Warmes Licht vertreibt die dichtesten, kriechenden Schatten, und tief in der Wandnische leuchtet nun deutlich der Hinweis auf das Schutz-Utensil des Besessenen.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -10,
+            "grantClues": [
+              {
+                "to": "choosers:kerzen_entzuenden",
+                "clueId": "clue_talisman_confirm",
+                "source": "Katakomben-Fund"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schutzkreis_wankt"
+        },
+        {
+          "id": "r6b_ausgang",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "ausgang_halten"
+          },
+          "resolutionText": "Entschlossen bildet ihr im stockfinsteren Gewölbe eine enge, lückenlose Kette direkt vor der Kellertreppe, bis das blaue Flackern langsam abebbt und wieder Licht einsetzt. Niemand schlich unbemerkt davon, doch das tiefe Misstrauen hängt schwer wie Nebel zwischen euch.",
+          "stateChanges": {
+            "misstrauenDelta": 10,
+            "grantClues": [
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_confirm",
+                "source": "Wand-Symbol"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schutzkreis_wankt"
+        },
+        {
+          "id": "r6b_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Erschrockene, kaum zuzuordnende Rufe hallen zwischen den feuchten Kellerwänden wider, während verlorene Taschenlampen scheppernd über den kalten Steinboden rollen. Erst nach quälenden Momenten leuchtet der enge Gang wieder auf — und weit oben schlägt die Turmuhr dreiviertel zwölf.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "grantClues": [
+              {
+                "to": "role:medium",
+                "clueId": "clue_talisman_confirm",
+                "source": "Wand-Symbol"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schutzkreis_wankt"
+        }
+      ]
+    },
+    "r7_schutzkreis_wankt": {
+      "id": "r7_schutzkreis_wankt",
+      "round": 7,
+      "act": 2,
+      "title": "Der Schutzkreis wankt",
+      "publicNarrative": "Noch genau fünfzehn Minuten bis Mitternacht! Zurück in der weiten, kalten Eingangshalle stellt die versammelte Expedition {{suspect|die bisher verdächtigste Person}} mitten im mit Kreide auf den Boden gezeichneten Schutzkreis zur Rede. Alle prüfen jetzt hochkonzentriert Flügel, Licht, Schutz-Utensil und ihre privaten Notizbuch-Karten. Doch rund um den Kreis brennen die letzten dicken weißen Wachskerzen — wer sie jetzt heimlich löscht oder umstößt, entfesselt den gesamten Zorn der Villa und treibt Akt III in reines Chaos.",
+      "privateInsights": [
+        {
+          "forRole": "cultist",
+          "secretText": "Dein großer Augenblick! Lösche heimlich die Kerzen am Schutzkreis — das entfesselt den Hausgeist, treibt die Panik hoch und gibt dir ein zweites Trugbild fürs Finale!"
+        },
+        {
+          "forRole": "possessed",
+          "secretText": "Wenn du dein Trugbild noch nicht geteilt hast, ist jetzt der letzte ruhige Moment, bevor in Akt III alle Karten offen verglichen werden."
+        },
+        {
+          "requiresFlag": "r3_taeter_verdacht",
+          "secretText": "Bleib fokussiert: Schon in Runde 3 wart ihr auf der heißen Spur — lass dich jetzt nicht durch plötzliche Spuk-Panik aus der Bahn werfen!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Zusammenhalt im Kreis: Wer jetzt klar Stellung bezieht (1 Schluck, 1 Joker oder laut eine Person benennt, der er vertraut), stabilisiert den Schutzkreis.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Laut eine Person nennen, der du vertraust (statt Schluck)",
+        "reward": {
+          "secretText": "Dein ruhiger Beistand stärkt deinen Stand — im Finale hört das Team dir besonders aufmerksam zu.",
+          "grantFlag": "buergschaft_gesetzt"
+        },
+        "onComplete": {
+          "misstrauenDelta": -5
+        },
+        "onSkip": {
+          "misstrauenDelta": 5
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Die Turmuhr tickt unerbittlich: Prüft ihr die Aura von {{suspect|der verdächtigsten Person}} gnadenlos nach oder bewacht ihr zuerst die Kerzen am Schutzkreis?",
+        "choices": [
+          {
+            "id": "aura_pruefen",
+            "label": "Aussagen und Merkmale von {{suspect|der verdächtigen Person}} genau prüfen"
+          },
+          {
+            "id": "kerzen_bewachen",
+            "label": "Die Kerzen am Schutzkreis gegen Zugluft und Sabotage sichern"
+          },
+          {
+            "id": "fluesterer_lichter_aus",
+            "label": "Geheim (Flüsterer): Alle Kreis-Kerzen löschen & zweites Trugbild streuen",
+            "onlyForRole": "cultist",
+            "coverAs": "kerzen_bewachen"
+          },
+          {
+            "id": "besessener_kaltfront",
+            "label": "Geheim (Besessener): Kältewelle entfesseln und Panik schüren",
+            "onlyForRole": "possessed",
+            "coverAs": "aura_pruefen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r7_lichter_aus",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "fluesterer_lichter_aus"
+          },
+          "callbackHint": "Ein Schatten-Flüsterer hat heimlich alle Kerzen am Schutzkreis gelöscht!",
+          "keyDecision": "Gelöschte Schutzkreis-Kerzen entfesselten den vollen Haus-Spuk",
+          "impactWeight": 3,
+          "resolutionText": "Mit einem zischenden Windstoß erlöschen sämtliche Kerzen auf einmal! Türen schlagen im Takt durch das ganze Haus, Gemälde kippen schief, und ein eiskaltes Grollen erfüllt die Halle. Der Hausgeist bricht los — Akt III beginnt im Sturm!",
+          "stateChanges": {
+            "panikDelta": 20,
+            "misstrauenDelta": 10,
+            "setFlags": [
+              "lichter_geloescht"
+            ],
+            "grantClues": [
+              {
+                "to": "role:cultist",
+                "clueId": "clue_fake_cultist",
+                "source": "Gebrochener Kreis"
+              }
+            ]
+          },
+          "nextNodeId": "r8_geist_bricht_los"
+        },
+        {
+          "id": "r7_kaltfront",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "besessener_kaltfront"
+          },
+          "conditions": [
+            {
+              "var": "panik",
+              "atLeast": 45
+            }
+          ],
+          "keyDecision": "Plötzliche Kältewelle sprengte die Ordnung vor Akt III",
+          "impactWeight": 3,
+          "resolutionText": "Raureif schießt blitzschnell über den Holzboden! Zwei Gefährten weichen erschrocken zurück, eine Laterne klirrt zu Boden, und hoch oben schrillt der Wind durch den Turm. Der Spuk übernimmt das Kommando — Akt III startet im Chaos.",
+          "stateChanges": {
+            "panikDelta": 20,
+            "misstrauenDelta": 10
+          },
+          "nextNodeId": "r8_geist_bricht_los"
+        },
+        {
+          "id": "r7_panik_hoch",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "aura_pruefen"
+          },
+          "conditions": [
+            {
+              "var": "panik",
+              "atLeast": 65
+            }
+          ],
+          "callbackHint": "Weil die Spuk-Panik bereits gefährlich hoch war, bricht der Hausgeist mitten im Verhör los.",
+          "resolutionText": "Eure scharfen, bohrenden Fragen treffen im Kreis auf völlig zitternde Nerven. Noch bevor auch nur ein einziger Widerspruch geklärt ist, fliegen oben alle hölzernen Fensterläden krachend auf! Der Hausgeist manifestiert sich im Sturm — ihr müsst erst die Halle wieder stabilisieren.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 10
+          },
+          "nextNodeId": "r8_geist_bricht_los"
+        },
+        {
+          "id": "r7_aura",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "aura_pruefen"
+          },
+          "callbackHint": "Weil ihr in Runde 3 auf {{suspect|einen konkreten Namen}} gesetzt habt, zeigen sich jetzt deutliche Widersprüche.",
+          "keyDecision": "Widersprüche in der Aura-Prüfung vor dem Finale offengelegt",
+          "impactWeight": 2,
+          "resolutionText": "Ruhig, besonnen, aber völlig unerbittlich legt ihr Flügel, Licht und Schutz-Utensil direkt nebeneinander auf den Tisch. Das unheimliche Wispern in den dunklen Ecken der Halle verstummt merklich. Noch zehn Minuten bis Mitternacht — Zeit, das Bann-Ritual sauber vorzubereiten!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5
+          },
+          "nextNodeId": "r8_bann_vorbereitung"
+        },
+        {
+          "id": "r7_kerzen",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "kerzen_bewachen"
+          },
+          "resolutionText": "Eng um den weißen Schutzkreis geschart schirmt ihr mit ruhigen Händen jede einzelne brennende Flamme vor dem eisigen Zugwind ab. Keine Sabotage, kein Kontrollverlust, kein Sturm! In konzentrierter, klarer Ruhe bereitet sich das gesamte Team auf das große Bann-Ritual vor.",
+          "stateChanges": {
+            "panikDelta": -15
+          },
+          "nextNodeId": "r8_bann_vorbereitung"
+        },
+        {
+          "id": "r7_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Halb ernste Prüfung, halb unsicheres Geflüster am Rand des Kreises — die Expedition findet zwar keine wirklich klare Linie, doch die dicken Kerzen am Boden halten zum Glück stand. Draußen grollt fern der Donner, während ihr hastig das Bann-Ritual vorbereitet.",
+          "stateChanges": {
+            "panikDelta": 5
+          },
+          "nextNodeId": "r8_bann_vorbereitung"
+        }
+      ]
+    },
+    "r8_bann_vorbereitung": {
+      "id": "r8_bann_vorbereitung",
+      "round": 8,
+      "act": 3,
+      "title": "Vorbereitung des Bann-Rituals",
+      "publicNarrative": "In der genauen Mitte der stillen Eingangshalle ruht nun {{case:evidenceObject}} auf dem schweren, kalten Steintisch, umringt von ruhigen Kerzenflammen. Das dunkle Fluch-Motiv der Villa ist endlich vollständig entschlüsselt: {{case:motiveShort}}, seit Jahren genährt durch {{case:weaponShort}}. Jetzt zählen keine Schreckmomente und keine vagen Ahnungen mehr, sondern nur noch eure drei harten Expeditions-Merkmale: Flügel, Licht und Schutz-Utensil. Doch ein einziges unentdecktes Trugbild kann den Exorzismus in wenigen Minuten auf den falschen Gefährten lenken!",
+      "privateInsights": [
+        {
+          "requiresFlag": "akte_verbrannt",
+          "secretText": "Weil in Runde 6 Claras Brief zerstört wurde, fehlt ein wichtiger öffentlicher Beleg — vergleicht jetzt umso genauer eure privaten Notizbuch-Karten!"
+        },
+        {
+          "requiresFlag": "chronik_gelesen",
+          "secretText": "Dank eurer klaren Arbeit in Runde 5 ist das Ritual sauber vorbereitet: Ihr habt genug Rückhalt, um den Hausgeist vollständig zu bannen."
+        },
+        {
+          "forRole": "cameraman",
+          "secretText": "Deine Aufnahme des Jahrhunderts! Wähle deine geheime Scheinwerfer-Option, um den Spiegelsaal voll auszuleuchten — das erfüllt dein Ziel und enthüllt eine harte Spur!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Kraft für den Exorzismus: Alle heben das Glas auf einen klaren Geist (1 Schluck — Wasser zählt genauso), setzen 1 Joker ein oder nennen das eine Täter-Merkmal, bei dem sie sicher sind.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Ein sicheres Besessenen-Merkmal laut nennen (statt Schluck)",
+        "onComplete": {
+          "panikDelta": -10
+        },
+        "onSkip": {
+          "panikDelta": 5
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Noch zwei Runden bis Mitternacht: Gleicht ihr alle drei Spuk-Säulen gemeinsam im Kreis ab oder weiht ihr schon die Reliquie für den Exorzismus?",
+        "choices": [
+          {
+            "id": "spuren_abgleichen",
+            "label": "Flügel, Licht und Schutz-Utensil gemeinsam im Kreis abgleichen"
+          },
+          {
+            "id": "reliquie_weihen",
+            "label": "Die Bann-Reliquie in Ruhe für Mitternacht vorbereiten"
+          },
+          {
+            "id": "filmer_scheinwerfer",
+            "label": "Geheim (Dokumentarfilmer): Scheinwerfer-Enthüllung im Spiegelsaal starten",
+            "onlyForRole": "cameraman",
+            "coverAs": "spuren_abgleichen"
+          },
+          {
+            "id": "besessener_zweifel",
+            "label": "Geheim (Besessener): Gezielten Spuk-Zweifel säen und Unruhe wecken",
+            "onlyForRole": "possessed",
+            "coverAs": "reliquie_weihen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r8a_filmer",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "filmer_scheinwerfer"
+          },
+          "keyDecision": "Scheinwerfer-Enthüllung des Dokumentarfilmers entlarvte den Schatten",
+          "impactWeight": 3,
+          "resolutionText": "Grelles, strahlendes Scheinwerferlicht flutet schlagartig den halben Saal! Die schwere Kamera surrt unerschütterlich weiter, und im harten weißen Gegenlicht weicht der Hausgeist zischend zurück — ein letzter klarer Schatten verrät eindeutig den Herkunfts-Flügel. Ein wirklich unvergesslicher Beweis!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": -5,
+            "setFlags": [
+              "skandal_enthuellt"
+            ],
+            "grantClues": [
+              {
+                "to": "role:cameraman",
+                "clueId": "clue_wing_confirm",
+                "source": "Kamera-Beweis"
+              }
+            ]
+          },
+          "nextNodeId": "r9_reliquien_check"
+        },
+        {
+          "id": "r8a_eskalation",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "besessener_zweifel"
+          },
+          "conditions": [
+            {
+              "var": "panik",
+              "atLeast": 55
+            }
+          ],
+          "resolutionText": "Ein eisiges, tückisches Flüstern aus den Ecken lässt zwei nervöse Gefährten heftig aneinandergeraten, während klirrender Frost plötzlich das gesamte schwere Haustor überzieht! Die Nerven reißen endgültig — in Runde 9 friert die alte Villa fast vollständig zu.",
+          "stateChanges": {
+            "panikDelta": 20,
+            "misstrauenDelta": 15
+          },
+          "nextNodeId": "r9_haustor_friert"
+        },
+        {
+          "id": "r8a_abgleichen",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "spuren_abgleichen"
+          },
+          "resolutionText": "Stück für Stück fügt die versammelte Expedition alle harten Indizien der Nacht zusammen: Flügel, Licht und Schutz-Utensil. Wer bisher auffällig still im Schatten der Säulen blieb, spürt nun die gebündelten, prüfenden Blicke aller anderen. Eine letzte Prüfung bleibt vor dem Exorzismus!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5
+          },
+          "nextNodeId": "r9_reliquien_check"
+        },
+        {
+          "id": "r8a_weihen",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "reliquie_weihen"
+          },
+          "resolutionText": "Mit ruhigen, sicheren Händen legt ihr {{case:evidenceObject}} genau in die Mitte des gezeichneten Kreises und sprecht gemeinsam die alte Schutzformel. Diese klare Ordnung beruhigt selbst die angespanntesten Nerven im Raum. Gleich beginnt die letzte Prüfung vor Mitternacht.",
+          "stateChanges": {
+            "panikDelta": -10,
+            "misstrauenDelta": -5
+          },
+          "nextNodeId": "r9_reliquien_check"
+        },
+        {
+          "id": "r8a_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Noch einmal prallen halbe Vermutungen, Misstrauen und unterdrückte Ängste im unruhig flackernden Kerzenlicht aufeinander. Niemand will zu früh über einen Gefährten urteilen, während die große alte Standuhr an der Wand unerbittlich auf Mitternacht zuwandert. Jede einzelne Sekunde zählt!",
+          "stateChanges": {
+            "panikDelta": 5,
+            "misstrauenDelta": 5
+          },
+          "nextNodeId": "r9_reliquien_check"
+        }
+      ]
+    },
+    "r8_geist_bricht_los": {
+      "id": "r8_geist_bricht_los",
+      "round": 8,
+      "act": 3,
+      "title": "Der Hausgeist bricht los",
+      "publicNarrative": "Schwere Holztüren schlagen im wütenden Sturm durch alle dunklen Stockwerke von Villa Rabenhorst! Eiskalter, dichter Nebel kriecht lautlos über das alte Parkett, und die großen Kristall-Kronleuchter schwingen gefährlich klirrend über euren Köpfen hin und her. Wenn die Panik im Team jetzt auch nur noch weiter steigt, versiegelt der Fluch das alte Haus für die ganze Nacht — und der Besessene übernimmt die Kontrolle! Ihr müsst jetzt die Nerven wieder in den Griff bekommen, ohne die Spur zur Wahrheit zu verlieren.",
+      "privateInsights": [
+        {
+          "requiresFlag": "siegel_gebrochen",
+          "secretText": "Weil in Runde 4 das Katakomben-Siegel aufgebrochen wurde, schlägt der Spuk doppelt so hart zu — die Panik schnellt gefährlich in die Höhe!"
+        },
+        {
+          "forRole": "cameraman",
+          "secretText": "Mitten im Sturm hast du den perfekten Moment: Mit deiner geheimen Option hältst du die Kamera voll drauf und sicherst die letzte verborgene Licht-Spur!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Nerven aus Stahl im Spuk-Sturm: Wer jetzt ruhig stehen bleibt (1 Schluck, 1 Joker oder laut eine mutmachende Ansage an die Gruppe macht), bremst die Panik spürbar ab!",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Kurze mutmachende Ansage an den Tisch machen (statt Schluck)",
+        "onComplete": {
+          "panikDelta": -15
+        },
+        "onSkip": {
+          "panikDelta": 10
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Der Hausgeist tobt durch die Halle: Zieht ihr gemeinsam sofort einen neuen Schutzkreis oder nutzt ihr den Sturm für eine letzte Suche nach Spuren?",
+        "choices": [
+          {
+            "id": "kreis_erneuern",
+            "label": "Sofort gemeinsam die Hände reichen und den Schutzkreis erneuern"
+          },
+          {
+            "id": "reliquie_suchen",
+            "label": "Trotz Sturm die oberen Räume nach der letzten Spur durchkämmen"
+          },
+          {
+            "id": "filmer_sturm_aufnahme",
+            "label": "Geheim (Dokumentarfilmer): Im Sturm das entscheidende Geister-Indiz filmen",
+            "onlyForRole": "cameraman",
+            "coverAs": "kreis_erneuern"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r8b_filmer",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "filmer_sturm_aufnahme"
+          },
+          "keyDecision": "Dokumentarfilmer filmte mitten im Sturm das entscheidende Indiz",
+          "impactWeight": 3,
+          "resolutionText": "Mitten im wirbelnden, eiskalten Nebel reißt der Dokumentarfilmer entschlossen seinen starken Scheinwerfer hoch und fängt direkt im Sturm sowohl die echte Licht-Spur als auch die klare Schwachstelle des Spuks ein! Das grelle Licht drängt die Kälte merklich zurück.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -10,
+            "setFlags": [
+              "skandal_enthuellt"
+            ],
+            "grantClues": [
+              {
+                "to": "role:cameraman",
+                "clueId": "clue_light_confirm",
+                "source": "Sturm-Aufnahme"
+              }
+            ]
+          },
+          "nextNodeId": "r9_reliquien_check"
+        },
+        {
+          "id": "r8b_stabilisiert",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "kreis_erneuern"
+          },
+          "conditions": [
+            {
+              "var": "panik",
+              "atMost": 69
+            }
+          ],
+          "keyDecision": "Erneuerter Schutzkreis bändigte den Sturm in der Villa rechtzeitig",
+          "impactWeight": 2,
+          "resolutionText": "Schulter an Schulter schließt die Gruppe mit vereinter Ruhe den gezeichneten Kreis neu. Die heulende, beißende Kälte prallt ab, und die schlagenden Türen im Haus kommen endlich zur Ruhe! Die Expedition ist vorerst gerettet — eine letzte Prüfung bleibt vor dem Mitternachts-Exorzismus.",
+          "stateChanges": {
+            "panikDelta": -15
+          },
+          "nextNodeId": "r9_reliquien_check"
+        },
+        {
+          "id": "r8b_knapp",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "kreis_erneuern"
+          },
+          "resolutionText": "Ihr stemmt euch verzweifelt gegen den Eiswind, doch die Panik war bereits zu groß. Eine dicke Frostschicht kriecht über das schwere Haustor — in Runde 9 entscheidet sich, ob ihr überhaupt noch aus der Villa kommt!",
+          "stateChanges": {
+            "panikDelta": -5
+          },
+          "nextNodeId": "r9_haustor_friert"
+        },
+        {
+          "id": "r8b_suchen",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "reliquie_suchen"
+          },
+          "resolutionText": "Schwere Türen fliegen auf, alte Schränke kippen krachend um — tatsächlich findet ihr in der Hektik noch deutliche Spuren von {{case:evidenceObject}}, doch niemand hält mehr den Schutzkreis zusammen! Eisiger, klirrender Frost überzieht rasend schnell die gesamte weite Eingangshalle.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": 15,
+            "misstrauenDelta": 10
+          },
+          "nextNodeId": "r9_haustor_friert"
+        },
+        {
+          "id": "r8b_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Im dröhnenden, unaufhörlichen Sturm durch die dunklen Korridore geht jeder klare gemeinsame Plan hoffnungslos unter. Alle Spiegel beschlagen tiefschwarz, klirrende Kälte beißt schmerzhaft in die Finger — ohne sofortige gemeinsame Rettung versiegelt sich Villa Rabenhorst endgültig!",
+          "stateChanges": {
+            "panikDelta": 15
+          },
+          "nextNodeId": "r9_haustor_friert"
+        }
+      ]
+    },
+    "r9_reliquien_check": {
+      "id": "r9_reliquien_check",
+      "round": 9,
+      "act": 3,
+      "title": "Letzte Reliquien-Prüfung",
+      "publicNarrative": "Fünf Minuten vor Mitternacht legt sich plötzlich eine tiefe, atemlose und hochgespannte Ruhe über die große Eingangshalle. Die gefundene Bann-Reliquie {{case:evidenceObject}} glimmt warm und ruhig im gleichmäßigen Schein der weißen Kerzen. Jetzt bleibt euch die allerletzte Gelegenheit, im Notizbuch noch eine Karte privat zu teilen, gefälschte Trugbilder zu entlarven und eure drei harten Merkmale (Flügel, Licht, Schutz-Utensil) sauber gegen die Expeditionsliste abzugleichen. Sitzt der letzte Beweis, bricht der Fluch — doch ein falscher Exorzismus liefert alle dem Hausgeist aus.",
+      "privateInsights": [
+        {
+          "requiresFlag": "r3_taeter_verdacht",
+          "secretText": "Rückblick: Schon bei der ersten Aura-Prüfung wart ihr nah dran. Prüfe jetzt ein letztes Mal, ob Flügel, Licht und Schutz wirklich denselben Namen ergeben!"
+        },
+        {
+          "requiresFlag": "zu_unrecht_beschuldigt",
+          "secretText": "In Runde 3 gerietst du zu Unrecht ins Visier. Nutze jetzt die letzte Prüfung, um dein Notizbuch offen zu vertreten, damit der Exorzismus nicht fehlgeht!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "interrogation_bailout",
+        "targets": "suspect",
+        "publicInstruction": "Letztes Wort vor dem Exorzismus: {{hookTarget}} hat 20 Sekunden für ein Schlussplädoyer (1 Schluck, 1 Joker oder direktes Statement an den Kreis).",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "20-sekündiges Schlussplädoyer halten (statt Schluck)",
+        "onComplete": {
+          "panikDelta": -5
+        },
+        "onSkip": {
+          "misstrauenDelta": 5
+        }
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 150,
+        "discussionPrompt": "Letzte Prüfung vor dem zwölften Schlag: Legt ihr alle Schutz-Utensilien offen in die Mitte oder sprecht ihr gemeinsam eine letzte Echo-Befragung an?",
+        "choices": [
+          {
+            "id": "schutz_pruefen",
+            "label": "Alle Gefährten legen ihr Licht und Schutz-Utensil offen auf den Tisch"
+          },
+          {
+            "id": "echo_schluss",
+            "label": "Greiner, Jakob und Clara eine letzte gemeinsame Zeichen-Prüfung abfragen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r9a_schutz",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "schutz_pruefen"
+          },
+          "resolutionText": "Schweigend legt jeder seine Ausrüstung in den warmen Kerzenschein. Ein prüfender Blick genügt: Alles, was ihr durch die Nacht gesammelt habt, passt jetzt lückenlos zusammen. Die Turmuhr holt zum zwölften Schlag aus — Zeit für den Exorzismus!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5
+          },
+          "nextNodeId": "r10_exorzismus"
+        },
+        {
+          "id": "r9a_echo",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "echo_schluss"
+          },
+          "resolutionText": "Die blassen, stillen Echos der alten Villa flackern ein allerletztes Mal friedlich im Kerzenschein auf und bestätigen nacheinander eure wichtigsten Funde der Nacht. Kein einziger Widerspruch bleibt mehr offen. Die Luft in der Halle steht still, als die Uhr Mitternacht schlägt!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": -10
+          },
+          "nextNodeId": "r10_exorzismus"
+        },
+        {
+          "id": "r9a_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Die letzten kostbaren Minuten dieser unheimlichen Nacht verrinnen im angespannten Geflüster über Flügel, flackernde Lichter und mögliche Trugbilder. Mit tiefem, hallendem Klang schlägt die alte Turmuhr endlich Mitternacht — ob eure Beweise reichen oder nicht, jetzt beginnt der Exorzismus!",
+          "stateChanges": {
+            "misstrauenDelta": 5
+          },
+          "nextNodeId": "r10_exorzismus"
+        }
+      ]
+    },
+    "r9_haustor_friert": {
+      "id": "r9_haustor_friert",
+      "round": 9,
+      "act": 3,
+      "title": "Das Haustor friert zu",
+      "publicNarrative": "Dickes, knisterndes Eis kriecht rasend schnell über das schwere, eisenbeschlagene Eichentor von Villa Rabenhorst! Der alte Holzboden vibriert unter euren Füßen, die Kaminflammen schlagen grell violett empor, und ein wütender, eisiger Sturm fegt unerbittlich durch die gesamte Halle. Ohne sofortige gemeinsame Gegenwehr friert euer einziger Ausgang unwiderruflich zu — und der alte Fluch verschluckt die ganze Expedition! Doch wer jetzt alle Kraft ins Tor steckt, verliert die allerletzte Chance auf einen weiteren harten Hinweis.",
+      "privateInsights": [
+        {
+          "forRole": "possessed",
+          "secretText": "Bleibt die Panik bei 85 oder höher, versiegelt der Fluch die Villa und du triumphierst im Schatten! Überrede die anderen, lieber weiter nach Spuren zu suchen."
+        },
+        {
+          "forRole": "scholar",
+          "secretText": "Die Spuk-Panik steht kurz vor dem absoluten Limit — wenn ihr jetzt nicht alle gemeinsam das Tor freihaltet, war eure ganze Ermittlung umsonst!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Alle gegen den Frost: Gemeinsam ein starkes Zeichen setzen (1 Schluck — Wasser zählt genauso, 1 Joker oder laut „Zurück, Schatten!“ rufen) drückt die Spuk-Panik spürbar nach unten!",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Laut „Zurück, Schatten!“ rufen (statt Schluck)",
+        "onComplete": {
+          "panikDelta": -15
+        },
+        "onSkip": {
+          "panikDelta": 15
+        }
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 150,
+        "discussionPrompt": "Überleben oder letztes Indiz? Stemmt ihr euch gemeinsam gegen den Frost am Haustor oder riskiert ihr die Flucht für einen letzten Blick auf die Reliquie?",
+        "choices": [
+          {
+            "id": "tor_freihalten",
+            "label": "Alle Mann ans Haustor — den Frost brechen und die Panik bändigen!"
+          },
+          {
+            "id": "indiz_riskieren",
+            "label": "Trotz Sturm die letzte Truhe nach einem finalen Beweis durchsuchen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r9b_gerettet",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "tor_freihalten"
+          },
+          "keyDecision": "Gemeinsamer Einsatz am Haustor brach den tödlichen Frost rechtzeitig",
+          "impactWeight": 3,
+          "resolutionText": "Mit vereinten Kräften schlagt ihr entschlossen das klirrende, dicke Eis von den schweren Eisenriegeln und haltet die schützenden Flammen hoch! Der wütende Sturm prallt ab, und das große Haustor bleibt endlich frei. Schwer atmend tritt die Gruppe zum finalen Exorzismus an.",
+          "stateChanges": {
+            "panikDelta": -15
+          },
+          "nextNodeId": "r10_exorzismus"
+        },
+        {
+          "id": "r9b_riskiert",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "indiz_riskieren"
+          },
+          "keyDecision": "Trotz zufrierendem Tor nach Beweisen gesucht — Panik am Anschlag",
+          "impactWeight": 3,
+          "resolutionText": "Im allerletzten Augenblick reißt ihr tatsächlich noch ein entscheidendes Indiz aus der kalten Truhe, doch direkt hinter euch friert das gesamte schwere Haustor krachend zu! Die Luft gefriert sichtbar im Atem — gleich entscheidet sich, ob irgendwer die Villa noch verlässt.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": 20
+          },
+          "nextNodeId": "r10_exorzismus"
+        },
+        {
+          "id": "r9b_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Halb am rasch zufrierenden Haustor, halb im verzweifelten Streit mitten in der Halle — die langen Schatten rücken von allen dunklen Wänden immer näher, während die Turmuhr zwölf schlägt. Zitternd startet die erschöpfte Expedition den allerletzten Exorzismus dieser Nacht!",
+          "stateChanges": {
+            "panikDelta": 15
+          },
+          "nextNodeId": "r10_exorzismus"
+        }
+      ]
+    },
+    "r10_exorzismus": {
+      "id": "r10_exorzismus",
+      "round": 10,
+      "act": 3,
+      "title": "Der finale Exorzismus",
+      "publicNarrative": "Mitternacht auf der alten Villa Rabenhorst! Zwölf tiefe, schwere Glockenschläge hallen durch das dunkle Gemäuer, und die Bann-Reliquie {{case:evidenceObject}} glüht hell und unübersehbar mitten im gezeichneten Kreis auf. Es gibt für eure Gruppe nur einen einzigen Versuch ohne zweite Chance: Legt alle privaten Notizbuch-Karten gedanklich noch einmal nebeneinander — Flügel, Licht, Schutz-Utensil, wahres Fluch-Motiv und alle entlarvten Trugbilder. Wer aus eurer Expedition wurde vom Hausgeist übernommen? Stimmt jetzt geheim ab — die Mehrheit richtet das Bann-Ritual endgültig auf diese Person.",
+      "privateInsights": [
+        {
+          "forRole": "possessed",
+          "secretText": "Der letzte Schlag der Turmuhr! Bleib eiskalt, schüre Zweifel gegen jemanden mit ähnlichen Merkmalen und lenke den Exorzismus auf ein unschuldiges Mitglied."
+        },
+        {
+          "forRole": "medium",
+          "secretText": "Alle Spuren laufen bei dir zusammen: Fasse Flügel, Licht und Schutz laut zusammen, entlarve falsche Trugbilder und führe das Team zum wahren Besessenen!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Bann-Wort zum Schluss: Ein letztes Mal das Glas heben (Wasser zählt genauso), 1 Joker setzen oder laut „Der Bann beginnt!“ sagen — danach lüftet sich das Geheimnis.",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Laut „Der Bann beginnt!“ bestätigen"
+      },
+      "interaction": {
+        "mode": "suspect_vote",
+        "deadlineSec": 210,
+        "discussionPrompt": "Finaler Exorzismus! Vergleicht alle drei Spuk-Säulen auf der Liste und wählt den Besessenen.",
+        "choices": []
+      },
+      "branches": [
+        {
+          "id": "r10_urteil",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Der Bannspruch hallt durch die Eingangshalle, und ein blendender Lichtblitz zuckt aus der Reliquie! Der Sturm draußen verstummt für einen langen, atemlosen Augenblick — in wenigen Sekunden zeigt sich, ob der Fluch von Villa Rabenhorst gebrochen ist.",
+          "nextNodeId": "EVALUATE_ENDING"
+        }
+      ]
+    }
+  },
+  "endings": [
+    {
+      "id": "haus_uebernimmt",
+      "title": "Das Haus versiegelt sich",
+      "winnerTeam": "Der Hausgeist (Chaos-Ende)",
+      "winnerAllegiance": "none",
+      "conditions": [
+        {
+          "var": "panik",
+          "atLeast": 85
+        }
+      ],
+      "endingReason": "Die Spuk-Panik erreichte {{var:panik}} — der Fluch übernahm die gesamte Villa.",
+      "summary": "Die Panik war nicht mehr zu bändigen! Mit ohrenbetäubendem Krachen frieren die Riegel des Haustors vollständig zu, alle Laternen erlöschen im eisigen Sturm. Niemand wird verletzt, doch der Hausgeist hält euch bis zum Morgengrauen fest — während {{traitor}} leise im Schatten lacht.",
+      "penalties": [
+        {
+          "who": "allegiance:town",
+          "sips": 1,
+          "reason": "Vom Spuk überrumpeln lassen (oder Wasser)"
+        }
+      ],
+      "rewards": [
+        {
+          "who": "allegiance:traitor",
+          "points": 55
+        },
+        {
+          "who": "allegiance:town",
+          "points": 20
+        }
+      ]
+    },
+    {
+      "id": "bann_vollendet",
+      "title": "Der Fluch ist gebrochen!",
+      "winnerTeam": "Die Expedition",
+      "winnerAllegiance": "town",
+      "conditions": [
+        {
+          "suspectRole": "possessed"
+        },
+        {
+          "var": "hinweise",
+          "atLeast": 5
+        }
+      ],
+      "endingReason": "Richtiger Besessener gebannt ({{condemned}}) + starke Beweislast ({{var:hinweise}} Hinweise).",
+      "summary": "Vollständiger Exorzismus! Ihr entlarvt {{condemned}} mit lückenloser Beweiskette: {{case:evidenceObject}}, das Motiv ({{case:motiveShort}}) und alle drei Expeditions-Merkmale stimmen! Der Schatten weicht zischend aus {{condemned}}, die Flügeltüren springen weit auf — ihr seid frei!",
+      "penalties": [
+        {
+          "who": "allegiance:traitor",
+          "sips": 2,
+          "reason": "Sauber aus der Villa gebannt (Wasser zählt genauso)"
+        }
+      ],
+      "rewards": [
+        {
+          "who": "winners",
+          "points": 80
+        },
+        {
+          "who": "role:cameraman",
+          "points": 35
+        }
+      ]
+    },
+    {
+      "id": "knappe_flucht",
+      "title": "Entkommen — doch das Haus flüstert",
+      "winnerTeam": "Die Expedition (knapper Sieg)",
+      "winnerAllegiance": "town",
+      "conditions": [
+        {
+          "suspectAllegiance": "traitor"
+        }
+      ],
+      "endingReason": "Einen Besessenen getroffen ({{condemned}}), aber mit dünner Spur ({{var:hinweise}} Hinweise).",
+      "summary": "Knappe Rettung in letzter Sekunde! Der Bann trifft {{condemned}}, die Riegel springen auf, und ihr stürzt hinaus in den warmen Regen. Zwar fehlen euch einige Beweise ({{var:hinweise}} Hinweise), sodass Villa Rabenhorst noch leise grollt — doch der Plan von {{traitor}} ist gescheitert!",
+      "penalties": [
+        {
+          "who": "allegiance:traitor",
+          "sips": 1,
+          "reason": "Knapp im Ritual enttarnt (Wasser zählt genauso)"
+        }
+      ],
+      "rewards": [
+        {
+          "who": "winners",
+          "points": 55
+        }
+      ]
+    },
+    {
+      "id": "falscher_exorzismus",
+      "title": "Falscher Exorzismus im Sturm",
+      "winnerTeam": "Der Besessene & Schatten-Flüsterer",
+      "winnerAllegiance": "traitor",
+      "conditions": [
+        {
+          "suspectAllegiance": "town"
+        }
+      ],
+      "endingReason": "Irrtum beim Ritual: Ein unschuldiges Mitglied ({{condemned}}) wurde gewählt.",
+      "summary": "Bitterer Fehlschlag! Der Lichtblitz trifft {{condemned}} — völlig unschuldig! Die Bann-Reliquie erlischt klirrend, und im Schatten der Treppe hebt {{traitor}} mit einem kühlen Lächeln den eisernen Hausschlüssel. Der Spuk triumphiert!",
+      "penalties": [
+        {
+          "who": "allegiance:town",
+          "sips": 2,
+          "reason": "Den falschen Gefährten gebannt (Wasser zählt genauso)"
+        }
+      ],
+      "rewards": [
+        {
+          "who": "winners",
+          "points": 80
+        }
+      ]
+    },
+    {
+      "id": "mitternacht_verstrichen",
+      "title": "Mitternacht ohne Bann",
+      "winnerTeam": "Der Besessene & Schatten-Flüsterer",
+      "winnerAllegiance": "traitor",
+      "endingReason": "Keine klare Mehrheit beim zwölften Schlag der Turmuhr.",
+      "summary": "Bis zum zwölften Glockenschlag uneinig! Ohne klaren Namen verpufft die Kraft der Reliquie im kalten Nebel. Noch bevor jemand reagiert, verschwindet {{traitor}} mit dem Schlüssel im dunklen Gang der Villa!",
+      "penalties": [
+        {
+          "who": "allegiance:town",
+          "sips": 1,
+          "reason": "Dem Spuk das Feld überlassen (Wasser zählt genauso)"
+        }
+      ],
+      "rewards": [
+        {
+          "who": "winners",
+          "points": 65
+        }
+      ]
+    }
+  ]
+}
