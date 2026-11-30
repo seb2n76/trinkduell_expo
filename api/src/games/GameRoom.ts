@@ -139,6 +139,10 @@ function freshGameState(): RoomState["gameState"] {
 
 function currentSceneDef(room: RoomState, story: any) {
   if (!story) return null;
+  if (storyGraph.isGraphFormat(story)) {
+    const nodeId = room.gameState.graph?.nodeId;
+    return nodeId && story.nodes ? story.nodes[nodeId] || null : null;
+  }
   if (storyEngine.isStoryletFormat(story)) {
     return room.gameState.currentStoryletId
       ? storyEngine.storyletById(story, room.gameState.currentStoryletId)

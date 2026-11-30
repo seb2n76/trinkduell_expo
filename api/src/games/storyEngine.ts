@@ -7,6 +7,7 @@
 import courtTreason from "./stories/court_treason.json" with { type: "json" };
 import hauntedManor from "./stories/haunted_manor.json" with { type: "json" };
 import murderExpress from "./stories/murder_express.json" with { type: "json" };
+import murderExpressV3 from "./stories/murder_express_v3.json" with { type: "json" };
 import { randomInt, renderTemplate, shuffle } from "./template.ts";
 import * as storyGraph from "./storyGraph.ts";
 
@@ -14,6 +15,7 @@ const RAW_STORIES: { file: string; data: any }[] = [
   { file: "court_treason.json", data: courtTreason },
   { file: "haunted_manor.json", data: hauntedManor },
   { file: "murder_express.json", data: murderExpress },
+  { file: "murder_express_v3.json", data: murderExpressV3 },
 ];
 
 const stories = new Map<string, any>();
@@ -220,7 +222,7 @@ export function deadlineSecFor(scene: any, kind: string, overrideSec = 0): numbe
 }
 
 export function chapterAt(story: any, index: number) {
-  return story.chapters[index] || null;
+  return (Array.isArray(story.chapters) && story.chapters[index]) || null;
 }
 
 export function isLastChapter(story: any, index: number): boolean {

@@ -1,0 +1,2030 @@
+{
+  "id": "murder_express_v3",
+  "format": "graph",
+  "title": "Mord im Mitternachts-Express",
+  "subtitle": "1920er Noir-Krimi · Tiefe Ermittlung (v3)",
+  "genre": "Krimi & Deduktion",
+  "durationMinutes": 35,
+  "minPlayers": 4,
+  "maxPlayers": 8,
+  "themeColor": "#0284c7",
+  "accentColor": "#38bdf8",
+  "icon": "train",
+  "tagline": "Ein Schneesturm, verteilte Hinweise und ein Mörder unter euch.",
+  "description": "Der Nachtzug steckt im Hochgebirgstunnel fest. Baron von Falkenstein liegt tot im Salonwagen. Kombiniert geheime Hinweise im Notizbuch, entlarvt Falschspuren und überführt den Täter vor der Grenze.",
+  "jokersPerPlayer": 2,
+  "variables": {
+    "panik": 10,
+    "hinweise": 0,
+    "misstrauen": 10
+  },
+  "variableBounds": {
+    "panik": [0, 100],
+    "hinweise": [0, 10],
+    "misstrauen": [0, 100]
+  },
+  "manifestTraits": [
+    { "key": "sektor", "label": "Wagen", "values": ["Vorderwagen", "Hinterwagen"] },
+    { "key": "zustieg", "label": "Zustieg", "values": ["Wien", "Prag"] },
+    { "key": "mantel", "label": "Mantel", "values": ["Wollmantel", "Trenchcoat"] }
+  ],
+  "caseVariants": [
+    {
+      "id": "patent_gift",
+      "title": "Das gestohlene Patent",
+      "summary": "Der Baron wollte ein bahnbrechendes Motoren-Patent abpressen und starb um 23:40 Uhr an Blausäure im Tokajer — noch vor dem Stromausfall.",
+      "publicFields": {
+        "weapon": "eine Blausäure-Ampulle im vergoldeten Tokajer-Kelch",
+        "weaponShort": "vergifteter Tokajer-Kelch",
+        "sceneDetail": "Ein umgestürzter Tokajer-Kelch liegt neben seiner Hand, und ein feiner Duft nach Bittermandeln hängt über dem Tisch.",
+        "timeOfDeath": "23:40 Uhr (vor dem Stromausfall)",
+        "motiveShort": "ein abgepresstes Motoren-Patent",
+        "npcLead": "Oberkellner Emil Kovacs",
+        "evidenceObject": "die zerbrochene Glasampulle"
+      },
+      "privateFields": {
+        "killerBriefing": "Du hast dem Baron Blausäure in den Tokajer gemischt, weil er dein Motoren-Patent in Paris an sich reißen wollte. Er starb bereits um 23:40 Uhr vor dem Stromausfall."
+      }
+    },
+    {
+      "id": "erbschaft_schuerhaken",
+      "title": "Die gefälschte Erbschaft",
+      "summary": "Der Baron entdeckte ein gefälschtes Testament und wurde um 23:52 Uhr mitten im Stromausfall mit dem Messing-Schürhaken erschlagen.",
+      "publicFields": {
+        "weapon": "der schwere Messing-Schürhaken vom Salonwagen-Kamin",
+        "weaponShort": "verbogener Messing-Schürhaken",
+        "sceneDetail": "Am Kamin fehlt der schwere Messing-Schürhaken; feiner Rußstaub klebt an der Kante des Schachtischs.",
+        "timeOfDeath": "23:52 Uhr (mitten im Stromausfall)",
+        "motiveShort": "Beweise für ein gefälschtes Testament",
+        "npcLead": "Lokführer Karl Brenner",
+        "evidenceObject": "der rußige Messing-Schürhaken"
+      },
+      "privateFields": {
+        "killerBriefing": "Du hast den Baron während der drei Minuten Dunkelheit um 23:52 Uhr mit dem Kamin-Schürhaken niedergestreckt, weil er dein gefälschtes Testament auffliegen lassen wollte."
+      }
+    },
+    {
+      "id": "kurier_briefoeffner",
+      "title": "Der Doppelagent im Postwagen",
+      "summary": "Der Baron wollte einen Kurier geheimer Dokumente an der Grenze verraten und wurde um 23:46 Uhr mit seinem Silber-Brieföffner überwältigt.",
+      "publicFields": {
+        "weapon": "der gravierte Silber-Brieföffner des Barons",
+        "weaponShort": "gravierter Silber-Brieföffner",
+        "sceneDetail": "Auf dem Schreibtisch liegt die leere Lederscheide eines Brieföffners, und die Übergangstür zum Gepäckwagen steht einen Spalt weit offen.",
+        "timeOfDeath": "23:46 Uhr (am Übergang zum Gepäckwagen)",
+        "motiveShort": "der geplante Verrat eines geheimen Kuriers",
+        "npcLead": "Postbeamter Heinrich Voss",
+        "evidenceObject": "der gravierte Silber-Brieföffner"
+      },
+      "privateFields": {
+        "killerBriefing": "Du hast den Baron um 23:46 Uhr am Übergang zum Gepäckwagen mit seinem Silber-Brieföffner gestoppt, bevor er dich an der Grenze als Kurier verraten konnte."
+      }
+    }
+  ],
+  "clues": {
+    "clue_forensic_time": {
+      "id": "clue_forensic_time",
+      "title": "Ärztlicher Erstbefund",
+      "category": "kontext",
+      "text": "Tatwaffe war {{case:weapon}}. Der wahre Todeszeitpunkt lag bei {{case:timeOfDeath}} — prüfe alle Alibis genau gegen diese Uhrzeit!"
+    },
+    "clue_wing_primary": {
+      "id": "clue_wing_primary",
+      "title": "Spur — Wagen-Flügel",
+      "category": "spur",
+      "text": "Die Zwischentür zum {{case:killer_sektor}} wurde kurz vor dem Alarm hastig entriegelt. Feuchte Schneespuren führen direkt in den {{case:killer_sektor}}."
+    },
+    "clue_station_primary": {
+      "id": "clue_station_primary",
+      "title": "Spur — Zustiegsbahnhof",
+      "category": "spur",
+      "text": "Unter der Schwelle des Salonwagens klebte ein abgerissener Gepäck-Abriss mit klarem Stempel: Zustieg {{case:killer_zustieg}}."
+    },
+    "clue_gear_primary": {
+      "id": "clue_gear_primary",
+      "title": "Spur — Mantelfaser",
+      "category": "spur",
+      "text": "Bei der genauen Prüfung am Ärmel des Barons blieben deutliche Fasern hängen — sie stammen zweifelsfrei von einem {{case:killer_mantel}}."
+    },
+    "clue_fake_murderer": {
+      "id": "clue_fake_murderer",
+      "title": "Gepäckzettel am Tatort",
+      "category": "spur",
+      "text": "Am Rand des Teppichs lag ein zerknüllter Gepäck-Abriss mit dem Stempel: Zustieg {{casePrivate:decoy_zustieg}}. Passt nicht zu dir — perfekt zum Weiterzeigen.",
+      "isFake": true
+    },
+    "clue_npc_watch": {
+      "id": "clue_npc_watch",
+      "title": "Moreaus Taschenuhr",
+      "category": "kontext",
+      "text": "Die gestohlene Taschenuhr des Barons blieb exakt bei {{case:timeOfDeath}} stehen. Madame Moreau weiß mehr, als sie im Salonwagen zugibt."
+    },
+    "clue_wing_confirm": {
+      "id": "clue_wing_confirm",
+      "title": "Bestätigung — Wagen-Flügel",
+      "category": "spur",
+      "text": "Unabhängige Beobachtung: Eine eilige Gestalt verschwand unmittelbar nach der Tat wieder im {{case:killer_sektor}}."
+    },
+    "clue_station_confirm": {
+      "id": "clue_station_confirm",
+      "title": "Bestätigung — Schwarzes Buch",
+      "category": "spur",
+      "text": "Greta Lindner erinnert sich an die fehlende Akte im Schwarzen Buch: Motiv war {{case:motiveShort}} — der Passagier stieg in {{case:killer_zustieg}} zu."
+    },
+    "clue_gear_confirm": {
+      "id": "clue_gear_confirm",
+      "title": "Bestätigung — Gepäckwagen",
+      "category": "spur",
+      "text": "Postbeamter Heinrich Voss sah im schwachen Licht jemanden im {{case:killer_mantel}}, der hektisch {{case:evidenceObject}} verstecken wollte."
+    },
+    "clue_fake_accomplice": {
+      "id": "clue_fake_accomplice",
+      "title": "Faserfund im Korridor",
+      "category": "spur",
+      "text": "An der Notbremse hing ein frischer Stofffetzen von einem {{casePrivate:decoy_mantel}} — ideal, um im Finale Zweifel zu säen.",
+      "isFake": true
+    },
+    "clue_reporter_scoop": {
+      "id": "clue_reporter_scoop",
+      "title": "Exklusiv-Notiz: Motiv",
+      "category": "kontext",
+      "text": "Belauschter Streit vor dem Tunnel: Es ging um {{case:motiveShort}}. Der Täter trägt laut Zeugin einen {{case:killer_mantel}}."
+    }
+  },
+  "roles": [
+    {
+      "id": "murderer",
+      "name": "Der Mörder",
+      "allegiance": "traitor",
+      "secretPrompt": "{{casePrivate:killerBriefing}} Bleib bis zur Grenzstation unerkannt: Lenke den Verdacht auf jemand anderen oder treibe die Panik über die Grenze. Drei Mitreisende teilen jeweils zwei deiner Bordkarten-Merkmale — nutze Falschspuren klug!",
+      "startingClues": ["clue_fake_murderer"],
+      "personalGoal": {
+        "label": "Unentdeckt bleiben — entweder ein falscher Verdächtiger wird angeklagt oder der Zug versinkt in Panik.",
+        "conditions": [{ "notFlag": "r3_taeter_verdacht" }],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "detective",
+      "name": "Meisterdetektiv",
+      "allegiance": "town",
+      "secretPrompt": "Du leitest die Ermittlung im Mitternachts-Express. Im Notizbuch hast du deine erste harte Spur zum Wagen-Flügel. Teile Hinweise klug mit vertrauenswürdigen Gästen, prüfe Widersprüche und nutze in Runde 5 deine Verhör-Vollmacht.",
+      "startingClues": ["clue_wing_primary"],
+      "personalGoal": {
+        "label": "Den Mörder stellen und dabei mindestens 5 Hinweise für die Beweislast sichern.",
+        "conditions": [{ "suspectRole": "murderer" }, { "var": "hinweise", "atLeast": 5 }],
+        "bonusPoints": 30
+      }
+    },
+    {
+      "id": "doctor",
+      "name": "Der Leibarzt",
+      "allegiance": "town",
+      "secretPrompt": "Du hast Baron von Falkenstein als Erster untersucht. Dein Erstbefund im Notizbuch kennt Tatwaffe und Todeszeit. In Runde 2 kannst du eine gründliche Obduktion durchführen und die entscheidende Mantel-Spur sichern.",
+      "startingClues": ["clue_forensic_time"],
+      "personalGoal": {
+        "label": "Den Mörder überführen und die Panik im Zug unter 60 halten.",
+        "conditions": [{ "suspectAllegiance": "traitor" }, { "var": "panik", "atMost": 59 }],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "heiress",
+      "name": "Die Erbin",
+      "allegiance": "town",
+      "secretPrompt": "Du bist unschuldig, doch der Baron schuldete dir ein Vermögen — dein Schein-Motiv ist riesig. Am Salonwagen fandest du eine Zustiegs-Spur (im Notizbuch). In Runde 4 entscheidest du, ob du dein Testament offenlegst oder schweigst.",
+      "startingClues": ["clue_station_primary"],
+      "personalGoal": {
+        "label": "Das Spiel überstehen, ohne in einer Abstimmung zur Hauptverdächtigen gewählt zu werden.",
+        "conditions": [{ "neverSuspected": true }],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "conductor",
+      "name": "Der Schaffner",
+      "allegiance": "town",
+      "minPlayers": 5,
+      "secretPrompt": "Du kennst jedes Schloss und jeden Übergang im Zug. Du weißt bereits, in welchem Wagen-Flügel eine Tür unverschlossen war. In Runde 5 öffnest du mit deinem Generalschlüssel verschlossene Bereiche für harte Beweise.",
+      "startingClues": ["clue_wing_confirm"],
+      "personalGoal": {
+        "label": "Ordnung im Express bewahren (Panik am Ende unter 70) und den Täter fassen.",
+        "conditions": [{ "suspectAllegiance": "traitor" }, { "var": "panik", "atMost": 69 }],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "accomplice",
+      "name": "Der Komplize",
+      "allegiance": "traitor",
+      "minPlayers": 6,
+      "secretPrompt": "Du steckst mit {{rolePlayer:murderer|dem Mörder}} unter einer Decke! Decke {{rolePlayer:murderer|den Täter}} unauffällig in den Diskussionen, streue Zweifel an echten Hinweisen und nutze in Runde 7 dein Ablenkungsmanöver an der Notbremse.",
+      "personalGoal": {
+        "label": "Verhindern, dass der Mörder am Ende verurteilt wird.",
+        "conditions": [{ "notFlag": "r3_taeter_verdacht" }],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "reporter",
+      "name": "Die Reporterin",
+      "allegiance": "neutral",
+      "minPlayers": 7,
+      "secretPrompt": "Du witterst die Titelstory des Jahres! Du hast vor dem Tunnel einen Streit belauscht (im Notizbuch). Bring in Runde 8 den Skandal ans Licht — du gewinnst Punkte, wenn Geheimnisse auffliegen und der Fall wasserdicht gelöst wird.",
+      "startingClues": ["clue_reporter_scoop"],
+      "personalGoal": {
+        "label": "Deine Exklusiv-Enthüllung in Runde 8 durchziehen und mindestens 5 Hinweise erreichen.",
+        "conditions": [{ "flag": "skandal_enthuellt" }, { "var": "hinweise", "atLeast": 5 }],
+        "bonusPoints": 40
+      }
+    },
+    {
+      "id": "smuggler",
+      "name": "Der Schmuggler",
+      "allegiance": "town",
+      "minPlayers": 8,
+      "secretPrompt": "Du bist unschuldig am Mord, hast aber heiße Ware im Gepäckwagen. Dabei hast du im Halbdunkel jemanden beobachtet (im Notizbuch). Nutze in Runde 6 dein Geheimfach-Wissen, ohne dass dein Schmuggel auffliegt!",
+      "startingClues": ["clue_gear_confirm"],
+      "personalGoal": {
+        "label": "Die Fahrt überstehen, ohne dass dein Schmuggel im Gepäckwagen aufgedeckt wird.",
+        "conditions": [{ "notFlag": "schmuggel_aufgedeckt" }],
+        "bonusPoints": 30
+      }
+    }
+  ],
+  "startNodeId": "r1_salonwagen",
+  "nodes": {
+    "r1_salonwagen": {
+      "id": "r1_salonwagen",
+      "round": 1,
+      "act": 1,
+      "title": "Der Fund im Salonwagen",
+      "publicNarrative": "Schneeflocken peitschen gegen die vereisten Scheiben, als der Mitternachts-Express tief im Hochgebirgstunnel Teufelsjoch ruckartig zum Stehen kommt. Drei endlos lange Minuten liegt der Zug im Dunkeln, dann zerreißt ein schriller Schrei die Stille. Als das gelbe Notlicht aufflackert, liegt Baron Viktor von Falkenstein reglos über dem Schachtisch. {{case:sceneDetail}} Oberkellner Emil Kovacs starrt bleich auf den Teppich, während Madame Colette Moreau hektisch ihre Handtasche schließt. Der Bord-Telegraph ist tot. Bis zur Grenzstation bleibt niemand unverdächtig — die Uhr läuft.",
+      "privateInsights": [
+        {
+          "forRole": "murderer",
+          "secretText": "Dein Puls hämmert, aber niemand hat Beweise. Im Notizbuch liegt bereits eine gefälschte Zustiegs-Spur bereit — zeige sie erst im richtigen Moment, damit du dich nicht zu früh widersprichst."
+        },
+        {
+          "forRole": "detective",
+          "secretText": "Ein Blick auf die Bordkarten im Notizbuch genügt: Allein mit dem Wagen-Flügel bleibt die halbe Gruppe verdächtig. Du brauchst Zustieg und Mantel von anderen Spielern."
+        },
+        {
+          "forRole": "doctor",
+          "secretText": "Der Körper ist bereits ungewöhnlich kühl. Behalte die genaue Todeszeit im Kopf — wer sich mit den drei Minuten Dunkelheit herausredet, stolpert vielleicht über deine Diagnose."
+        },
+        {
+          "forRole": "heiress",
+          "secretText": "In deiner Manteltasche knistert das versiegelte Testament des Barons. Du sahst kurz vor dem Schrei jemanden am Gang, doch wenn du zu viel verrätst, richten sich alle Augen auf dich."
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Erster Eindruck im Salonwagen: Alle heben das Glas auf einen klaren Kopf (1 Schluck — Wasser zählt genauso), setzen 1 Joker ein oder nennen laut in einem Satz, wo sie vor dem Tunnel waren.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Alibi in einem Satz laut sagen (statt Schluck)",
+        "onComplete": { "panikDelta": -5 },
+        "onSkip": { "panikDelta": 5 }
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 120,
+        "discussionPrompt": "Erste Minuten am Tatort: Sichert ihr in Ruhe den Salonwagen, scheucht ihr sofort alle Gänge auf oder setzt ihr Oberkellner Kovacs direkt unter Druck?",
+        "choices": [
+          { "id": "absperren", "label": "Salonwagen sofort abriegeln und Spuren sichern" },
+          { "id": "durchsuchen", "label": "Sofort alle Gänge und Passagiere aufscheuchen" },
+          {
+            "id": "kovacs_druck",
+            "label": "Oberkellner Kovacs sofort scharf ins Kreuzverhör nehmen",
+            "requiresSipsOrJoker": 1,
+            "alternativeLabel": "Kovacs eine konkrete Frage laut stellen (statt Schluck)"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r1_kovacs",
+          "trigger": { "type": "choice_majority", "choiceId": "kovacs_druck" },
+          "keyDecision": "Oberkellner Kovacs direkt am Tatort eingeschüchtert",
+          "impactWeight": 2,
+          "resolutionText": "Ihr drängt Oberkellner Emil Kovacs gegen die dunkle Holzvertäfelung. Seine Knie zittern, das Silbertablett klirrt laut. Er stammelt etwas von einer letzten Bestellung des Barons, verstummt dann aber völlig aus Angst. Immerhin sichert ihr noch rasch den Schachtisch, doch Kovacs wird euch heute kaum mehr freiwillig helfen.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": 10,
+            "setFlags": ["kovacs_eingeschuechtert", "tatort_gesichert"]
+          },
+          "nextNodeId": "r2_obduktion"
+        },
+        {
+          "id": "r1_absperren",
+          "trigger": { "type": "choice_majority", "choiceId": "absperren" },
+          "keyDecision": "Salonwagen ruhig abgeriegelt und Tatort geschützt",
+          "impactWeight": 3,
+          "resolutionText": "Mit ruhiger Hand schließen die Passagiere beide Schiebetüren des Salonwagens. Keine Fußspuren werden zertrampelt, kein Beweisstück verschwindet im Gedränge. Oberkellner Kovacs atmet spürbar auf und nickt anerkennend — diese Besonnenheit merkt er sich. Im stillen Notlicht richtet sich jeder Blick auf den Schachtisch.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "setFlags": ["tatort_gesichert"]
+          },
+          "nextNodeId": "r2_obduktion"
+        },
+        {
+          "id": "r1_durchsuchen",
+          "trigger": { "type": "choice_majority", "choiceId": "durchsuchen" },
+          "keyDecision": "Sofortige Razzia löste Tumult im Schlafwagen aus",
+          "impactWeight": 3,
+          "resolutionText": "Stimmen überschlagen sich, Stühle kippen um, und die Gruppe strömt hektisch in den engen Schlafwagenkorridor. Abteiltüren werden aufgerissen, Koffer fallen aus den Gepäcknetzen. Im Gedränge verliert der Salonwagen seine Ruhe — und im engen Gang prallt jemand direkt gegen die blasse Madame Moreau.",
+          "stateChanges": {
+            "panikDelta": 15,
+            "misstrauenDelta": 10,
+            "setFlags": ["panik_start"]
+          },
+          "nextNodeId": "r2_aufruhr"
+        },
+        {
+          "id": "r1_fallback",
+          "trigger": { "type": "fallback" },
+          "keyDecision": "Uneinigkeit am Tatort ließ wertvolle Minuten verstreichen",
+          "impactWeight": 1,
+          "resolutionText": "Niemand übernimmt das Kommando. Während zwei Meinungen lautstark aufeinanderprallen, drängen verängstigte Reisende in den Korridor hinaus. Das Flackern der Lampen macht die Gesichter noch blasser. Im Durcheinander verliert ihr die Kontrolle über den Salonwagen und landet mitten im unruhigen Gang.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 5,
+            "setFlags": ["panik_start"]
+          },
+          "nextNodeId": "r2_aufruhr"
+        }
+      ]
+    },
+    "r2_obduktion": {
+      "id": "r2_obduktion",
+      "round": 2,
+      "act": 1,
+      "title": "Der Befund bei Notlicht",
+      "publicNarrative": "Hinter den verriegelten Türen des Salonwagens herrscht gespenstische Stille; nur der Wind heult durch den Tunnel. Der Baron liegt noch exakt so, wie er gefunden wurde. Im flackernden Licht lassen sich kleinste Details rund um {{case:evidenceObject}} erkennen. Der Leibarzt kniet neben dem Schachtisch, während {{player:1|ein Passagier}} die Türen im Blick behält. Doch nicht jeder im Raum will, dass hier alles sauber ans Licht kommt — eine unbemerkte Handbewegung genügt, um Spuren zu verändern.",
+      "privateInsights": [
+        {
+          "forRole": "doctor",
+          "secretText": "Du siehst eine verräterische Faser am Revers des Barons! Wähle deine geheime Obduktions-Option, um die Mantel-Spur direkt in dein Notizbuch zu sichern."
+        },
+        {
+          "forRole": "murderer",
+          "secretText": "Perfekte Chance: Wenn du deine geheime Sabotage-Option wählst, verwischst du eine Spur am Tisch und legst deine Falschspur glaubwürdig aus — öffentlich zählt es wie normales Suchen."
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Nervenprobe am Tatort: Wer sich jetzt unter den Schachtisch bückt (1 Schluck, 1 Joker oder eine ehrliche Vermutung zum Motiv laut aussprechen), entdeckt vielleicht ein Detail.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Eigene Motiv-Vermutung laut teilen (statt Schluck)",
+        "reward": {
+          "secretText": "Unter der Tischkante entdeckst du eine zerknitterte Notiz: Das Treffen mit dem Baron drehte sich offenbar um {{case:motiveShort}}.",
+          "grantFlag": "hat_tisch_notiz"
+        },
+        "onComplete": { "misstrauenDelta": -5 },
+        "onSkip": { "panikDelta": 5 }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 120,
+        "discussionPrompt": "Während der Tatort geprüft wird: Durchsucht ihr systematisch den Schachtisch oder beobachtet ihr lieber die Reaktionen der anderen im Wagen?",
+        "choices": [
+          { "id": "spuren_sichern", "label": "Schachtisch und Umgebung systematisch absuchen" },
+          { "id": "gesichter_lesen", "label": "Unauffällig die Reaktionen der Runde beobachten" },
+          {
+            "id": "leibarzt_obduktion",
+            "label": "Geheim (Leibarzt): Revers & Hände genau auf Fasern untersuchen",
+            "onlyForRole": "doctor",
+            "coverAs": "spuren_sichern"
+          },
+          {
+            "id": "moerder_falschspur",
+            "label": "Geheim (Mörder): Spur am Tisch verwischen & Falschspur auslegen",
+            "onlyForRole": "murderer",
+            "coverAs": "spuren_sichern"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r2a_sabotage_und_arzt",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "moerder_falschspur" },
+          "callbackHint": "Weil ihr in Runde 1 den Tatort gesichert habt, fallen Manipulationen am Tisch später besonders stark auf.",
+          "keyDecision": "Am gesicherten Tatort wurde heimlich eine Falschspur gelegt",
+          "impactWeight": 3,
+          "resolutionText": "Während alle über den Schachtisch gebeugt sind, streift ein Ärmel scheinbar versehentlich den Boden. Eine frische Spur verschwindet, und dafür taucht am Teppichrand ein verdächtiger Zettel auf. Niemand bemerkt die Handbewegung — doch der Leibarzt hat sein Notizbuch bereits gefüllt. Der Zug vibriert leise im Tunnel.",
+          "stateChanges": {
+            "misstrauenDelta": 10,
+            "setFlags": ["falschspur_gestreut", "obduktion_gruendlich"],
+            "grantClues": [
+              { "to": "role:doctor", "clueId": "clue_gear_primary", "source": "Obduktion" }
+            ]
+          },
+          "nextNodeId": "r3_erste_verdaechtigung"
+        },
+        {
+          "id": "r2a_obduktion",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "leibarzt_obduktion" },
+          "callbackHint": "Weil ihr in Runde 1 den Salonwagen abgeriegelt habt, konnte der Leibarzt ungestört arbeiten.",
+          "keyDecision": "Gründliche Obduktion sicherte die Mantel-Faser am Opfer",
+          "impactWeight": 2,
+          "resolutionText": "Der Leibarzt arbeitet präzise und ruhig. Zwischen den Fingern des Barons löst er eine feine Faser und notiert seinen Befund schweigend. Keine Störung, keine verwischten Indizien — der erste echte Durchbruch der Nacht liegt fest, noch bevor das erste Kreuzverhör beginnt.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "setFlags": ["obduktion_gruendlich"],
+            "grantClues": [
+              { "to": "role:doctor", "clueId": "clue_gear_primary", "source": "Obduktion" }
+            ]
+          },
+          "nextNodeId": "r3_erste_verdaechtigung"
+        },
+        {
+          "id": "r2a_sichern",
+          "trigger": { "type": "choice_majority", "choiceId": "spuren_sichern" },
+          "resolutionText": "Gemeinsam leuchtet ihr jeden Winkel unter dem Schachtisch aus. Ihr findet keine offensichtliche Signatur, wohl aber klare Hinweise darauf, dass die Tat kühl geplant war. Die Anspannung steigt, als jemand vorschlägt, endlich alle Alibis laut abzugleichen.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "grantClues": [
+              { "to": "role:doctor", "clueId": "clue_gear_primary", "source": "Tatort-Fund" }
+            ]
+          },
+          "nextNodeId": "r3_erste_verdaechtigung"
+        },
+        {
+          "id": "r2a_gesichter",
+          "trigger": { "type": "choice_majority", "choiceId": "gesichter_lesen" },
+          "resolutionText": "Statt am Boden zu suchen, mustert die Runde einander schweigend über die Tischlampen hinweg. Zwei Personen weichen jedem Blickkontakt aus, eine andere redet auffällig hastig. Die Beweise bleiben dünn, doch die Atmosphäre knistert vor Argwohn.",
+          "stateChanges": {
+            "misstrauenDelta": 10,
+            "grantClues": [
+              { "to": "role:doctor", "clueId": "clue_gear_primary", "source": "Tatort-Fund" }
+            ]
+          },
+          "nextNodeId": "r3_erste_verdaechtigung"
+        },
+        {
+          "id": "r2a_fallback",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Halbherzig verteilt sich die Gruppe im Salonwagen. Wichtige Sekunden vergehen mit Flüstern und Schulterzucken. Immerhin sichert der Leibarzt noch rasch ein Detail am Mantel des Barons, bevor die Stimmen im Speisewagen nach einem ersten Verhör verlangen.",
+          "stateChanges": {
+            "panikDelta": 5,
+            "grantClues": [
+              { "to": "role:doctor", "clueId": "clue_gear_primary", "source": "Tatort-Fund" }
+            ]
+          },
+          "nextNodeId": "r3_erste_verdaechtigung"
+        }
+      ]
+    },
+    "r2_aufruhr": {
+      "id": "r2_aufruhr",
+      "round": 2,
+      "act": 1,
+      "title": "Tumult im Korridor",
+      "publicNarrative": "Im engen Schlafwagengang stehen Koffer kreuz und quer, während erschrockene Stimmen von Abteil zu Abteil hallen. Beim Zusammenstoß entgleitet Madame Colette Moreau ihre silberne Handtasche — heraus rollt die goldene Taschenuhr des Barons, deren Glas gesprungen ist. Die Zeiger stehen still! Bevor jemand sie aufheben kann, drängen sich vier Paar Schuhe um die kleine Uhr im flackernden Notlicht. Gleichzeitig ruft {{player:2|ein Gast}} vom Salonwagen herüber, dass am Revers des Barons noch Spuren hängen.",
+      "privateInsights": [
+        {
+          "forRole": "murderer",
+          "secretText": "Wenn die Uhr geprüft wird, fliegt der genaue Tatzeitpunkt auf! Tritt in deiner geheimen Aktion scheinbar aus Versehen auf das Zifferblatt und streue Verwirrung."
+        },
+        {
+          "forRole": "doctor",
+          "secretText": "Während alle im Gang streiten, kannst du mit deiner geheimen Option kurz in den Salonwagen zurückschlüpfen und die Mantel-Faser vom Revers des Barons retten."
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Schnelle Augen im Tumult: Wer jetzt kühlen Kopf bewahrt (1 Schluck, 1 Joker oder 5 Sekunden schweigend den Blickkontakt mit seinem Gegenüber hält), erhascht einen Blick auf Moreaus Uhr.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "5 Sekunden ruhigen Blickkontakt halten (statt Schluck)",
+        "reward": {
+          "secretText": "Du erkennst das gesprungene Zifferblatt genau: Die Uhr blieb bei {{case:timeOfDeath}} stehen!",
+          "grantFlag": "kennt_uhrzeit",
+          "grantClue": { "clueId": "clue_npc_watch", "source": "Moreaus Uhr" }
+        },
+        "onComplete": { "panikDelta": -5 },
+        "onSkip": { "panikDelta": 10 }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 120,
+        "discussionPrompt": "Die Uhr des Barons liegt am Boden, der Gang ist voller Unruhe: Sichert ihr zuerst die Uhr oder beruhigt ihr den Korridor?",
+        "choices": [
+          { "id": "uhr_sichern", "label": "Sofort nach der goldenen Taschenuhr greifen" },
+          { "id": "gang_beruhigen", "label": "Den Korridor räumen und alle zurück in den Speisewagen holen" },
+          {
+            "id": "moerder_uhr_zerstoeren",
+            "label": "Geheim (Mörder): Uhr im Gedränge zertreten & Falschspur auslegen",
+            "onlyForRole": "murderer",
+            "coverAs": "uhr_sichern"
+          },
+          {
+            "id": "arzt_schnellblick",
+            "label": "Geheim (Leibarzt): Schnell im Salonwagen die Mantel-Faser sichern",
+            "onlyForRole": "doctor",
+            "coverAs": "gang_beruhigen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r2b_uhr_zerstoert",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "moerder_uhr_zerstoeren" },
+          "callbackHint": "Weil in Runde 1 Panik im Gang ausbrach, konnte jemand im Gedränge die Taschenuhr unbemerkt zerdrücken.",
+          "keyDecision": "Taschenuhr des Barons im Tumult zertreten — Zeitbeweis verloren",
+          "impactWeight": 3,
+          "resolutionText": "Ein lautes Knirschen unter einem Stiefelabsatz! Als sich der Kreis öffnet, sind Zifferblatt und Zeiger der goldenen Uhr völlig zerdrückt. Madame Moreau schluchzt empört auf, und zwischen den Trümmern entdeckt jemand einen abgerissenen Zettel. Wer hat hier nachgeholfen?",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 15,
+            "setFlags": ["uhr_zerstoert", "falschspur_gestreut"],
+            "grantClues": [
+              { "to": "role:doctor", "clueId": "clue_gear_primary", "source": "Schnellbefund" }
+            ]
+          },
+          "nextNodeId": "r3_erste_verdaechtigung"
+        },
+        {
+          "id": "r2b_arzt",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "arzt_schnellblick" },
+          "resolutionText": "Während der Korridor langsam wieder zur Vernunft kommt, sichert der Leibarzt im leeren Salonwagen eine feine Faser am Mantel des Barons. Madame Moreau weicht allen Fragen zur Uhr aus, doch ihr kennt nun immerhin den ersten Baustein.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": ["obduktion_gruendlich"],
+            "grantClues": [
+              { "to": "role:doctor", "clueId": "clue_gear_primary", "source": "Schnellbefund" }
+            ]
+          },
+          "nextNodeId": "r3_erste_verdaechtigung"
+        },
+        {
+          "id": "r2b_uhr_gerettet",
+          "trigger": { "type": "choice_majority", "choiceId": "uhr_sichern" },
+          "resolutionText": "Eine schnelle Hand schnappt die goldene Uhr, bevor jemand darauf tritt. Das Glas ist gesprungen, die Zeiger stehen unverrückbar still — ein harter Zeitbeweis! Madame Moreau presst die Lippen zusammen und zieht sich in den Speisewagen zurück.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "grantClues": [
+              { "to": "choosers:uhr_sichern", "clueId": "clue_npc_watch", "source": "Moreaus Uhr" },
+              { "to": "role:doctor", "clueId": "clue_gear_primary", "source": "Tatort-Fund" }
+            ]
+          },
+          "nextNodeId": "r3_erste_verdaechtigung"
+        },
+        {
+          "id": "r2b_gang_beruhigen",
+          "trigger": { "type": "choice_majority", "choiceId": "gang_beruhigen" },
+          "resolutionText": "Mit fester Stimme lotst ihr alle Passagiere zurück an die gedeckten Tische des Speisewagens. Die Panik ebbt etwas ab, doch Madame Moreau hat ihre Handtasche samt Uhr längst wieder fest verschlossen. Jetzt zählen die Aussagen am Tisch.",
+          "stateChanges": {
+            "panikDelta": -10,
+            "grantClues": [
+              { "to": "role:doctor", "clueId": "clue_gear_primary", "source": "Tatort-Fund" }
+            ]
+          },
+          "nextNodeId": "r3_erste_verdaechtigung"
+        },
+        {
+          "id": "r2b_fallback",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Stimmen prallen im engen Gang aufeinander, niemand greift beherzt nach der Uhr. Am Ende versammeln sich alle fröstelnd und misstrauisch an den Tischen im Speisewagen. Das gegenseitige Vertrauen ist bereits spürbar angeschlagen, noch bevor die erste echte Abstimmung dieser langen Nacht beginnt.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 5,
+            "grantClues": [
+              { "to": "role:doctor", "clueId": "clue_gear_primary", "source": "Tatort-Fund" }
+            ]
+          },
+          "nextNodeId": "r3_erste_verdaechtigung"
+        }
+      ]
+    },
+    "r3_erste_verdaechtigung": {
+      "id": "r3_erste_verdaechtigung",
+      "round": 3,
+      "act": 1,
+      "title": "Das erste Kreuzverhör",
+      "publicNarrative": "Im halbdunklen Speisewagen brennen nur noch die kleinen Tischlampen. Draußen rüttelt der Schneesturm unaufhörlich an den vereisten Scheiben, während der Dampf in den Heizungsrohren leise zischt. Jetzt kommen die ersten Puzzleteile auf den Tisch: Wer hat welche Bordkarte, und wer war um {{case:timeOfDeath}} wirklich dort, wo er behauptet? Öffnet euer Notizbuch und zeigt vertrauenswürdigen Personen gezielt eine Karte — aber bleibt wachsam, denn nicht jeder Hinweis am Tisch muss echt sein.",
+      "privateInsights": [
+        {
+          "requiresFlag": "kovacs_eingeschuechtert",
+          "secretText": "Oberkellner Kovacs meidet deinen Blick. Weil ihr ihn in Runde 1 so hart angegangen seid, behält er seine Beobachtung aus dem Gang für sich."
+        },
+        {
+          "requiresFlag": "tatort_gesichert",
+          "secretText": "Oberkellner Kovacs flüstert dir beim Vorbeigehen zu: Achtet darauf, wer zu schnell einen einzelnen Namen in den Ring wirft — der Mörder sucht ein frühes Bauernopfer."
+        },
+        {
+          "requiresFlag": "uhr_zerstoert",
+          "secretText": "Ohne Moreaus zerdrückte Taschenuhr fehlt euch jetzt der öffentliche Zeitbeweis. Wenn der Leibarzt am Tisch schweigt, kann jeder sein Alibi völlig frei erfinden."
+        }
+      ],
+      "drinkingHook": {
+        "type": "interrogation_bailout",
+        "targets": "random_one",
+        "publicInstruction": "Im Scheinwerferlicht: {{hookTarget}} legt sich jetzt fest — 1 Schluck (oder Joker / 15-sekündiges Plädoyer, wer gerade am ruhigsten wirkt) sichert einen Alibi-Vorteil.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "15 Sekunden laut erklären, wen du für unschuldig hältst",
+        "reward": {
+          "secretText": "Dein ruhiges Auftreten überzeugt den halben Tisch — im nächsten Akt genießt du einen Vertrauensvorschuss.",
+          "grantFlag": "alibi_gewaehrt"
+        },
+        "onComplete": { "misstrauenDelta": -5 },
+        "onSkip": { "misstrauenDelta": 10 }
+      },
+      "interaction": {
+        "mode": "suspect_vote",
+        "deadlineSec": 180,
+        "discussionPrompt": "Erste Zwischen-Abstimmung! Vergleicht Bordkarten und erste Hinweise: Wen nehmt ihr nach Akt I als Hauptverdächtigen ins Visier?",
+        "choices": []
+      },
+      "branches": [
+        {
+          "id": "r3_taeter_im_visier",
+          "trigger": { "type": "suspect_has_allegiance", "allegiance": "traitor" },
+          "callbackHint": "Euer erster Instinkt sitzt — der Druck zwingt die Ermittlung direkt in den Gepäckwagen.",
+          "keyDecision": "Bereits im ersten Kreuzverhör den richtigen Verdächtigen unter Druck gesetzt",
+          "impactWeight": 3,
+          "resolutionText": "Am Tisch wird es eisig still, als sich die Mehrheit auf {{suspect}} einigt. {{suspect}} bleibt zwar gefasst, doch der Druck ist spürbar. Statt im Speisewagen zu streiten, geht die Gruppe in die Offensive — und folgt einer Spur Richtung Gepäckwagen, wo Postbeamter Heinrich Voss nervös Licht löscht.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": 10,
+            "setFlags": ["r3_taeter_verdacht"],
+            "rememberEvent": {
+              "kind": "r3_accused",
+              "text": "{{suspect}} geriet im ersten Kreuzverhör sofort ins Visier."
+            }
+          },
+          "nextNodeId": "r4_gepaeckwagen"
+        },
+        {
+          "id": "r3_unschuldiger",
+          "trigger": { "type": "suspect_has_allegiance", "allegiance": "town" },
+          "keyDecision": "Einen Unschuldigen im Tunnel zu früh ins Visier genommen",
+          "impactWeight": 3,
+          "resolutionText": "Finger zeigen quer über das weiße Tischtuch auf {{suspect}}. Alle Beteuerungen verhallen im hitzigen Stimmengewirr. Die Stimmung im Speisewagen kippt ins Gereizte — genau das Chaos, das dem wahren Täter Zeit verschafft. Niemand verlässt den Tisch, bevor die Fronten geklärt sind.",
+          "stateChanges": {
+            "misstrauenDelta": 15,
+            "setFlags": ["r3_falscher_verdacht"],
+            "grantPlayerFlags": [{ "to": "suspect", "flag": "zu_unrecht_beschuldigt" }],
+            "rememberEvent": {
+              "kind": "r3_accused",
+              "text": "{{suspect}} wurde im ersten Kreuzverhör schwer belastet."
+            }
+          },
+          "nextNodeId": "r4_speisewagen"
+        },
+        {
+          "id": "r3_fallback",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Gleichstand am Tisch! Zwei Lager starren sich ratlos über die Weingläser hinweg an, ohne dass sich ein Name durchsetzt. Der Schneesturm heult lauter als je zuvor, und im Speisewagen spaltet sich die Runde in misstrauische Grüppchen.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 10,
+            "setFlags": ["r3_falscher_verdacht"],
+            "rememberEvent": {
+              "kind": "r3_accused",
+              "text": "Das erste Kreuzverhör endete ohne klaren Verdacht."
+            }
+          },
+          "nextNodeId": "r4_speisewagen"
+        }
+      ]
+    },
+    "r4_gepaeckwagen": {
+      "id": "r4_gepaeckwagen",
+      "round": 4,
+      "act": 2,
+      "title": "Spuren im Gepäckwagen",
+      "publicNarrative": "Im eiskalten Gepäckwagen riecht es scharf nach nassem Leder, Schnee und Kohle. Zwischen hoch gestapelten Überseekoffern ertappt ihr Postbeamten Heinrich Voss mit einer zitternden Taschenlampe an einem versiegelten Postsack. Er zuckt merklich zusammen und stammelt, er prüfe nur die Frachtpapiere. Hinter ihm glänzt ein unverschlossener Koffer mit doppeltem Boden — und an der Stirnwand hängt die schwere Verbindungstür zur Lok. Hier liegt mindestens ein Geheimnis verborgen, doch vielleicht nicht nur das des Mörders.",
+      "privateInsights": [
+        {
+          "forRole": "heiress",
+          "secretText": "Wenn du jetzt heimlich dein versiegeltes Testament zeigst, zwingst du Voss zur Zusammenarbeit und sicherst die Zustiegs-Spur aus dem Schwarzen Buch — allerdings weiß dann jeder von deinem Erbe."
+        },
+        {
+          "forRole": "smuggler",
+          "secretText": "Verdammt — der Koffer mit dem doppelten Boden ist deiner! Wenn die Gruppe die Koffer aufbricht, fliegt dein Schmuggel auf. Lenk sie auf Voss ab!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "secret_pact",
+        "publicInstruction": "Im halbdunklen Gepäckwagen schließen zwei Personen still einen geheimen Pakt. Niemand erfährt, wer es ist.",
+        "privateInstruction": "Geheimer Pakt mit {{pactPartner}}: Tauscht unauffällig ein Nicken aus und bestätigt beide (1 Schluck, 1 Joker oder stilles Handzeichen), um später ein gemeinsames Geheimwissen zu erhalten.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Unauffälliges Nicken tauschen (statt Schluck)",
+        "onComplete": {
+          "grantPlayerFlags": [{ "to": "hookTargets", "flag": "pact_verbuendete" }]
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Heinrich Voss zittert vor euch: Befragt ihr ihn gezielt zur Tatnacht und geht weiter zur Lok, oder brecht ihr die verdächtigen Koffer auf?",
+        "choices": [
+          { "id": "voss_befragen", "label": "Heinrich Voss in Ruhe befragen und zur Lok weitergehen" },
+          { "id": "koffer_aufbrechen", "label": "Die verdächtigen Koffer und Postsäcke sofort aufbrechen" },
+          {
+            "id": "erbin_testament_offen",
+            "label": "Geheim (Erbin): Testament vorlegen und Gretas Akte einfordern",
+            "onlyForRole": "heiress",
+            "coverAs": "voss_befragen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r4a_testament_offen",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "erbin_testament_offen" },
+          "callbackHint": "Weil ihr in Runde 3 den Druck hochgehalten habt, wagt die Erbin die Flucht nach vorn.",
+          "keyDecision": "Das versiegelte Testament wurde offengelegt — Spur zu Greta Lindner frei",
+          "impactWeight": 3,
+          "resolutionText": "Ein versiegelter Umschlag landet vor Voss auf einer Kiste. Der Postbeamte erbleicht und nickt hastig: Nicht die Erbin habe ein Motiv, sondern jemand aus dem Schwarzen Buch von Fräulein Greta Lindner! Voss beschreibt noch hastig einen Schatten im Mantel, bevor ihr direkt zu Greta eilt.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": -5,
+            "setFlags": ["testament_offen"],
+            "grantClues": [
+              { "to": "role:heiress", "clueId": "clue_station_confirm", "source": "Testament-Abgleich" }
+            ]
+          },
+          "nextNodeId": "r5_schwarzes_buch"
+        },
+        {
+          "id": "r4a_koffer",
+          "trigger": { "type": "choice_majority", "choiceId": "koffer_aufbrechen" },
+          "keyDecision": "Koffer im Gepäckwagen aufgebrochen — Schmuggelware flog auf",
+          "impactWeight": 2,
+          "resolutionText": "Mit einem Brecheisen springt das Schloss auf. Zum Vorschein kommen geschmuggelte Wertpapiere — und darunter ein zerrissener Umschlag mit dem Namen von Sekretärin Greta Lindner! Voss flucht leise, doch im Wagen kocht die Stimmung wegen der illegalen Fracht hoch.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": 10,
+            "misstrauenDelta": 10,
+            "setFlags": ["schmuggel_aufgedeckt"]
+          },
+          "nextNodeId": "r5_schwarzes_buch"
+        },
+        {
+          "id": "r4a_voss",
+          "trigger": { "type": "choice_majority", "choiceId": "voss_befragen" },
+          "resolutionText": "Ihr lasst die Koffer zu und versprecht Voss Diskretion. Dankbar flüstert er, dass er jemanden kurz vor dem Stromausfall Richtung Lokomotive schleichen sah — offenbar habe Lokführer Karl Brenner mehr gesehen, als er zugibt. Euer Weg führt nach vorn zur Technik.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5
+          },
+          "nextNodeId": "r5_lokfuehrer"
+        },
+        {
+          "id": "r4a_fallback",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Zwischen Gepäckstapeln und zitterndem Lampenlicht verstrickt ihr euch in Mutmaßungen. Voss nutzt die Pause, um seinen Postsack zu sichern, murmelt aber im Hinausgehen noch den Namen von Lokführer Brenner. Die Kälte kriecht allen in die Knochen.",
+          "stateChanges": {
+            "panikDelta": 5
+          },
+          "nextNodeId": "r5_lokfuehrer"
+        }
+      ]
+    },
+    "r4_speisewagen": {
+      "id": "r4_speisewagen",
+      "round": 4,
+      "act": 2,
+      "title": "Spaltung im Speisewagen",
+      "publicNarrative": "Nach dem hitzigen ersten Verhör herrscht eisige, geladene Stimmung im ganzen Speisewagen. {{event:r3_accused|Die Runde ist tief gespalten.}} In der hinteren Ecke nippt Madame Moreau nervös an ihrem kalten Tee, während Privatsekretärin Greta Lindner ihre schwere Ledermappe krampfhaft an sich drückt. Draußen stottert plötzlich der Generator der Lokomotive — das gelbe Licht wird bedenklich schwächer. Ihr müsst jetzt entscheiden, welche Spur ihr in Akt II verfolgt: die manipulierte Technik vorn bei Lokführer Brenner oder Gretas geheimnisvolle Akten.",
+      "privateInsights": [
+        {
+          "requiresFlag": "zu_unrecht_beschuldigt",
+          "secretText": "Weil dich die Gruppe in Runde 3 zu Unrecht ins Visier nahm, steckt dir Madame Moreau heimlich einen Zettel zu: „Hört auf, euch gegenseitig zu zerfleischen — prüft Gretas Schwarzes Buch und die Mäntel!“"
+        },
+        {
+          "forRole": "heiress",
+          "secretText": "Alle Blicke wandern immer wieder zu dir. Du kannst dein Testament heimlich in der Kerze verschwinden lassen (senkt Verdacht auf dich) oder offen auf den Tisch legen (gibt dir eine starke Spur)."
+        }
+      ],
+      "drinkingHook": {
+        "type": "secret_pact",
+        "publicInstruction": "Unter dem langen Tischtuch schieben sich zwei Personen heimlich eine Serviette mit Notiz zu. Niemand sonst weiß, wer verbündet ist.",
+        "privateInstruction": "Geheimer Pakt mit {{pactPartner}}: Bestätigt beide diskret (1 Schluck, 1 Joker oder stilles Handzeichen), um später eine gemeinsame Insider-Info zu erhalten.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Unauffälliges Handzeichen geben (statt Schluck)",
+        "onComplete": {
+          "grantPlayerFlags": [{ "to": "hookTargets", "flag": "pact_verbuendete" }]
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Wohin wendet sich die Gruppe nach dem gespaltenen Verhör: nach vorn zur Lok (Stromausfall prüfen) oder direkt zu Sekretärin Greta Lindner?",
+        "choices": [
+          { "id": "zu_brenner", "label": "Nach vorn zur Lok gehen und den Stromausfall untersuchen" },
+          { "id": "zu_greta", "label": "Privatsekretärin Greta Lindner mit ihrer Mappe konfrontieren" },
+          {
+            "id": "erbin_testament_offen",
+            "label": "Geheim (Erbin): Testament offenlegen und Greta unter Druck setzen",
+            "onlyForRole": "heiress",
+            "coverAs": "zu_greta"
+          },
+          {
+            "id": "erbin_testament_verstecken",
+            "label": "Geheim (Erbin): Testament heimlich verschwinden lassen",
+            "onlyForRole": "heiress",
+            "coverAs": "zu_brenner"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r4b_testament_offen",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "erbin_testament_offen" },
+          "callbackHint": "Nach der hitzigen Runde 3 bricht das offengelegte Testament endlich das Schweigen.",
+          "keyDecision": "Testament offen auf den Tisch gelegt — Gretas Akte gerät in den Fokus",
+          "impactWeight": 3,
+          "resolutionText": "Ein überraschender Befreiungsschlag: Das versiegelte Testament liegt offen auf dem Tisch! Der Baron hatte tatsächlich Schulden, doch Greta Lindner zuckt bei einem Namen am Rand merklich zusammen. Der Verdacht verlagert sich schlagartig auf ihr Schwarzes Buch.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": -10,
+            "setFlags": ["testament_offen"],
+            "grantClues": [
+              { "to": "role:heiress", "clueId": "clue_station_confirm", "source": "Testament-Abgleich" }
+            ]
+          },
+          "nextNodeId": "r5_schwarzes_buch"
+        },
+        {
+          "id": "r4b_testament_versteckt",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "erbin_testament_verstecken" },
+          "keyDecision": "Ein wichtiges Dokument verschwand heimlich im Speisewagen",
+          "impactWeight": 2,
+          "resolutionText": "Am Kamin riecht es für einen flüchtigen Augenblick nach verbranntem Siegelwachs, doch im Stimmengewirr bemerkt niemand, was dort verschwand. Greta Lindner wirft einen misstrauischen Seitenblick durch den Wagen, während die Gruppe unruhig ihre nächsten Schritte plant.",
+          "stateChanges": {
+            "misstrauenDelta": 10,
+            "setFlags": ["testament_versteckt"]
+          },
+          "nextNodeId": "r5_schwarzes_buch"
+        },
+        {
+          "id": "r4b_brenner",
+          "trigger": { "type": "choice_majority", "choiceId": "zu_brenner" },
+          "resolutionText": "Ihr stapft durch die klirrende Kälte der engen Wagenübergänge nach vorn Richtung Lokomotive. Der Generator stottert gefährlich laut — jemand hat am Sicherungskasten eindeutig nachgeholfen. Lokführer Karl Brenner erwartet euch bereits mit finsterer, abweisender Miene vor der schweren Eisentür.",
+          "stateChanges": {
+            "hinweiseDelta": 1
+          },
+          "nextNodeId": "r5_lokfuehrer"
+        },
+        {
+          "id": "r4b_greta",
+          "trigger": { "type": "choice_majority", "choiceId": "zu_greta" },
+          "resolutionText": "Ihr umstellt den kleinen Tisch von Fräulein Greta Lindner. Ihre Finger umklammern die schwere Ledermappe, in der alle Geheimnisse des Barons ruhen. Mit kühler Stimme erklärt sie, dass sie ohne klare Zusicherungen kein Wort sagen wird.",
+          "stateChanges": {
+            "misstrauenDelta": 5
+          },
+          "nextNodeId": "r5_schwarzes_buch"
+        },
+        {
+          "id": "r4b_fallback",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Die Runde kann sich nach dem Streit kaum auf einen gemeinsamen Weg einigen. Schließlich folgt die Hälfte missmutig dem Rat, erst einmal vorn bei Lokführer Karl Brenner nach dem Stromausfall zu fragen, bevor das Licht im gesamten Zug endgültig ausfällt.",
+          "stateChanges": {
+            "panikDelta": 10
+          },
+          "nextNodeId": "r5_lokfuehrer"
+        }
+      ]
+    },
+    "r5_lokfuehrer": {
+      "id": "r5_lokfuehrer",
+      "round": 5,
+      "act": 2,
+      "title": "Die Hauptsicherung",
+      "publicNarrative": "Vor dem engen Führerstand stinkt es beißend nach Maschinenöl, Schnee und heißem Metall. Lokführer Karl Brenner wischt sich langsam mit einem schmutzigen Lappen die Hände ab und mustert euch argwöhnisch aus schmalen Augen. Die Klappe des Hauptsicherungskastens hängt schief — die drei Minuten Finsternis im Tunnel waren eindeutig kein technischer Defekt! Brenner weiß genau, wer ihn kurz vor Mitternacht abgelenkt hat und wohin die Person verschwand. Neben ihm liegt die verschlossene Tür zum Technik-Abteil.",
+      "privateInsights": [
+        {
+          "requiresFlag": "panik_start",
+          "secretText": "Weil in Runde 1 Chaos ausbrach, hält Brenner euch für einen aufgebrachten Mob. Ohne professionelles Auftreten oder ein Druckmittel blockt er ab."
+        },
+        {
+          "requiresFlag": "tatort_gesichert",
+          "secretText": "Brenner hat gehört, dass ihr im Salonwagen kühlen Kopf bewahrt habt — er ist bereit, euch den Fluchtweg des Saboteurs zu verraten."
+        },
+        {
+          "forRole": "detective",
+          "secretText": "Deine große Szene in Akt II: Mit deiner geheimen Verhör-Vollmacht entlockst du Brenner ohne Streit die exakte Fluchtrichtung — harte Bestätigung für die Wagen-Spur!"
+        },
+        {
+          "forRole": "conductor",
+          "secretText": "Deine Spezialfähigkeit: Mit deinem Generalschlüssel kannst du heimlich das verschlossene Technik-Abteil neben Brenner öffnen und ein verstecktes Beweisstück für dein Notizbuch sichern."
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Eisiger Zugluft im Übergang trotzen: Alle nehmen einen wärmenden Schluck (Wasser oder Drink), setzen 1 Joker ein oder nennen kurz ihren aktuellen Hauptverdacht.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Aktuellen Hauptverdacht in einem Satz nennen (statt Schluck)",
+        "onComplete": { "panikDelta": -10 },
+        "onSkip": { "panikDelta": 5 }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Lokführer Brenner kennt das Geheimnis des Stromausfalls: Befragt ihr ihn ruhig auf Augenhöhe oder droht ihr ihm mit der Eisenbahnpolizei?",
+        "choices": [
+          { "id": "brenner_ruhig", "label": "Brenner ruhig versichern, dass es nur um den Mörder geht" },
+          { "id": "brenner_drohen", "label": "Brenner hart mit Anzeige wegen Sabotage drohen" },
+          {
+            "id": "detektiv_verhoer",
+            "label": "Geheim (Detektiv): Brenner präzise ins Verhör nehmen",
+            "onlyForRole": "detective",
+            "coverAs": "brenner_ruhig"
+          },
+          {
+            "id": "schaffner_schluessel",
+            "label": "Geheim (Schaffner): Technik-Abteil mit Generalschlüssel prüfen",
+            "onlyForRole": "conductor",
+            "coverAs": "brenner_ruhig"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r5a_detektiv",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "detektiv_verhoer" },
+          "callbackHint": "Die professionelle Befragung knackt Brenners Schweigen endgültig.",
+          "keyDecision": "Lokführer Brenner bestätigte die Fluchtrichtung des Täters",
+          "impactWeight": 3,
+          "resolutionText": "Mit zwei messerscharfen Nachfragen bringt der Meisterdetektiv den mürrischen Lokführer zum Reden. Brenner spuckt aus und gibt zu, kurz vor Mitternacht weggelockt worden zu sein. Die Person floh direkt zurück in den Schlafwagen — ein klares Puzzleteil, das jetzt im Notizbuch steht!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "setFlags": ["brenner_aussage"],
+            "grantClues": [
+              { "to": "role:detective", "clueId": "clue_wing_confirm", "source": "Brenner-Verhör" }
+            ]
+          },
+          "nextNodeId": "r6_konfrontation_greta"
+        },
+        {
+          "id": "r5a_schaffner",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "schaffner_schluessel" },
+          "keyDecision": "Schaffner öffnete das Technik-Abteil und fand Beweisspuren",
+          "impactWeight": 2,
+          "resolutionText": "Unbemerkt dreht der Schaffner seinen Generalschlüssel im Schloss des Technik-Abteils. Hinter den Werkzeugkisten klemmt ein abgerissener Stofffetzen, der eindeutig zur Tatnacht passt. Brenner schaut verdutzt drein, als ihr mit neuem Selbstvertrauen zurück in den Speisewagen geht.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": ["technik_geprueft"],
+            "grantClues": [
+              { "to": "role:conductor", "clueId": "clue_gear_confirm", "source": "Technik-Abteil" }
+            ]
+          },
+          "nextNodeId": "r6_konfrontation_greta"
+        },
+        {
+          "id": "r5a_ruhig_gesichert",
+          "trigger": { "type": "choice_majority", "choiceId": "brenner_ruhig" },
+          "conditions": [{ "flag": "tatort_gesichert" }],
+          "callbackHint": "Weil ihr in Runde 1 im Salonwagen besonnen geblieben seid, fasst Lokführer Brenner Vertrauen.",
+          "keyDecision": "Besonnenheit aus Runde 1 gewann Brenners Vertrauen",
+          "impactWeight": 3,
+          "resolutionText": "Brenner mustert euch lange und nickt schließlich knapp. „Wenigstens benehmt ihr euch nicht wie wilde Tiere.“ Er zeigt auf den manipulierten Sicherungskasten und verrät, in welchen Wagen-Flügel der Unbekannte floh. Ein gewaltiger Fortschritt für eure Ermittlung!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "setFlags": ["brenner_aussage"],
+            "grantClues": [
+              { "to": "choosers:brenner_ruhig", "clueId": "clue_wing_confirm", "source": "Karl Brenner" }
+            ]
+          },
+          "nextNodeId": "r6_konfrontation_greta"
+        },
+        {
+          "id": "r5a_ruhig_panik",
+          "trigger": { "type": "choice_majority", "choiceId": "brenner_ruhig" },
+          "callbackHint": "Weil in Runde 1 Tumult im Gang ausbrach, traut Brenner der Gruppe kaum über den Weg.",
+          "resolutionText": "Trotz eurer ruhigen Worte bleibt Brenner misstrauisch — er hat den Aufruhr aus Runde 1 nicht vergessen. Er brummt nur, der Sicherungskasten sei manipuliert worden, und schlägt die Tür wieder zu. Sekunden später flackert das Licht im ganzen Zug gefährlich auf.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 5
+          },
+          "nextNodeId": "r6_sabotage_strom"
+        },
+        {
+          "id": "r5a_drohen",
+          "trigger": { "type": "choice_majority", "choiceId": "brenner_drohen" },
+          "resolutionText": "Brenner fährt wütend auf und rammt den Schraubenschlüssel auf das Metallpult. „Droht mir noch einmal, und ihr bleibt bis morgen früh im Dunkeln!“ Er wirft euch hinaus — und keine Minute später bricht die Spannung im Notstromnetz tatsächlich zusammen.",
+          "stateChanges": {
+            "panikDelta": 15,
+            "misstrauenDelta": 10
+          },
+          "nextNodeId": "r6_sabotage_strom"
+        },
+        {
+          "id": "r5a_fallback",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Während ihr vor dem Führerstand lautstark streitet, wer überhaupt reden darf, verliert Lokführer Brenner die Geduld und verriegelt die schwere Loktür von innen. Auf dem kalten Rückweg flackern die Deckenlampen bedrohlich — die Stimmung im ganzen Zug kippt.",
+          "stateChanges": {
+            "panikDelta": 10
+          },
+          "nextNodeId": "r6_sabotage_strom"
+        }
+      ]
+    },
+    "r5_schwarzes_buch": {
+      "id": "r5_schwarzes_buch",
+      "round": 5,
+      "act": 2,
+      "title": "Das Schwarze Buch des Barons",
+      "publicNarrative": "Fräulein Greta Lindner öffnet mit schmalen Fingern langsam das metallene Schloss ihrer schweren Ledermappe. Darin liegt das berüchtigte Schwarze Buch des Barons — eine penible Sammlung aus Quittungen, Briefen und Druckmitteln gegen einflussreiche Gäste. Eine ganze Seite wurde heute Abend hastig herausgerissen! Nur noch der obere Rand klebt in der Bindung. Greta blickt kühl in die stille Runde und wartet ab, wie ihr euch verhaltet — ein falscher Schritt, und das Buch bleibt für immer verschlossen.",
+      "privateInsights": [
+        {
+          "requiresFlag": "testament_offen",
+          "secretText": "Weil das Testament in Runde 4 offengelegt wurde, weiß Greta, dass die Erbin unschuldig ist — sie nennt euch gleich das wahre Motiv und den Zustieg!"
+        },
+        {
+          "requiresFlag": "testament_versteckt",
+          "secretText": "Weil in Runde 4 ein Dokument versteckt wurde, richtet Greta ihren Verdacht öffentlich gegen die Erbin — das könnte die ganze Runde in die Irre führen!"
+        },
+        {
+          "forRole": "detective",
+          "secretText": "Deine große Ermittlungs-Szene: Mit deiner geheimen Verhör-Vollmacht sprichst du Greta gezielt auf die abgerissene Kante an und sicherst die Bestätigung für den Zustiegsbahnhof."
+        },
+        {
+          "forRole": "conductor",
+          "secretText": "Deine Spezialfähigkeit: Mit deinem Generalschlüssel kannst du im verschlossenen Dienstabteil das offizielle Bordregister holen und die fehlende Spur sicher abgleichen."
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Risiko am Tisch: Wer heimlich einen schnellen Blick auf die Rückseite der Mappe riskiert (1 Schluck, 1 Joker oder laut eine Person am Tisch von seinem Verdacht freispricht), liest eine Randnotiz.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Eine Person am Tisch laut freisprechen (statt Schluck)",
+        "reward": {
+          "secretText": "Am Rand des Registers steht ein Kürzel zum wahren Motiv ({{case:motiveShort}}) — und daneben der Vermerk: Zustieg {{case:killer_zustieg}}!",
+          "grantFlag": "las_schwarzes_buch",
+          "grantClue": { "clueId": "clue_station_confirm", "source": "Schwarzes Buch" }
+        },
+        "onComplete": { "misstrauenDelta": -5 },
+        "onSkip": { "misstrauenDelta": 10 }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Gretas Schwarzes Buch liegt vor euch: Verhandelt ihr fair mit ihr über Schutz an der Grenze oder entreißt ihr ihr das Buch mit Gewalt?",
+        "choices": [
+          { "id": "greta_verhandeln", "label": "Greta Schutz an der Grenze zusichern und ruhig verhandeln" },
+          { "id": "buch_entreissen", "label": "Das Schwarze Buch ohne Umstände an euch reißen" },
+          {
+            "id": "detektiv_aktenabgleich",
+            "label": "Geheim (Detektiv): Abrisskante forensisch mit Greta abgleichen",
+            "onlyForRole": "detective",
+            "coverAs": "greta_verhandeln"
+          },
+          {
+            "id": "schaffner_gaestebuch",
+            "label": "Geheim (Schaffner): Generalschlüssel nutzen & Passagierliste abgleichen",
+            "onlyForRole": "conductor",
+            "coverAs": "greta_verhandeln"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r5b_detektiv",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "detektiv_aktenabgleich" },
+          "keyDecision": "Abrisskante im Schwarzen Buch enthüllte Motiv und Zustieg",
+          "impactWeight": 3,
+          "resolutionText": "Der Meisterdetektiv vergleicht die gezackte Abrisskante ruhig mit den Daten im Register. Greta nickt respektvoll und bestätigt das Motiv sowie den Zustiegsbahnhof der vermissten Akte. Mit klaren Fakten im Gepäck bereitet ihr die große Gegenüberstellung vor.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": ["brenner_aussage"],
+            "grantClues": [
+              { "to": "role:detective", "clueId": "clue_station_confirm", "source": "Schwarzes Buch" }
+            ]
+          },
+          "nextNodeId": "r6_konfrontation_greta"
+        },
+        {
+          "id": "r5b_schaffner",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "schaffner_gaestebuch" },
+          "keyDecision": "Schaffner sicherte den Abgleich mit dem Bordregister",
+          "impactWeight": 2,
+          "resolutionText": "Mit dem Generalschlüssel holt der Schaffner schnell das versiegelte Bordregister aus dem verschlossenen Dienstabteil. Zusammen mit Gretas vertraulichen Notizen verdichtet sich das Bild spürbar — die Runde rückt angespannt zur großen Konfrontation am langen Tisch zusammen.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": ["technik_geprueft"],
+            "grantClues": [
+              { "to": "role:conductor", "clueId": "clue_station_confirm", "source": "Bordregister" }
+            ]
+          },
+          "nextNodeId": "r6_konfrontation_greta"
+        },
+        {
+          "id": "r5b_verhandeln_testament",
+          "trigger": { "type": "choice_majority", "choiceId": "greta_verhandeln" },
+          "conditions": [{ "flag": "testament_offen" }],
+          "callbackHint": "Weil in Runde 4 das Testament offengelegt wurde, nennt Greta Lindner ohne Zögern das echte Motiv.",
+          "keyDecision": "Offenes Testament brachte Greta Lindner zum Auspacken",
+          "impactWeight": 3,
+          "resolutionText": "Greta klappt das Buch ganz auf. „Nach dem offenen Testament ist klar, wer es nicht war.“ Sie zeigt euch die leere Stelle der herausgerissenen Akte und bestätigt den Zustiegsbahnhof des Erpressten. Ein sauberer Treffer für die Ermittlung!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "grantClues": [
+              { "to": "choosers:greta_verhandeln", "clueId": "clue_station_confirm", "source": "Greta Lindner" }
+            ]
+          },
+          "nextNodeId": "r6_konfrontation_greta"
+        },
+        {
+          "id": "r5b_verhandeln",
+          "trigger": { "type": "choice_majority", "choiceId": "greta_verhandeln" },
+          "callbackHint": "Ohne das offene Testament aus Runde 4 bleibt Greta skeptisch gegenüber der Erbin.",
+          "resolutionText": "Greta teilt nur zögernd ein paar knappe Daten mit und wirft einen langen, zweifelnden Blick quer über den Tisch Richtung Erbin. Immerhin verhindert ihr offenen Streit, und die Gruppe sammelt sich zur großen Gegenüberstellung der bisherigen Hinweise.",
+          "stateChanges": {
+            "misstrauenDelta": 5,
+            "grantClues": [
+              { "to": "choosers:greta_verhandeln", "clueId": "clue_station_confirm", "source": "Greta Lindner" }
+            ]
+          },
+          "nextNodeId": "r6_konfrontation_greta"
+        },
+        {
+          "id": "r5b_entreissen",
+          "trigger": { "type": "choice_majority", "choiceId": "buch_entreissen" },
+          "resolutionText": "Beim hitzigen Gerangel um die schwere Ledermappe reißen weitere Blätter los, ein Stuhl stürzt krachend gegen die Wandlampe — blaue Funken sprühen, und das ohnehin schwache Notlicht im gesamten Wagen bricht mit einem dumpfen Knall vollständig weg!",
+          "stateChanges": {
+            "panikDelta": 15,
+            "misstrauenDelta": 10
+          },
+          "nextNodeId": "r6_sabotage_strom"
+        },
+        {
+          "id": "r5b_fallback",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Während am Tisch hitzig diskutiert wird, schnappt das metallene Schloss der schweren Ledermappe wieder zu. Plötzlich stottert vorn der Generator — das Licht im Wagen erlischt für endlose Sekunden, und jemand im Dunkeln nutzt eiskalt die Finsternis.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 5
+          },
+          "nextNodeId": "r6_sabotage_strom"
+        }
+      ]
+    },
+    "r6_konfrontation_greta": {
+      "id": "r6_konfrontation_greta",
+      "round": 6,
+      "act": 2,
+      "title": "Die zerrissene Akte",
+      "publicNarrative": "Jetzt wird es ernst im Speisewagen! Alle bisherigen Funde liegen gedanklich auf dem langen Tisch, und erstmals zeigt sich deutlich, wer wirklich zusammengearbeitet hat. Doch mitten in der Auswertung fällt auf, dass zwei Aussagen überhaupt nicht zueinander passen — jemand am Tisch hat eine falsche Fährte gestreut! Gleichzeitig klopft Postbeamter Heinrich Voss hastig an die Scheibe und winkt euch zu: Im Gepäckwagen hat er einen weiteren Hinweis auf den Mantel des Täters entdeckt.",
+      "privateInsights": [
+        {
+          "requiresFlag": "falschspur_gestreut",
+          "secretText": "Achtung: Weil in Runde 2 am Tatort manipuliert wurde, kursiert garantiert mindestens eine Falschspur im Notizbuch! Prüfe genau, von wem du welche Karte bekommen hast."
+        },
+        {
+          "requiresFlag": "pact_verbuendete",
+          "secretText": "Euer geheimer Pakt aus Runde 4 zahlt sich aus! Du bekommst die verlässliche Bestätigung: Der Täter trägt tatsächlich einen {{case:killer_mantel}} — trau keiner Karte, die das Gegenteil behauptet."
+        },
+        {
+          "forRole": "murderer",
+          "secretText": "Das Netz zieht sich zu! Mit deiner geheimen Option kannst du jetzt eine Seite im Bord-Gästebuch vernichten und die Beweislast der Runde wieder drücken."
+        },
+        {
+          "forRole": "smuggler",
+          "secretText": "Deine große Szene im Spiel: Prüfe heimlich dein Geheimfach-Wissen im Gepäckwagen und sichere die bestätigte Mantel-Spur, ohne dass jemand deine Koffer anrührt!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "interrogation_bailout",
+        "targets": "suspect",
+        "publicInstruction": "Gepäck-Probe: {{hookTarget}} steht unter Druck — 1 Schluck (oder Joker / eine offene Frage eines Mitspielers direkt beantworten) glättet die Wogen.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Eine direkte Frage der Runde ehrlich beantworten",
+        "onComplete": { "misstrauenDelta": -5 },
+        "onSkip": { "misstrauenDelta": 10 }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Halbzeit-Wende! Vergleicht ihr jetzt offen alle Widersprüche im Notizbuch oder sichert ihr zuerst Voss' Fund im Gepäckwagen?",
+        "choices": [
+          { "id": "widersprueche_pruefen", "label": "Offen alle bisherigen Spuren und Widersprüche abgleichen" },
+          { "id": "voss_fund_holen", "label": "Schnell zu Heinrich Voss und den Mantel-Hinweis sichern" },
+          {
+            "id": "moerder_akte_verbrennen",
+            "label": "Geheim (Mörder): Seite im Gästebuch unbemerkt vernichten",
+            "onlyForRole": "murderer",
+            "coverAs": "widersprueche_pruefen"
+          },
+          {
+            "id": "schmuggler_beweis",
+            "label": "Geheim (Schmuggler): Mantel-Spur heimlich aus dem Gepäckwagen holen",
+            "onlyForRole": "smuggler",
+            "coverAs": "voss_fund_holen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r6a_akte_verbrannt",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "moerder_akte_verbrennen" },
+          "callbackHint": "Weil in Runde 2 bereits eine Falschspur gestreut wurde, sorgt die fehlende Seite jetzt für Misstrauen.",
+          "keyDecision": "Eine zentrale Seite im Bord-Gästebuch verschwand spurlos",
+          "impactWeight": 3,
+          "resolutionText": "Als jemand das Gästebuch aufschlägt, fehlt ausgerechnet die Seite mit den Unterschriften von Wien und Prag! Aus dem gusseisernen Ofen steigt ein feiner Rauchfaden auf. Die Beweiskette hat ein Loch — doch Voss drückt euch immerhin noch seinen Mantel-Hinweis in die Hand.",
+          "stateChanges": {
+            "hinweiseDelta": -1,
+            "misstrauenDelta": 15,
+            "setFlags": ["akte_verbrannt"],
+            "grantClues": [
+              { "to": "role:detective", "clueId": "clue_gear_confirm", "source": "Heinrich Voss" }
+            ]
+          },
+          "nextNodeId": "r7_notbremse_deal"
+        },
+        {
+          "id": "r6a_schmuggler",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "schmuggler_beweis" },
+          "keyDecision": "Schmuggler sicherte heimlich die bestätigte Mantel-Spur",
+          "impactWeight": 2,
+          "resolutionText": "Lautlos und routiniert holt der Schmuggler den entscheidenden Beweis aus dem dunklen Gepäckwagen, ohne seinen eigenen Koffer zu verraten. Die dritte Spur-Säule steht jetzt auf festem Fundament — der Druck im gesamten Express wächst vor Akt III spürbar.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": ["schmuggler_beweis"],
+            "grantClues": [
+              { "to": "role:smuggler", "clueId": "clue_gear_confirm", "source": "Geheimfach" },
+              { "to": "role:detective", "clueId": "clue_gear_confirm", "source": "Heinrich Voss" }
+            ]
+          },
+          "nextNodeId": "r7_notbremse_deal"
+        },
+        {
+          "id": "r6a_voss_fund",
+          "trigger": { "type": "choice_majority", "choiceId": "voss_fund_holen" },
+          "resolutionText": "Postbeamter Voss zittert vor Kälte, aber seine klare Aussage sitzt: Er sah im dunklen Gepäckwagen ganz deutlich den Mantel des Täters, als {{case:evidenceObject}} hektisch versteckt wurde. Wer jetzt alle drei Merkmale kombiniert, kommt der Wahrheit gefährlich nahe!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "grantClues": [
+              { "to": "choosers:voss_fund_holen", "clueId": "clue_gear_confirm", "source": "Heinrich Voss" }
+            ]
+          },
+          "nextNodeId": "r7_notbremse_deal"
+        },
+        {
+          "id": "r6a_widersprueche",
+          "trigger": { "type": "choice_majority", "choiceId": "widersprueche_pruefen" },
+          "resolutionText": "Ihr legt die Geschichten nebeneinander, hakt nach und deckt erste Risse in den Alibis auf. Die Runde wirkt konzentrierter als je zuvor — und im Hintergrund nickt Heinrich Voss einem von euch die Bestätigung zum Mantel zu.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "grantClues": [
+              { "to": "role:detective", "clueId": "clue_gear_confirm", "source": "Heinrich Voss" }
+            ]
+          },
+          "nextNodeId": "r7_notbremse_deal"
+        },
+        {
+          "id": "r6a_fallback",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Zwei hitzige Debatten laufen gleichzeitig nebeneinander her, und niemand im Wagen schreibt die Widersprüche sauber mit. Immerhin flüstert Heinrich Voss dem Meisterdetektiv im Vorbeigehen noch seine wichtige Mantel-Beobachtung zu, bevor die Bremsen draußen laut aufkreischen.",
+          "stateChanges": {
+            "panikDelta": 5,
+            "grantClues": [
+              { "to": "role:detective", "clueId": "clue_gear_confirm", "source": "Heinrich Voss" }
+            ]
+          },
+          "nextNodeId": "r7_notbremse_deal"
+        }
+      ]
+    },
+    "r6_sabotage_strom": {
+      "id": "r6_sabotage_strom",
+      "round": 6,
+      "act": 2,
+      "title": "Totalausfall im Tunnel",
+      "publicNarrative": "Stockfinsternis im gesamten Waggon! Nur die blasse rote Glut aus dem gusseisernen Ofen und zwei flackernde Streichhölzer werfen riesige, zitternde Schatten an die Decke des Speisewagens. Eine Schiebetür klappt auf, hastige Schritte eilen durch den Gang — und plötzlich ruft jemand, die Aktenmappe auf dem Tisch sei leer! Im Dunkeln verschwimmen Freund und Feind. Wer jetzt die Nerven behält, kann eine entscheidende Silhouette erkennen, während der Täter die Dunkelheit für einen zweiten Schlag nutzt.",
+      "privateInsights": [
+        {
+          "requiresFlag": "alibi_gewaehrt",
+          "secretText": "Dein Alibi-Vorteil aus Runde 3 schützt dich im Dunkeln — doch ausgerechnet neben dir flüstert jemand nervös und schließt schnell eine Abteiltür."
+        },
+        {
+          "requiresFlag": "pact_verbuendete",
+          "secretText": "Dein Pakt-Partner aus Runde 4 drückt dir im Dunkeln kurz den Ärmel und flüstert die Bestätigung zu: Der Täter trägt einen {{case:killer_mantel}}!"
+        },
+        {
+          "forRole": "murderer",
+          "secretText": "Im Schutz der Dunkelheit kannst du jetzt unbemerkt die Gästebuch-Seite in den Ofen werfen und die Beweislast der Runde sabotieren."
+        },
+        {
+          "forRole": "smuggler",
+          "secretText": "Im Dunkeln kennt sich niemand so gut im Zug aus wie du — nutze deine geheime Aktion, um im Gepäckwagen den Mantel-Beweis zu sichern."
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Ruhe in der Finsternis: Wer im Dunkeln nicht zusammenzuckt (1 Schluck, 1 Joker oder still bis 5 zählen und danach einen Verdächtigen benennen), erkennt eine Silhouette am Fenster.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Still bis 5 zählen und eine Verdachtsperson nennen",
+        "reward": {
+          "secretText": "Im schwachen Licht der Ofenglut erkennst du klar den Schnitt eines {{case:killer_mantel}} an der Tür!",
+          "grantFlag": "sah_silhouette",
+          "grantClue": { "clueId": "clue_gear_confirm", "source": "Silhouette im Dunkeln" }
+        },
+        "onComplete": { "panikDelta": -10 },
+        "onSkip": { "panikDelta": 15 }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Kein Licht, laute Stimmen im Gang: Verriegelt ihr die Wagentüren oder tastet ihr euch gemeinsam zum Sicherungskasten vor?",
+        "choices": [
+          { "id": "tueren_sperren", "label": "Alle Türen im Wagen sofort verriegeln, bis das Licht wiederkommt" },
+          { "id": "licht_reparieren", "label": "Gemeinsam mit Streichhölzern die Sicherung wieder einschalten" },
+          {
+            "id": "moerder_akte_verbrennen",
+            "label": "Geheim (Mörder): Im Dunkeln das Bordregister im Ofen vernichten",
+            "onlyForRole": "murderer",
+            "coverAs": "tueren_sperren"
+          },
+          {
+            "id": "schmuggler_beweis",
+            "label": "Geheim (Schmuggler): Im Dunkeln den Beweis im Gepäckwagen sichern",
+            "onlyForRole": "smuggler",
+            "coverAs": "licht_reparieren"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r6b_akte_verbrannt",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "moerder_akte_verbrennen" },
+          "callbackHint": "Im Chaos des Stromausfalls konnte der Mörder unbemerkt Spuren im Ofen vernichten.",
+          "keyDecision": "Im Totalausfall wurden wichtige Beweise im Ofen verbrannt",
+          "impactWeight": 3,
+          "resolutionText": "Als das Notlicht endlich stotternd zurückkehrt, flackert im Ofen noch frische Papierasche. Das Gästebuch ist zerstört! Die Nerven im Wagen liegen blank — doch Heinrich Voss überreicht dem Detektiv immerhin noch einen Stofffetzen aus dem Gepäckwagen.",
+          "stateChanges": {
+            "hinweiseDelta": -1,
+            "panikDelta": 10,
+            "misstrauenDelta": 15,
+            "setFlags": ["akte_verbrannt"],
+            "grantClues": [
+              { "to": "role:detective", "clueId": "clue_gear_confirm", "source": "Heinrich Voss" }
+            ]
+          },
+          "nextNodeId": "r7_notbremse_deal"
+        },
+        {
+          "id": "r6b_schmuggler",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "schmuggler_beweis" },
+          "resolutionText": "Noch bevor das Licht stotternd zurückkehrt, schlüpft der Schmuggler lautlos aus dem kalten Gepäckwagen zurück — mit dem bestätigten Mantel-Hinweis sicher in der Tasche. Der Generator springt wieder an, und die Gruppe sammelt sich schwer atmend im Gang.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": ["schmuggler_beweis"],
+            "grantClues": [
+              { "to": "role:smuggler", "clueId": "clue_gear_confirm", "source": "Geheimfach" },
+              { "to": "role:detective", "clueId": "clue_gear_confirm", "source": "Heinrich Voss" }
+            ]
+          },
+          "nextNodeId": "r7_notbremse_deal"
+        },
+        {
+          "id": "r6b_licht",
+          "trigger": { "type": "choice_majority", "choiceId": "licht_reparieren" },
+          "resolutionText": "Schulter an Schulter tastet ihr euch zum Schaltkasten vor und legt den Hebel um. Warmes Licht flutet den Wagen! Die schlimmste Panik weicht, und auf dem Teppich nahe der Tür entdeckt ihr eine frische Faser des Täter-Mantels.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -10,
+            "grantClues": [
+              { "to": "choosers:licht_reparieren", "clueId": "clue_gear_confirm", "source": "Teppich-Fund" }
+            ]
+          },
+          "nextNodeId": "r7_notbremse_deal"
+        },
+        {
+          "id": "r6b_tueren",
+          "trigger": { "type": "choice_majority", "choiceId": "tueren_sperren" },
+          "resolutionText": "Ihr stemmt euch im stockdunklen Wagen mit vereinten Kräften gegen die Schiebetüren, bis Lokführer Brenner endlich den Strom wieder zuschaltet. Niemand konnte unbemerkt entkommen, doch das tiefe gegenseitige Misstrauen hängt schwer wie kalter Rauch im Wagen.",
+          "stateChanges": {
+            "misstrauenDelta": 10,
+            "grantClues": [
+              { "to": "role:detective", "clueId": "clue_gear_confirm", "source": "Heinrich Voss" }
+            ]
+          },
+          "nextNodeId": "r7_notbremse_deal"
+        },
+        {
+          "id": "r6b_fallback",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Stimmen rufen im Dunkeln wild durcheinander, leere Gläser klirren auf dem Holzboden. Erst nach einer gefühlten Ewigkeit springt die gelbe Notbeleuchtung wieder an. Alle atmen schwer — und der Zug setzt sich endlich mit einem tiefen Ächzen Richtung Tunnelausgang in Bewegung.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "grantClues": [
+              { "to": "role:detective", "clueId": "clue_gear_confirm", "source": "Heinrich Voss" }
+            ]
+          },
+          "nextNodeId": "r7_notbremse_deal"
+        }
+      ]
+    },
+    "r7_notbremse_deal": {
+      "id": "r7_notbremse_deal",
+      "round": 7,
+      "act": 2,
+      "title": "Die Konfrontation im Gang",
+      "publicNarrative": "Mit einem tiefen metallischen Ruck rollt der schwere Mitternachts-Express langsam wieder durch den verschneiten Tunnel an — noch zwanzig Minuten bis zur Grenzstation! Die Gruppe stellt {{suspect|den Hauptverdächtigen}} mitten im beleuchteten Speisewagen zur Rede. Alle Augen prüfen jetzt konzentriert Bordkarten, Notizbuch-Einträge und Widersprüche. Doch direkt neben der Tür glänzt der rote Griff der Notbremse. Wer ein Interesse daran hat, dass dieser Zug niemals geordnet am Bahnsteig ankommt, hat genau jetzt seine Chance.",
+      "privateInsights": [
+        {
+          "forRole": "accomplice",
+          "secretText": "Dein großer Moment! Zieh heimlich die Notbremse — das stürzt den Zug in eine Meuterei, treibt die Panik hoch und gibt dir eine zweite Falschspur für das Finale!"
+        },
+        {
+          "forRole": "murderer",
+          "secretText": "Wenn du noch eine Falschspur im Notizbuch hast, ist jetzt der letzte ruhige Moment, sie jemandem zu zeigen, bevor in Akt III alle Karten auf den Tisch kommen."
+        },
+        {
+          "requiresFlag": "r3_taeter_verdacht",
+          "secretText": "Bleibt dran: Schon in Runde 3 wart ihr auf einer heißen Spur — lasst euch jetzt nicht durch plötzliche Panik vom Ziel abbringen!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Bürgschaft am Tisch: Wer jetzt klar Stellung bezieht (1 Schluck, 1 Joker oder laut eine Person benennt, für die er bürgt), beruhigt die Debatte.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Laut für eine Person am Tisch bürgen (statt Schluck)",
+        "reward": {
+          "secretText": "Deine klare Ansage bleibt im Gedächtnis der Gruppe hängen — in Akt III hört man dir genauer zu.",
+          "grantFlag": "buergschaft_gesetzt"
+        },
+        "onComplete": { "misstrauenDelta": -5 },
+        "onSkip": { "misstrauenDelta": 5 }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Der Zug nimmt Fahrt auf: Prüft ihr das Alibi von {{suspect|der verdächtigsten Person}} gnadenlos nach oder sichert ihr zuerst den Wagen gegen weitere Sabotage?",
+        "choices": [
+          { "id": "alibi_pruefen", "label": "Alibi von {{suspect|der verdächtigen Person}} Punkt für Punkt prüfen" },
+          { "id": "wagen_sichern", "label": "Notbremse und Türen bewachen, um Ruhe zu bewahren" },
+          {
+            "id": "komplize_notbremse",
+            "label": "Geheim (Komplize): Notbremse reißen & zweite Falschspur platzieren",
+            "onlyForRole": "accomplice",
+            "coverAs": "wagen_sichern"
+          },
+          {
+            "id": "moerder_ablenkung",
+            "label": "Geheim (Mörder): Streit eskalieren lassen und Panik anheizen",
+            "onlyForRole": "murderer",
+            "coverAs": "alibi_pruefen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r7_notbremse",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "komplize_notbremse" },
+          "callbackHint": "Ein Komplize an Bord hat kurz vor der Grenze die Notbremse gezogen!",
+          "keyDecision": "Gezogene Notbremse stürzte den Zug in eine Meuterei",
+          "impactWeight": 3,
+          "resolutionText": "Ein ohrenbetäubendes Kreischen zerreißt die Nacht! Funken sprühen unter den Rädern, Geschirr fliegt von den Tischen — jemand hat heimlich an der Notbremse gerissen und das Ventil beschädigt! Der Zug schlingert Richtung vereiste Weiche, während im Gang blanke Meuterei ausbricht.",
+          "stateChanges": {
+            "panikDelta": 20,
+            "misstrauenDelta": 10,
+            "setFlags": ["notbremse_gezogen"],
+            "grantClues": [
+              { "to": "role:accomplice", "clueId": "clue_fake_accomplice", "source": "Notbremse" }
+            ]
+          },
+          "nextNodeId": "r8_meuterei"
+        },
+        {
+          "id": "r7_panik_eskaliert",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "moerder_ablenkung" },
+          "conditions": [{ "var": "panik", "atLeast": 45 }],
+          "keyDecision": "Gereizte Stimmung kippte kurz vor Akt III in offene Meuterei",
+          "impactWeight": 3,
+          "resolutionText": "Ein gezielter Zwischenruf bringt das Fass zum Überlaufen! Zwei Passagiere springen auf, die Tür zum Schlafwagen schlägt krachend auf, und draußen pfeift die Lok ein Alarmsignal. Die Kontrolle über den Zug entgleitet euch — Akt III beginnt im Chaos.",
+          "stateChanges": {
+            "panikDelta": 20,
+            "misstrauenDelta": 10
+          },
+          "nextNodeId": "r8_meuterei"
+        },
+        {
+          "id": "r7_panik_hoch",
+          "trigger": { "type": "choice_majority", "choiceId": "alibi_pruefen" },
+          "conditions": [{ "var": "panik", "atLeast": 65 }],
+          "callbackHint": "Weil die Panik im Zug bereits gefährlich hoch war, bricht beim Verhör offene Meuterei aus.",
+          "resolutionText": "Eure bohrenden Fragen treffen auf blanke Nerven. Noch bevor das Alibi geklärt ist, drängen verängstigte Reisende aus den Schlafwagen lärmend in den engen Gang. Der Zug nimmt bergab bedenklich Tempo auf — ihr müsst erst die Meuterei bändigen!",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 10
+          },
+          "nextNodeId": "r8_meuterei"
+        },
+        {
+          "id": "r7_alibi",
+          "trigger": { "type": "choice_majority", "choiceId": "alibi_pruefen" },
+          "callbackHint": "Weil ihr in Runde 3 auf {{suspect|einen konkreten Namen}} gesetzt habt, lässt sich das Alibi jetzt hart prüfen.",
+          "keyDecision": "Lücken im Alibi vor dem Finale systematisch offengelegt",
+          "impactWeight": 2,
+          "resolutionText": "Ruhig, aber unerbittlich legt ihr die Zeiten und Bordkarten nebeneinander. Das Gedränge verebbt, der Zug gleitet aus dem Tunnel hinaus in die verschneite Mondnacht. Noch zehn Minuten bis zur Grenzstation — Zeit, im Salonwagen alle Karten offen auf den Tisch zu legen.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5
+          },
+          "nextNodeId": "r8_showdown_salon"
+        },
+        {
+          "id": "r7_sichern",
+          "trigger": { "type": "choice_majority", "choiceId": "wagen_sichern" },
+          "resolutionText": "Zwei Personen stellen sich vor die Notbremse und die Übergangstüren. Kein weiterer Zwischenfall! Der Express verlässt den Tunnel, draußen glitzert der Neuschnee unter dem Mondlicht. In angespannter Ruhe betretet ihr für das Finale wieder den Salonwagen.",
+          "stateChanges": {
+            "panikDelta": -15
+          },
+          "nextNodeId": "r8_showdown_salon"
+        },
+        {
+          "id": "r7_fallback",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Halb Verhör, halb Chaos — die Runde findet keine klare Linie, doch der Zug verlässt endlich den dunklen Tunnel. Die Lichter der fernen Grenzstation blitzen bereits im Tal auf. Jetzt bleibt nur noch der Showdown im Salonwagen.",
+          "stateChanges": {
+            "panikDelta": 5
+          },
+          "nextNodeId": "r8_showdown_salon"
+        }
+      ]
+    },
+    "r8_showdown_salon": {
+      "id": "r8_showdown_salon",
+      "round": 8,
+      "act": 3,
+      "title": "Alle Karten auf den Tisch",
+      "publicNarrative": "Der Mitternachts-Express hat den engen Tunnel hinter sich gelassen und rollt nun durch das verschneite Hochtal auf die Grenzstation zu. Im Salonwagen sind alle Passagiere ein letztes Mal versammelt. Das Motiv steht fest: {{case:motiveShort}}, ausgeführt mit {{case:weaponShort}}. Jetzt zählen keine Ausreden mehr — nur noch die drei harten Bordkarten-Merkmale: Wagen-Flügel, Zustieg und Mantel. Doch ein fehlendes Puzzleteil oder eine falsche Karte könnte die Gruppe auf den letzten Metern noch auf die falsche Fährte locken.",
+      "privateInsights": [
+        {
+          "requiresFlag": "akte_verbrannt",
+          "secretText": "Weil in Runde 6 das Gästebuch verbrannt wurde, fehlt ein öffentliches Beweisstück — umso wichtiger ist es jetzt, eure privaten Notizbuch-Karten sauber zu vergleichen!"
+        },
+        {
+          "requiresFlag": "brenner_aussage",
+          "secretText": "Dank eurer Arbeit in Runde 5 liegt die Bestätigung vor: Ihr habt genug Rückhalt, um die Beweislast bis zur Grenze wasserdicht zu machen."
+        },
+        {
+          "forRole": "reporter",
+          "secretText": "Deine Titelstory! Wähle deine geheime Enthüllungs-Option, um Madame Moreau vor allen zum Reden zu bringen — das sichert dir dein persönliches Ziel und eine harte Spur!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Letzter gemeinsamer Moment vor der Grenze: Alle stoßen auf die Wahrheit an (1 Schluck — Wasser zählt genauso), setzen 1 Joker ein oder nennen das eine Merkmal, bei dem sie sich 100 % sicher sind.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Ein sicheres Täter-Merkmal laut nennen (statt Schluck)",
+        "onComplete": { "panikDelta": -10 },
+        "onSkip": { "panikDelta": 5 }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Noch zwei Runden bis zum Urteil: Gleicht ihr alle Indizien im Salonwagen ab oder bereitet ihr schon das Übergabe-Protokoll für die Gendarmerie vor?",
+        "choices": [
+          { "id": "beweise_abgleichen", "label": "Alle drei Spur-Säulen gemeinsam im Salonwagen abgleichen" },
+          { "id": "protokoll_schreiben", "label": "Offizielles Protokoll für die Gendarmerie an der Grenze aufsetzen" },
+          {
+            "id": "reporterin_enthuellung",
+            "label": "Geheim (Reporterin): Exklusiv-Enthüllung — Moreau vor allen entlarven",
+            "onlyForRole": "reporter",
+            "coverAs": "beweise_abgleichen"
+          },
+          {
+            "id": "moerder_zweifel",
+            "label": "Geheim (Mörder): Gezielten Widerspruch streuen und Misstrauen schüren",
+            "onlyForRole": "murderer",
+            "coverAs": "protokoll_schreiben"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r8a_reporterin",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "reporterin_enthuellung" },
+          "keyDecision": "Exklusiv-Enthüllung der Reporterin sprengte das letzte Schweigen",
+          "impactWeight": 3,
+          "resolutionText": "Die Reporterin tritt mit ihrem Notizblock vor und konfrontiert Madame Moreau eiskalt mit dem belauschten Streit! Moreau knickt ein und bestätigt sowohl Motiv als auch den Mantel des Täters. Der ganze Salonwagen hält den Atem an — ein journalistisches Meisterstück!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": -5,
+            "setFlags": ["skandal_enthuellt"],
+            "grantClues": [
+              { "to": "role:reporter", "clueId": "clue_wing_confirm", "source": "Exklusiv-Enthüllung" }
+            ]
+          },
+          "nextNodeId": "r9_letzte_chance"
+        },
+        {
+          "id": "r8a_panik_gefahr",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "moerder_zweifel" },
+          "conditions": [{ "var": "panik", "atLeast": 55 }],
+          "resolutionText": "Ein eiskalter, gezielter Zwischenruf reißt alte Wunden wieder auf. Zwei Passagiere geraten lautstark aneinander, während der Express bergab bedenklich schnell wird — plötzlich schrillt die Bremswarnung! Die angespannte Situation kippt kurz vor der Grenze in akute Gefahr.",
+          "stateChanges": {
+            "panikDelta": 20,
+            "misstrauenDelta": 15
+          },
+          "nextNodeId": "r9_entgleisung_droht"
+        },
+        {
+          "id": "r8a_abgleichen",
+          "trigger": { "type": "choice_majority", "choiceId": "beweise_abgleichen" },
+          "resolutionText": "Stück für Stück legt ihr die harten Fakten nebeneinander: Wagen-Flügel, Zustieg und Mantel. Wer bisher geschwiegen hat, gerät jetzt sichtbar ins Schwitzen. Noch fünf Minuten bis zur Grenzstation — eine letzte Prüfung bleibt euch vor dem endgültigen Urteil.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5
+          },
+          "nextNodeId": "r9_letzte_chance"
+        },
+        {
+          "id": "r8a_protokoll",
+          "trigger": { "type": "choice_majority", "choiceId": "protokoll_schreiben" },
+          "resolutionText": "Sorgfältig und ruhig haltet ihr Zeitpunkte, Zeugenaussagen und alle gesicherten Indizien schriftlich auf Papier fest. Der klare Ablauf beruhigt selbst die nervösesten Gäste am Tisch. Sobald der Zug am Bahnsteig hält, erwartet die Gendarmerie ein sauberes Dokument.",
+          "stateChanges": {
+            "panikDelta": -10,
+            "misstrauenDelta": -5
+          },
+          "nextNodeId": "r9_letzte_chance"
+        },
+        {
+          "id": "r8a_fallback",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Die verschiedenen Meinungen prallen im Salonwagen noch einmal heftig aufeinander. Niemand am Tisch will sich zu früh festlegen, während draußen im Schnee bereits die ersten gelben Lichter der Grenzstation vorbeiziehen. Jetzt zählt wirklich jede letzte Sekunde.",
+          "stateChanges": {
+            "panikDelta": 5,
+            "misstrauenDelta": 5
+          },
+          "nextNodeId": "r9_letzte_chance"
+        }
+      ]
+    },
+    "r8_meuterei": {
+      "id": "r8_meuterei",
+      "round": 8,
+      "act": 3,
+      "title": "Meuterei vor der Grenze",
+      "publicNarrative": "Laute Alarmglocken schrillen plötzlich durch den gesamten Zug! Der schwere Express donnert aus dem dunklen Tunnel auf die vereiste Talstrecke hinaus, während die Bremsleitungen unheilvoll zischen. Verängstigte Passagiere hämmern gegen verschlossene Türen, schwere Koffer rutschen quer durch den Gang. Wenn die Panik weiter steigt, fliegt der Zug an der Grenz-Weiche aus den Schienen — und der Mörder entkommt im Schneesturm! Ihr müsst jetzt die Kontrolle zurückgewinnen, ohne die Spur zum Täter komplett zu verlieren.",
+      "privateInsights": [
+        {
+          "requiresFlag": "schmuggel_aufgedeckt",
+          "secretText": "Weil in Runde 4 der Schmuggel im Gepäckwagen aufflog, verdächtigen sich jetzt alle gegenseitig — die Panik steigt schneller als gedacht!"
+        },
+        {
+          "forRole": "reporter",
+          "secretText": "Mitten im Chaos hast du freie Bahn: Mit deiner geheimen Option schnappst du dir die letzte versteckte Notiz im Salonwagen und sicherst deine Exklusiv-Story!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Nerven aus Stahl an der Bremse: Wer jetzt entschlossen zupackt (1 Schluck, 1 Joker oder laut eine beruhigende Ansage an die Gruppe macht), bremst die Panik spürbar ab!",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Kurze beruhigende Ansage an den Tisch machen (statt Schluck)",
+        "onComplete": { "panikDelta": -15 },
+        "onSkip": { "panikDelta": 10 }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Der Zug droht außer Kontrolle zu geraten: Helft ihr Lokführer Brenner sofort an der Handbremse oder nutzt ihr das Chaos für eine letzte Razzia?",
+        "choices": [
+          { "id": "bremse_stabilisieren", "label": "Sofort gemeinsam das Bremsventil stabilisieren und Ruhe herstellen" },
+          { "id": "abteile_stuermen", "label": "Trotz Gefahr die Abteile nach der Tatwaffe durchsuchen" },
+          {
+            "id": "reporterin_chaos_scoop",
+            "label": "Geheim (Reporterin): Im Chaos die letzte versteckte Notiz sichern",
+            "onlyForRole": "reporter",
+            "coverAs": "bremse_stabilisieren"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r8b_reporterin",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "reporterin_chaos_scoop" },
+          "keyDecision": "Reporterin rettete mitten in der Meuterei das entscheidende Indiz",
+          "impactWeight": 3,
+          "resolutionText": "Während der ganze Wagen gefährlich schwankt, greift die Reporterin blitzschnell nach der herausgerissenen Akte unter dem Teppich und zieht zugleich das Notventil fest! Die Geschwindigkeit sinkt merklich, und endlich liegt ein klares Beweisstück auf dem Tisch.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -10,
+            "setFlags": ["skandal_enthuellt"],
+            "grantClues": [
+              { "to": "role:reporter", "clueId": "clue_station_confirm", "source": "Chaos-Fund" }
+            ]
+          },
+          "nextNodeId": "r9_letzte_chance"
+        },
+        {
+          "id": "r8b_stabilisiert",
+          "trigger": { "type": "choice_majority", "choiceId": "bremse_stabilisieren" },
+          "conditions": [{ "var": "panik", "atMost": 69 }],
+          "keyDecision": "Gemeinsames Eingreifen bändigte die Meuterei rechtzeitig",
+          "impactWeight": 2,
+          "resolutionText": "Mit vereinten Kräften dreht ihr das Handrad der Notbremse fest und bringt Ordnung in den Gang. Das schrille Kreischen weicht einem gleichmäßigen Rattern. Der Zug ist vorerst gerettet — jetzt bleibt noch eine Runde vor der finalen Anklage!",
+          "stateChanges": {
+            "panikDelta": -15
+          },
+          "nextNodeId": "r9_letzte_chance"
+        },
+        {
+          "id": "r8b_bremse_knapp",
+          "trigger": { "type": "choice_majority", "choiceId": "bremse_stabilisieren" },
+          "resolutionText": "Ihr kämpft verzweifelt am Bremsrad, doch die Panik im Wagen war bereits zu groß. Das Tempo bleibt gefährlich hoch, als vor euch die vereiste Talweiche auftaucht — in Runde 9 entscheidet sich, ob der Zug überhaupt auf den Gleisen bleibt!",
+          "stateChanges": {
+            "panikDelta": -5
+          },
+          "nextNodeId": "r9_entgleisung_droht"
+        },
+        {
+          "id": "r8b_stuermen",
+          "trigger": { "type": "choice_majority", "choiceId": "abteile_stuermen" },
+          "resolutionText": "Abteiltüren fliegen krachend auf, Gepäck stürzt polternd zu Boden — tatsächlich findet ihr frische Spuren von {{case:evidenceObject}}, doch niemand kümmert sich um die überhitzten Bremsen! Der Express rast mit kreischenden Achsen auf die vereiste Weiche zu.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": 15,
+            "misstrauenDelta": 10
+          },
+          "nextNodeId": "r9_entgleisung_droht"
+        },
+        {
+          "id": "r8b_fallback",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Im schrillen Lärm der Alarmglocken geht jedes klare Kommando im Gang hoffnungslos unter. Der schwere Zug schlingert heftig in der vereisten Kurve, Geschirr zerschellt am Boden — ohne sofortiges Gegensteuern droht an der nächsten Weiche die Entgleisung!",
+          "stateChanges": {
+            "panikDelta": 15
+          },
+          "nextNodeId": "r9_entgleisung_droht"
+        }
+      ]
+    },
+    "r9_letzte_chance": {
+      "id": "r9_letzte_chance",
+      "round": 9,
+      "act": 3,
+      "title": "Fünf Minuten vor der Grenze",
+      "publicNarrative": "In der eisigen Ferne leuchten bereits die warmen gelben Laternen der Grenzstation. Die Gendarmerie wartet schon mit Laternen am verschneiten Bahnsteig. Es bleiben exakt fünf Minuten, um im Notizbuch ein letztes Mal Hinweise zu teilen, Widersprüche zu prüfen und die Bordkarten gegen eure drei Spur-Säulen zu halten. Wenn ihr jetzt das letzte Beweisstück sauber abschließt, gibt es für den Mörder keinen Ausweg mehr — aber ein falscher Verdacht führt direkt zum Justizirrtum.",
+      "privateInsights": [
+        {
+          "requiresFlag": "r3_taeter_verdacht",
+          "secretText": "Rückblick: Schon in Runde 3 hattet ihr den richtigen Riecher. Prüfe jetzt ein letztes Mal, ob alle drei Bordkarten-Merkmale (Wagen, Zustieg, Mantel) wirklich auf denselben Namen zeigen!"
+        },
+        {
+          "requiresFlag": "zu_unrecht_beschuldigt",
+          "secretText": "In Runde 3 wurdest du zu Unrecht an den Pranger gestellt. Nutze die letzte Minute, um dein Notizbuch offen zu vertreten, damit derselbe Fehler nicht im Finale passiert!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "interrogation_bailout",
+        "targets": "suspect",
+        "publicInstruction": "Letztes Wort vor dem Urteil: {{hookTarget}} hat 20 Sekunden für ein Schlussplädoyer (1 Schluck, 1 Joker oder direktes Statement an den Tisch).",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "20-sekündiges Schlussplädoyer halten (statt Schluck)",
+        "onComplete": { "panikDelta": -5 },
+        "onSkip": { "misstrauenDelta": 5 }
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 150,
+        "discussionPrompt": "Letzte Amtshandlung vor dem Bahnsteig: Macht ihr eine schnelle Mantel- und Koffer-Kontrolle oder lasst ihr alle fünf Zeugen kurz ihre Aussagen bestätigen?",
+        "choices": [
+          { "id": "mantel_check", "label": "Schnelle Mantel- und Gepäckkontrolle im Salonwagen durchführen" },
+          { "id": "zeugen_abgleich", "label": "Kovacs, Greta und Voss gemeinsam eine Schluss-Aussage geben lassen" }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r9a_mantel",
+          "trigger": { "type": "choice_majority", "choiceId": "mantel_check" },
+          "resolutionText": "Jeder legt seinen Mantel sichtbar über die Stuhllehne. Ein prüfender Blick genügt: Alles, was ihr über den Abend gesammelt habt, passt wie Zahnräder ineinander. Die Bremsen greifen sanft, der Bahnsteig gleitet ans Fenster — jetzt fällt das Urteil!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5
+          },
+          "nextNodeId": "r10_anklage"
+        },
+        {
+          "id": "r9a_zeugen",
+          "trigger": { "type": "choice_majority", "choiceId": "zeugen_abgleich" },
+          "resolutionText": "Oberkellner Kovacs, Greta Lindner und Heinrich Voss nicken einander ernst zu und bestätigen nacheinander eure wichtigsten Funde. Kein einziger Zeuge widerspricht mehr. Der Zug rollt langsam in die beleuchtete Halle der Grenzstation — Zeit für die finale Anklage!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": -10
+          },
+          "nextNodeId": "r10_anklage"
+        },
+        {
+          "id": "r9a_fallback",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Die letzten kostbaren Minuten verrinnen im hitzigen Geflüster über Bordkarten, Mäntel und Alibis. Die Lok pfeift zweimal lang durch den Schnee, der Zug bremst am Bahnsteig ab. Ob die Beweise reichen oder nicht — jetzt muss jeder Farbe bekennen!",
+          "stateChanges": {
+            "misstrauenDelta": 5
+          },
+          "nextNodeId": "r10_anklage"
+        }
+      ]
+    },
+    "r9_entgleisung_droht": {
+      "id": "r9_entgleisung_droht",
+      "round": 9,
+      "act": 3,
+      "title": "Bremsversagen am Abhang",
+      "publicNarrative": "Helle Funken schlagen vor den vereisten Fenstern in die dunkle Nacht! Die vereiste Weiche vor der Grenzstation liegt keine tausend Meter mehr entfernt, und der schwere Zug ist viel zu schnell. Lokführer Karl Brenner brüllt heiser durch die Sprechanlage, dass ohne sofortige Hilfe an den Handbremsen der letzte Wagen aus den Schienen springt! Doch wer jetzt bremst, hat kaum noch Zeit für letzte Beweise — und genau darauf hofft der Täter im Schatten.",
+      "privateInsights": [
+        {
+          "forRole": "murderer",
+          "secretText": "Wenn die Panik auf 85 oder höher bleibt, entgleist der Zug im Schneesturm und du entkommst im Chaos! Überrede die Runde, lieber nach Beweisen zu suchen statt zu bremsen."
+        },
+        {
+          "forRole": "doctor",
+          "secretText": "Die Panik im gesamten Express steht kurz vor dem Anschlag — wenn ihr jetzt nicht alle gemeinsam beherzt an der Handbremse zieht, war eure ganze Ermittlung umsonst!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Alle packen mit an: Gemeinsam ein Signal des Zusammenhalts setzen (1 Schluck — Wasser zählt genauso, 1 Joker oder laut „Handbremse!“ rufen) drückt die Panik spürbar nach unten!",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Laut „Handbremse!“ rufen und anpacken (statt Schluck)",
+        "onComplete": { "panikDelta": -15 },
+        "onSkip": { "panikDelta": 15 }
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 150,
+        "discussionPrompt": "Überleben oder Beweise? Zerrt ihr gemeinsam an allen Handbremsen oder riskiert ihr die Fahrt für ein letztes Indiz?",
+        "choices": [
+          { "id": "handbremse_retten", "label": "Alle Mann an die Handbremsen — Zug vor der Weiche retten!" },
+          { "id": "beweise_riskieren", "label": "Trotz Tempo die letzte Tasche nach dem Täter-Beweis durchsuchen" }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r9b_gerettet",
+          "trigger": { "type": "choice_majority", "choiceId": "handbremse_retten" },
+          "keyDecision": "Letzter Einsatz an der Handbremse rettete den Express vor der Entgleisung",
+          "impactWeight": 3,
+          "resolutionText": "Mit schmerzenden Händen kurbelt ihr die schweren Handbremsen bis zum Anschlag fest. Eisen kreischt auf Eisen, der Wagen neigt sich gefährlich — und bleibt auf den Schienen! Schwer atmend erreicht ihr die Grenzstation. Jetzt zählt die Anklage.",
+          "stateChanges": {
+            "panikDelta": -15
+          },
+          "nextNodeId": "r10_anklage"
+        },
+        {
+          "id": "r9b_riskiert",
+          "trigger": { "type": "choice_majority", "choiceId": "beweise_riskieren" },
+          "keyDecision": "Trotz Bremsversagen nach Beweisen gesucht — Panik am Limit",
+          "impactWeight": 3,
+          "resolutionText": "Ihr reißt tatsächlich noch ein entscheidendes Indiz aus der Tasche, doch der Zug donnert ungebremst auf die vereiste Weiche zu! Die Laternen der Grenzstation rasen vorbei, Gläser fliegen — gleich entscheidet sich das Schicksal des gesamten Zuges.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": 20
+          },
+          "nextNodeId": "r10_anklage"
+        },
+        {
+          "id": "r9b_fallback",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Halb an den quietschenden Handbremsen, halb im verzweifelten Streit — der schwere Express taumelt mit blockierenden Rädern auf die vereiste Grenzstation zu. Niemand kann sich mehr sicher auf den Beinen halten, während die letzte Abstimmung beginnt!",
+          "stateChanges": {
+            "panikDelta": 15
+          },
+          "nextNodeId": "r10_anklage"
+        }
+      ]
+    },
+    "r10_anklage": {
+      "id": "r10_anklage",
+      "round": 10,
+      "act": 3,
+      "title": "Die finale Anklage",
+      "publicNarrative": "Die Grenzstation liegt endlich direkt vor euch, Blaulicht und gelbe Laternen flackern durch den dichten Schnee. Die Gendarmerie steht an den Türen des Salonwagens bereit und fordert jetzt einen einzigen Namen. Es gibt kein Zurück mehr: Legt alle Notizbuch-Karten noch einmal gedanklich nebeneinander — Wagen-Flügel, Zustieg, Mantel, Motiv und Widersprüche. Wer hat Baron Viktor von Falkenstein ermordet? Stimmt jetzt geheim ab — die Mehrheit bestimmt, wen die Gendarmerie am Bahnsteig in Handschellen abführt.",
+      "privateInsights": [
+        {
+          "forRole": "murderer",
+          "secretText": "Showdown! Bleib eiskalt, lenke den letzten Zweifel auf einen der Mitreisenden mit ähnlichen Merkmalen und bring die Mehrheit gegen einen Unschuldigen auf."
+        },
+        {
+          "forRole": "detective",
+          "secretText": "Alle Fäden laufen bei dir zusammen: Fasse die drei Bordkarten-Merkmale laut zusammen, entlarve eventuelle Falschspuren und führe die Runde zum richtigen Namen!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Finale Bestätigung: Ein letztes Mal das Glas heben (Wasser zählt genauso), 1 Joker setzen oder kurz „Urteil steht!“ sagen — danach öffnet sich die Auflösung.",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Laut „Urteil steht!“ bestätigen"
+      },
+      "interaction": {
+        "mode": "suspect_vote",
+        "deadlineSec": 210,
+        "discussionPrompt": "Finale Anklage! Vergleicht alle drei Spur-Säulen auf der Passagierliste und stimmt jetzt endgültig für den Mörder.",
+        "choices": []
+      },
+      "branches": [
+        {
+          "id": "r10_urteil",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Die Stimmen sind gefallen. Der Salonwagen verstummt, als der Kommissar der Gendarmerie die Schiebetür aufzieht und das Urteil der Passagiere entgegennimmt. In wenigen Sekunden fallen alle Masken — und die Wahrheit über diese Nacht kommt ans Licht.",
+          "nextNodeId": "EVALUATE_ENDING"
+        }
+      ]
+    }
+  },
+  "endings": [
+    {
+      "id": "entgleisung",
+      "title": "Entgleisung am Teufelsjoch",
+      "winnerTeam": "Der Schneesturm (Chaos-Ende)",
+      "winnerAllegiance": "none",
+      "conditions": [{ "var": "panik", "atLeast": 85 }],
+      "endingReason": "Die Panik im Zug erreichte {{var:panik}} — die Bremsen versagten vor der Grenz-Weiche.",
+      "summary": "Die Panik im Express war nicht mehr zu bändigen! An der vereisten Weiche springt der letzte Wagen mit lautem Krachen aus den Schienen. Wie durch ein Wunder wird niemand ernsthaft verletzt — doch während alle in den tiefen Schnee klettern, verschwindet {{traitor}} spurlos im weißen Sturm.",
+      "penalties": [
+        { "who": "allegiance:town", "sips": 1, "reason": "Den Zug ins Chaos rutschen lassen (oder Wasser)" }
+      ],
+      "rewards": [
+        { "who": "allegiance:traitor", "points": 55 },
+        { "who": "allegiance:town", "points": 20 }
+      ]
+    },
+    {
+      "id": "meisterdetektiv_triumph",
+      "title": "Wasserdicht überführt!",
+      "winnerTeam": "Die Passagiere",
+      "winnerAllegiance": "town",
+      "conditions": [{ "suspectRole": "murderer" }, { "var": "hinweise", "atLeast": 5 }],
+      "endingReason": "Richtiger Täter angeklagt ({{condemned}}) + starke Beweislast ({{var:hinweise}} Hinweise).",
+      "summary": "Meisterhafte Ermittlung! Ihr überführt {{condemned}} nicht aus Bauchgefühl, sondern mit lückenloser Beweiskette: {{case:weapon}}, das Motiv ({{case:motiveShort}}) und alle Bordkarten-Spuren sitzen. Am Bahnsteig klicken sofort die Handschellen — der Mitternachts-Express erreicht Paris mit gelöstem Fall!",
+      "penalties": [
+        { "who": "allegiance:traitor", "sips": 2, "reason": "Lückenlos überführt (Wasser zählt genauso)" }
+      ],
+      "rewards": [
+        { "who": "winners", "points": 80 },
+        { "who": "role:reporter", "points": 35 }
+      ]
+    },
+    {
+      "id": "glueckstreffer",
+      "title": "Richtiger Verdacht — dünne Beweise",
+      "winnerTeam": "Die Passagiere (knapper Sieg)",
+      "winnerAllegiance": "town",
+      "conditions": [{ "suspectAllegiance": "traitor" }],
+      "endingReason": "Einen Verräter entlarvt ({{condemned}}), aber mit dünner Beweislast ({{var:hinweise}} Hinweise).",
+      "summary": "Treffer auf den letzten Metern! Die Gendarmerie nimmt {{condemned}} am Bahnsteig fest. Zwar fehlen euch einige Beweisstücke ({{var:hinweise}} Hinweise), sodass der Prozess in Paris noch zäh wird — aber der Plan von {{traitor}} ist geplatzt!",
+      "penalties": [
+        { "who": "allegiance:traitor", "sips": 1, "reason": "Knapp aufgeflogen (Wasser zählt genauso)" }
+      ],
+      "rewards": [
+        { "who": "winners", "points": 55 }
+      ]
+    },
+    {
+      "id": "justizirrtum",
+      "title": "Der falsche Passagier in Handschellen",
+      "winnerTeam": "Der Mörder & Verbündete",
+      "winnerAllegiance": "traitor",
+      "conditions": [{ "suspectAllegiance": "town" }],
+      "endingReason": "Justizirrtum: Ein Unschuldiger ({{condemned}}) wurde angeklagt.",
+      "summary": "Bitterer Irrtum am Bahnsteig: Unter Protest führt die Gendarmerie {{condemned}} ab — völlig unschuldig! Zwei Waggons weiter richtet {{traitor}} in aller Ruhe den Kragen und steigt mit einem kühlen Lächeln in den Anschlusszug Richtung Paris. Der perfekte Mord!",
+      "penalties": [
+        { "who": "allegiance:town", "sips": 2, "reason": "Einen Unschuldigen verurteilt (Wasser zählt genauso)" }
+      ],
+      "rewards": [
+        { "who": "winners", "points": 80 }
+      ]
+    },
+    {
+      "id": "taeter_entkommt",
+      "title": "Verschwunden im Schneegestöber",
+      "winnerTeam": "Der Mörder & Verbündete",
+      "winnerAllegiance": "traitor",
+      "endingReason": "Keine klare Mehrheit gegen den Täter an der Grenzstation.",
+      "summary": "Bis zum letzten Kilometer uneinig! Ohne klares Urteil kann die Gendarmerie niemanden festhalten. Als sich die Türen am verschneiten Bahnsteig öffnen, taucht {{traitor}} im dichten Gedränge unter und verschwindet spurlos in der Nacht.",
+      "penalties": [
+        { "who": "allegiance:town", "sips": 1, "reason": "Dem Täter entkommen lassen (Wasser zählt genauso)" }
+      ],
+      "rewards": [
+        { "who": "winners", "points": 65 }
+      ]
+    }
+  ]
+}
