@@ -80,14 +80,40 @@ Geprüft am 30.11.2026 im echten Browser mit neu registriertem Account (`storyte
 
 ---
 
-## 5. Vergleich `game_sessions` (v2 vs. v3) — nach Live-Gang ausfüllen
+## 5. Playtest-Protokoll Schritt 6: Königshof (`court_treason_v3`) & Haunted Manor (`haunted_manor_v3`)
+
+Geprüft am 30.11.2026 gegen echte lokale Cloudflare-Worker-Instanzen (`startTestServer()` / Durable Object `GameRoom` + D1) über je 3 vollständige 10-Runden-Durchläufe (2× 4 Spieler, 1× 6 Spieler, alle 3 Fallvarianten je Story):
+
+### Der Verrat am Königshof (`court_treason_v3`)
+
+| Durchlauf | Spieler | Fallvariante | Pfad | Ende | Täter eindeutig deduzierbar? | Rückbezüge | Geheimnis-Leaks | Längster Text |
+|---|---|---|---|---|---|---|---|---|
+| **#1** | **4** | **Var A** (*Die Nachtschatten-Verschwörung*) | Besonnen (`r1→r2a→r3→r4a→r5b→r6a→r7→r8a→r9a→r10`) | **Verräter wasserdicht überführt!** (`kronrat_triumph`, 8 Hinweise, Panik 0) | **Ja** (1 Treffer auf Wappen-Matrix) | **4** (R3, R4, R5, R8) | **0** | 89 Wörter (R1) |
+| **#2** | **4** | **Var B** (*Der Goldminen-Betrug*) | Chaos / Sabotage (`r1→r2b→r3→r4b→r5b→r6b→r7→r8b→r9b→r10`) | **Bürgerkrieg auf Burg Rabenstein** (`buergerkrieg`, Panik 100, Misstrauen 95) | **Ja** (alle 3 Spur-Säulen zusammenführbar) | **2** (R3, R7) | **0** | 89 Wörter (R1) |
+| **#3** | **6** | **Var C** (*Das geraubte Erbe*) | 6-Spieler mit Kronprinzessin & Spion (`r1→r2a→r3→r4b→r5b→r6a→r7→r8a→r9a→r10`) | **Verräter wasserdicht überführt!** (`kronrat_triumph`, 8 Hinweise, Panik 0) | **Ja** (1 Treffer trotz falscher R3-Spur) | **3** (R3, R5, R8) | **0** | 89 Wörter (R1) |
+
+- **Persönliche Ziele:** In Lauf #1 erreichen alle 3 loyalen Rollen ihr Ziel (`alchemist`, `cupbearer`, `inquisitor` ✅), `assassin` ❌; in Lauf #2 erreicht `assassin` sein Ziel ✅ (`80 pt`), die 3 loyalen Rollen ❌; in Lauf #3 verfehlt `cupbearer` nach R3-Verdacht sein Ziel (`neverSuspected`), während `inquisitor`, `alchemist` und `princess` treffen ✅.
+
+### Escape the Haunted Manor (`haunted_manor_v3`)
+
+| Durchlauf | Spieler | Fallvariante | Pfad | Ende | Besessener eindeutig deduzierbar? | Rückbezüge | Geheimnis-Leaks | Längster Text |
+|---|---|---|---|---|---|---|---|---|
+| **#1** | **4** | **Var A** (*Der Spiegel-Pakt*) | Besonnen (`r1→r2a→r3→r4a→r5b→r6a→r7→r8a→r9a→r10`) | **Der Fluch ist gebrochen!** (`bann_vollendet`, 8 Hinweise, Panik 0) | **Ja** (1 Treffer auf Expeditions-Matrix) | **4** (R3, R4, R5, R8) | **0** | 85 Wörter (R1) |
+| **#2** | **4** | **Var B** (*Die Mitternachts-Glocke*) | Chaos / Sabotage (`r1→r2b→r3→r4b→r5b→r6b→r7→r8b→r9b→r10`) | **Das Haus versiegelt sich** (`haus_uebernimmt`, Panik 100, Misstrauen 95) | **Ja** (alle 3 Spur-Säulen zusammenführbar) | **2** (R3, R7) | **0** | 85 Wörter (R1) |
+| **#3** | **6** | **Var C** (*Das versiegelte Gewächshaus*) | 6-Spieler mit Schlosswächter & Schatten-Flüsterer (`r1→r2a→r3→r4b→r5b→r6a→r7→r8b→r9a→r10`) | **Der Fluch ist gebrochen!** (`bann_vollendet`, 6 Hinweise, Panik 0) | **Ja** (1 Treffer trotz R7-Kerzen-Sabotage) | **4** (R3, R5, R6, R8) | **0** | 87 Wörter (R1) |
+
+- **Persönliche Ziele:** In Lauf #1 erreichen alle 3 Expeditions-Rollen ihr Ziel (`medium`, `scholar`, `exorcist` ✅), `possessed` ❌; in Lauf #2 erreicht `possessed` sein Ziel ✅ (`80 pt`), die 3 anderen ❌; in Lauf #3 löste der 6-Spieler-Kultist in R7 den Spuk-Ausbruch (`r8_geist_bricht_los`) aus, die Gruppe rettete den Kreis in R8 (`r9_reliquien_check`) und brach den Fluch (`bann_vollendet`), wobei `exorcist` nach falschem R3-Verdacht realistisch sein persönliches Ziel verfehlte.
+
+---
+
+## 6. Vergleich `game_sessions` (v2 vs. v3) — nach Live-Gang ausfüllen
 
 *(Sobald `feature/story-tiefe` deployed ist, Kennzahlen aus der Admin-Konsole / D1-Tabelle `game_sessions` hier nachtragen.)*
 
-| Kennzahl (`game_sessions`) | `murder_express` (v2) | `murder_express_v3` (v3) | Bewertung |
+| Kennzahl (`game_sessions`) | v2 (historisch) | v3 (`murder_express_v3` / `court_treason_v3` / `haunted_manor_v3`) | Bewertung |
 |---|---|---|---|
-| Gestartete Sessions | *(nach Live-Gang)* | *(nach Live-Gang)* | — |
+| Gestartete Sessions | *(historisch)* | *(nach Live-Gang)* | — |
 | Median-Dauer (Min) | ~18–25 Min (Spielbericht §3) | Ziel: 30–40 Min | — |
-| Abschlussquote (%) | *(nach Live-Gang)* | Ziel: > 60 % | — |
-| Häufigste Abbruch-Szene | *(nach Live-Gang)* | *(nach Live-Gang)* | — |
+| Abschlussquote (%) | *(historisch)* | Ziel: > 60 % | — |
+| Häufigste Abbruch-Szene | *(historisch)* | *(nach Live-Gang)* | — |
 | Joker-Nutzung (%) | n/a (v2 hatte keine Joker) | Ziel: 20–50 % | — |

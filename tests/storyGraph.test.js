@@ -741,91 +741,120 @@ test("Apple 1.4.3 Alternative, Callback, Top-3-Entscheidungen und persönliches 
   assert.equal(det.points, 70, "50 Siegpunkte + 20 persönliches Ziel");
 });
 
-// ─── Pilot-Content: murder_express_v3.json ──────────────────────────────────
+// ─── Alle 3 Produktiv-Stories v3: strictText, Apple 1.4.3 & Durchläufe ──────
 
-test("Pilot murder_express_v3.json: strictText = 0 Fehler & 0 Warnungen, Apple 1.4.3 überall", () => {
+const V3_STORIES = [
+  {
+    file: "murder_express_v3.json",
+    traitorRole: "murderer",
+    variants: ["patent_gift", "erbschaft_schuerhaken", "kurier_briefoeffner"],
+    townEndings: ["meisterdetektiv_triumph", "glueckstreffer"],
+  },
+  {
+    file: "court_treason_v3.json",
+    traitorRole: "assassin",
+    variants: ["nachtschatten_pakt", "goldminen_betrug", "geraubtes_erbe"],
+    townEndings: ["kronrat_triumph", "knappes_urteil"],
+  },
+  {
+    file: "haunted_manor_v3.json",
+    traitorRole: "possessed",
+    variants: ["spiegel_pakt", "mitternachts_glocke", "versiegeltes_gewaechshaus"],
+    townEndings: ["bann_vollendet", "knapper_exorzismus"],
+  },
+];
+
+test("Alle 3 v3-Stories: strictText = 0 Fehler & 0 Warnungen, Apple 1.4.3 überall", () => {
   const fs = require("node:fs");
   const path = require("node:path");
-  const pilot = JSON.parse(
-    fs.readFileSync(path.join(__dirname, "../api/src/games/stories/murder_express_v3.json"), "utf8")
-  );
-  const res = graph.validateGraph(pilot, { strictText: true });
-  assert.deepEqual(res.errors, [], res.errors.join("\n"));
-  assert.deepEqual(res.warnings, [], res.warnings.join("\n"));
 
-  // Apple 1.4.3: Jeder Hook und jede kostenpflichtige Option braucht Joker + gleichwertige Alternative
-  for (const [id, node] of Object.entries(pilot.nodes)) {
-    assert.equal(node.drinkingHook.jokerAllowed, true, `${id}: jokerAllowed muss true sein`);
-    assert.ok(
-      typeof node.drinkingHook.alternativeLabel === "string" && node.drinkingHook.alternativeLabel.length > 5,
-      `${id}: drinkingHook braucht alternativeLabel`
+  for (const cfg of V3_STORIES) {
+    const story = JSON.parse(
+      fs.readFileSync(path.join(__dirname, "../api/src/games/stories", cfg.file), "utf8")
     );
-    for (const c of node.interaction.choices || []) {
-      if (c.requiresSipsOrJoker) {
-        assert.ok(
-          typeof c.alternativeLabel === "string" && c.alternativeLabel.length > 5,
-          `${id}.${c.id}: bezahlte Wahl braucht alternativeLabel`
-        );
+    const res = graph.validateGraph(story, { strictText: true });
+    assert.deepEqual(res.errors, [], `${cfg.file}:\n${res.errors.join("\n")}`);
+    assert.deepEqual(res.warnings, [], `${cfg.file}:\n${res.warnings.join("\n")}`);
+
+    // Apple 1.4.3: Jeder Hook und jede kostenpflichtige Option braucht Joker + gleichwertige Alternative
+    for (const [id, node] of Object.entries(story.nodes)) {
+      assert.equal(node.drinkingHook.jokerAllowed, true, `${cfg.file}/${id}: jokerAllowed muss true sein`);
+      assert.ok(
+        typeof node.drinkingHook.alternativeLabel === "string" &&
+          node.drinkingHook.alternativeLabel.length > 5,
+        `${cfg.file}/${id}: drinkingHook braucht alternativeLabel`
+      );
+      for (const c of node.interaction.choices || []) {
+        if (c.requiresSipsOrJoker) {
+          assert.ok(
+            typeof c.alternativeLabel === "string" && c.alternativeLabel.length > 5,
+            `${cfg.file}/${id}.${c.id}: bezahlte Wahl braucht alternativeLabel`
+          );
+        }
       }
     }
   }
 });
 
-test("Pilot murder_express_v3.json: 4-, 6- und 8-Spieler-Durchläufe über alle 3 Fallvarianten", () => {
+test("Alle 3 v3-Stories: 4-, 6- und 8-Spieler-Durchläufe über alle 3 Fallvarianten", () => {
   const fs = require("node:fs");
   const path = require("node:path");
-  const pilot = JSON.parse(
-    fs.readFileSync(path.join(__dirname, "../api/src/games/stories/murder_express_v3.json"), "utf8")
-  );
-  const variants = ["patent_gift", "erbschaft_schuerhaken", "kurier_briefoeffner"];
   const counts = [4, 6, 8];
 
-  for (let idx = 0; idx < variants.length; idx++) {
-    const n = counts[idx];
-    const players = Array.from({ length: n }, (_, i) => ({
-      id: `p${i}`,
-      name: `Gast${i + 1}`,
-      points: 0,
-      sipsTaken: 0,
-    }));
-    const { assignments, seatOrder, caseSetup } = graph.assignGraphRoles(pilot, players, {
-      caseVariantId: variants[idx],
-    });
-    for (const a of assignments) Object.assign(players.find((p) => p.id === a.playerId), a);
-    const gs = graph.createGraphState(pilot, players, seatOrder, caseSetup);
-
-    assert.equal(gs.caseVariantId, variants[idx]);
-    const murderer = players.find((p) => p.roleId === "murderer");
-    assert.ok(murderer, "Mörder muss vergeben sein");
-
-    // 10 Runden sauber durchspielen (mit echten Wahlen, Hooks und finaler Anklage)
-    const visitedRounds = [];
-    while (!gs.ended) {
-      visitedRounds.push(gs.round);
-      const node = pilot.nodes[gs.nodeId];
-      // Prüfen, dass keine unaufgelösten Platzhalter im öffentlichen Text stehen
-      assert.ok(!gs.view.publicNarrative.includes("{{"), `Unaufgelöster Platzhalter in ${gs.nodeId}`);
-      if (node.interaction.mode === "suspect_vote") {
-        for (const p of players) {
-          graph.submitChoice(pilot, gs, players, p.id, { targetPlayerId: murderer.id });
-        }
-      } else {
-        const firstPub = gs.view.interaction.choices.find((c) => !c.requiresSipsOrJoker);
-        for (const p of players) {
-          graph.submitChoice(pilot, gs, players, p.id, { choiceId: firstPub.id });
-        }
-      }
-      graph.resolveNode(pilot, gs, players);
-      graph.advanceGraph(pilot, gs, players);
-    }
-
-    assert.deepEqual(visitedRounds, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    assert.ok(gs.ending, "Finale erzeugt");
-    assert.ok(
-      gs.ending.endingId === "meisterdetektiv_triumph" || gs.ending.endingId === "glueckstreffer",
-      `Erwartetes Passagier-Ende, bekommen: ${gs.ending.endingId}`
+  for (const cfg of V3_STORIES) {
+    const story = JSON.parse(
+      fs.readFileSync(path.join(__dirname, "../api/src/games/stories", cfg.file), "utf8")
     );
-    assert.ok(gs.ending.caseTruth && gs.ending.caseTruth.variantId === variants[idx]);
-    assert.equal(gs.ending.roleReveals.length, n);
+
+    for (let idx = 0; idx < cfg.variants.length; idx++) {
+      const n = counts[idx];
+      const players = Array.from({ length: n }, (_, i) => ({
+        id: `p${i}`,
+        name: `Gast${i + 1}`,
+        points: 0,
+        sipsTaken: 0,
+      }));
+      const { assignments, seatOrder, caseSetup } = graph.assignGraphRoles(story, players, {
+        caseVariantId: cfg.variants[idx],
+      });
+      for (const a of assignments) Object.assign(players.find((p) => p.id === a.playerId), a);
+      const gs = graph.createGraphState(story, players, seatOrder, caseSetup);
+
+      assert.equal(gs.caseVariantId, cfg.variants[idx]);
+      const traitor = players.find((p) => p.roleId === cfg.traitorRole);
+      assert.ok(traitor, `${cfg.file}: Primär-Verräter (${cfg.traitorRole}) muss vergeben sein`);
+
+      // 10 Runden sauber durchspielen (mit echten Wahlen und finaler Anklage)
+      const visitedRounds = [];
+      while (!gs.ended) {
+        visitedRounds.push(gs.round);
+        const node = story.nodes[gs.nodeId];
+        assert.ok(
+          !gs.view.publicNarrative.includes("{{"),
+          `${cfg.file}: Unaufgelöster Platzhalter in ${gs.nodeId}`
+        );
+        if (node.interaction.mode === "suspect_vote") {
+          for (const p of players) {
+            graph.submitChoice(story, gs, players, p.id, { targetPlayerId: traitor.id });
+          }
+        } else {
+          const firstPub = gs.view.interaction.choices.find((c) => !c.requiresSipsOrJoker);
+          for (const p of players) {
+            graph.submitChoice(story, gs, players, p.id, { choiceId: firstPub.id });
+          }
+        }
+        graph.resolveNode(story, gs, players);
+        graph.advanceGraph(story, gs, players);
+      }
+
+      assert.deepEqual(visitedRounds, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      assert.ok(gs.ending, `${cfg.file}: Finale erzeugt`);
+      assert.ok(
+        cfg.townEndings.includes(gs.ending.endingId),
+        `${cfg.file}: Erwartetes Town-Ende, bekommen: ${gs.ending.endingId}`
+      );
+      assert.ok(gs.ending.caseTruth && gs.ending.caseTruth.variantId === cfg.variants[idx]);
+      assert.equal(gs.ending.roleReveals.length, n);
+    }
   }
 });

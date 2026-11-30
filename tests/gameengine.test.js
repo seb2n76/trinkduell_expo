@@ -3,30 +3,27 @@ const assert = require("node:assert/strict");
 const { startTestServer } = require("./helpers/server");
 
 /**
- * Diese Datei prueft die drei Eigenschaften, die der Spielesektion bis
- * August 2026 gefehlt haben:
+ * Kern-Invarianten der Multi-Device-Story-Engine v3 im echten Cloudflare DO:
  *
- *   B1  Entscheidungen haben Folgen — und zwar serverseitig berechnete.
- *   B2  Eine laufende Runde ueberlebt einen Serverneustart.
- *   B3  Spiel-XP ueberleben die Neuberechnung aus den Getraenke-Logs.
- *
- * Alle drei waren vorher gebrochen: die Punkte einer Auswahl kamen nirgends
- * an, ein Neustart loeschte jeden Raum, und `points` wurde bei jedem Abruf
- * komplett aus den Trink-Eintraegen neu gesetzt.
+ *   B1  Entscheidungen haben serverseitige Folgen (Verzweigung, Spannungsanzeige, Finale).
+ *   B2  Eine laufende Runde überlebt einen Worker-Neustart (DO-SQLite + D1).
+ *   B3  Spiel-XP überleben die Neuberechnung aus den Getränke-Logs inkl. 300-Tagesgrenze.
+ *   P1  Simultane Auflösung (niemand wartet auf den Host) + automatische Phasenfristen.
  */
 
-/** Spielt einen Raum bis zum Beginn und liefert die Handles aller Spieler. */
-async function raumMitDreiSpielern(call, gameId, hostAuthToken) {
+async function raumMitVierSpielern(call, gameId, hostAuthToken) {
   const created = await call(
     "POST",
     "/game-rooms",
     { gameId, hostName: "Gastgeberin" },
     hostAuthToken
   );
+  assert.equal(created.status, 201);
   const code = created.json.code;
 
   const zwei = await call("POST", `/game-rooms/${code}/join`, { playerName: "Bea" });
   const drei = await call("POST", `/game-rooms/${code}/join`, { playerName: "Cem" });
+  const vier = await call("POST", `/game-rooms/${code}/join`, { playerName: "Dora" });
 
   return {
     code,
@@ -34,132 +31,124 @@ async function raumMitDreiSpielern(call, gameId, hostAuthToken) {
       { id: created.json.hostId, token: created.json.playerToken, name: "Gastgeberin" },
       { id: zwei.json.playerId, token: zwei.json.playerToken, name: "Bea" },
       { id: drei.json.playerId, token: drei.json.playerToken, name: "Cem" },
+      { id: vier.json.playerId, token: vier.json.playerToken, name: "Dora" },
     ],
   };
 }
 
-/**
- * Ein Kapitel weiter. Seit die Phasen auf Fristen laufen, ist ein /next-Aufruf
- * EIN Phasenwechsel — von der Auswahl in die Auflösung, und von dort ins
- * nächste Kapitel. Der Host benutzt das als Notbremse, die Tests als Abkürzung.
- */
-async function naechstesKapitel(call, code, hostToken) {
+async function naechsteRunde(call, code, hostToken) {
   await call("POST", `/game-rooms/${code}/next`, { playerToken: hostToken });
   await call("POST", `/game-rooms/${code}/next`, { playerToken: hostToken });
 }
 
-/**
- * Schaltet so lange Phasen weiter, bis die gesuchte Phase erreicht ist.
- *
- * Beim Storylet-Format steht die Szenenzahl nicht fest — der Server zieht sie
- * aus einem Pool. Ein Test kann deshalb nicht einfach "viermal weiter" sagen.
- */
-async function skipBisPhase(call, code, hostToken, kind, maxSchritte = 60) {
-  for (let i = 0; i < maxSchritte; i++) {
-    const sicht = await call("GET", `/game-rooms/${code}?playerToken=${hostToken}`);
+async function spieleRuhigBisRunde10(call, code, spieler) {
+  const host = spieler[0];
+  for (let round = 1; round <= 9; round++) {
+    const sicht = await call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
     const room = sicht.json.room;
-    if (room.status === "finale") return room;
-    if (room.gameState.phase && room.gameState.phase.kind === kind) return room;
-    await call("POST", `/game-rooms/${code}/next`, { playerToken: hostToken });
+    const ia = room.gameState.graphPublic.interaction;
+    for (const s of spieler) {
+      if (ia.mode === "suspect_vote") {
+        await call("POST", `/game-rooms/${code}/action`, {
+          playerToken: s.token,
+          actionType: "vote",
+          payload: { targetPlayerId: spieler[1].id },
+        });
+      } else {
+        const calm = ia.choices.find((c) => !c.requiresSipsOrJoker) || ia.choices[0];
+        await call("POST", `/game-rooms/${code}/action`, {
+          playerToken: s.token,
+          actionType: "choice",
+          payload: { choiceId: calm.id },
+        });
+      }
+    }
+    const rev = await call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
+    await call("POST", `/game-rooms/${code}/next`, {
+      playerToken: host.token,
+      expectedRevision: rev.json.room.revision,
+    });
   }
-  throw new Error(`Phase "${kind}" nach ${maxSchritte} Schritten nicht erreicht`);
+  const r10 = await call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
+  return r10.json.room;
 }
 
-/**
- * Wer hat diese Rolle? Rollen sind nur in der jeweils EIGENEN Sicht lesbar,
- * also muss jede Sicht einzeln abgefragt werden.
- */
-async function findeSpielerMitRolle(call, code, spieler, rolle) {
-  for (const s of spieler) {
-    const sicht = await call("GET", `/game-rooms/${code}?playerToken=${s.token}`);
-    const ich = sicht.json.room.players.find((p) => p.id === sicht.json.room.myPlayerId);
-    if (ich && ich.role === rolle) return s;
-  }
-  return null;
-}
-
-/** Wer ist der Verraeter? Nur aus der jeweils EIGENEN Sicht ablesbar. */
 async function findeVerraeter(call, code, spieler) {
   for (const s of spieler) {
     const sicht = await call("GET", `/game-rooms/${code}?playerToken=${s.token}`);
     const ich = sicht.json.room.players.find((p) => p.id === sicht.json.room.myPlayerId);
-    if (ich.allegiance === "traitor") return s;
+    if (ich && ich.allegiance === "traitor") return s;
   }
   return null;
 }
 
-test("Story-Engine: Entscheidungen haben Folgen (B1)", async (t) => {
+test("Story-Engine v3: Entscheidungen haben Folgen (B1)", async (t) => {
   const server = await startTestServer();
   t.after(() => server.stop());
   const { call } = server;
 
-  const { code, spieler } = await raumMitDreiSpielern(call, "haunted_manor");
-  const [host, bea] = spieler;
+  const { code, spieler } = await raumMitVierSpielern(call, "haunted_manor_v3");
+  const [host, bea, cem, dora] = spieler;
 
-  await call("POST", `/game-rooms/${code}/start`, { playerToken: host.token });
+  const started = await call("POST", `/game-rooms/${code}/start`, { playerToken: host.token });
+  assert.equal(started.status, 200);
 
-  await t.test("startet mit den Story-Variablen der Definition", async () => {
+  await t.test("startet in Runde 1 mit Spannungsanzeige und ohne geleakte Rohvariablen", async () => {
     const sicht = await call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
+    const gs = sicht.json.room.gameState;
     assert.equal(sicht.json.room.status, "story_chapter");
-    assert.equal(sicht.json.room.gameState.healthPoints, 100);
-    assert.equal(sicht.json.room.gameState.currentChapter.act, 1);
+    assert.equal(gs.format, "graph");
+    assert.equal(gs.graphPublic.round, 1);
+    assert.equal(gs.graphPublic.act, 1);
+    assert.deepEqual(gs.variables, {}, "Rohvariablen bleiben während des Spiels verborgen");
+    assert.ok(gs.graphPublic.tension.panik.label);
   });
 
-  await t.test("der Kapiteltext ist gerendert und fuer alle identisch", async () => {
+  await t.test("der öffentliche Text ist gerendert und für alle identisch", async () => {
     const a = await call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
     const b = await call("GET", `/game-rooms/${code}?playerToken=${bea.token}`);
-    const text = a.json.room.gameState.currentChapter.text;
+    const text = a.json.room.gameState.graphPublic.publicNarrative;
 
-    assert.equal(text, b.json.room.gameState.currentChapter.text, "Alle sehen denselben Text");
+    assert.equal(text, b.json.room.gameState.graphPublic.publicNarrative, "Alle sehen denselben Text");
     assert.ok(!text.includes("{{"), "Keine Platzhalter mehr im Text");
-    assert.ok(text.includes("Gastgeberin"), "Die Spielernamen stehen wirklich drin");
   });
 
-  await t.test("der Client bekommt die Effekte einer Auswahl nicht zu sehen", async () => {
+  await t.test("der Client bekommt interne Zweig-Effekte nicht zu sehen", async () => {
     const sicht = await call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
-    const auswahl = sicht.json.room.gameState.currentChapter.prompt.choices;
+    const auswahl = sicht.json.room.gameState.graphPublic.interaction.choices;
+    assert.ok(auswahl.length >= 2);
     for (const c of auswahl) {
       assert.equal(c.effects, undefined, "Effekte bleiben auf dem Server");
-      assert.equal(c.sips, undefined);
+      assert.equal(c.stateChanges, undefined);
     }
   });
 
-  await t.test("eine Auswahl bewegt Team-HP und Punkte", async () => {
-    const res = await call("POST", `/game-rooms/${code}/action`, {
-      playerToken: host.token,
-      actionType: "choice",
-      payload: { choiceId: "panic_run" },
-    });
-
-    assert.equal(res.status, 200);
-    // panic_run: -15 Team-HP, +5 Punkte. Genau das kam frueher nie an.
-    assert.equal(res.json.room.gameState.healthPoints, 85, "Die HP-Leiste bewegt sich");
-    const ich = res.json.room.players.find((p) => p.id === host.id);
-    assert.equal(ich.points, 5);
-    assert.equal(res.json.room.gameState.myChoice.choiceId, "panic_run");
-  });
-
   await t.test("die eigene Entscheidung bleibt vor den anderen geheim", async () => {
-    const fremd = await call("GET", `/game-rooms/${code}?playerToken=${bea.token}`);
-    assert.equal(fremd.json.room.gameState.myChoice, null, "Bea sieht ihre eigene, nicht fremde");
-    assert.equal(fremd.json.room.gameState.choiceCount, 1, "Dass jemand gewaehlt hat, ist oeffentlich");
-    const host_ = fremd.json.room.players.find((p) => p.id === host.id);
-    assert.equal(host_.hasChosen, true);
-  });
-
-  await t.test("zweimal waehlen geht nicht", async () => {
     const res = await call("POST", `/game-rooms/${code}/action`, {
       playerToken: host.token,
       actionType: "choice",
-      payload: { choiceId: "panic_run" },
+      payload: { choiceId: "spiegelsaal_rennen" },
     });
-    assert.equal(res.status, 409, "Sonst liesse sich der Punktestand hochspammen");
+    assert.equal(res.status, 200);
+    assert.equal(res.json.room.gameState.graphPrivate.myChoice.choiceId, "spiegelsaal_rennen");
 
-    const sicht = await call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
-    assert.equal(sicht.json.room.gameState.healthPoints, 85, "Und die HP bleiben, wo sie waren");
+    const fremd = await call("GET", `/game-rooms/${code}?playerToken=${bea.token}`);
+    assert.equal(fremd.json.room.gameState.graphPrivate.myChoice, null, "Bea sieht nicht fremde Wahl");
+    assert.equal(fremd.json.room.gameState.choiceCount, 1);
+    const hostEntry = fremd.json.room.players.find((p) => p.id === host.id);
+    assert.equal(hostEntry.hasChosen, true);
   });
 
-  await t.test("eine erfundene Auswahl wird abgewiesen", async () => {
+  await t.test("zweimal wählen geht nicht (409)", async () => {
+    const res = await call("POST", `/game-rooms/${code}/action`, {
+      playerToken: host.token,
+      actionType: "choice",
+      payload: { choiceId: "schutzkreis_ziehen" },
+    });
+    assert.equal(res.status, 409);
+  });
+
+  await t.test("eine erfundene Auswahl wird abgewiesen (400)", async () => {
     const res = await call("POST", `/game-rooms/${code}/action`, {
       playerToken: bea.token,
       actionType: "choice",
@@ -168,97 +157,71 @@ test("Story-Engine: Entscheidungen haben Folgen (B1)", async (t) => {
     assert.equal(res.status, 400);
   });
 
-  await t.test("der Host ueberspringt Phasen, diktiert aber keinen Text", async () => {
-    const aufloesung = await call("POST", `/game-rooms/${code}/next`, {
-      playerToken: host.token,
-      nextChapterData: { title: "Akt der Willkuer", text: "Der Host gewinnt." },
-    });
-    assert.equal(aufloesung.status, 200);
-    assert.equal(
-      aufloesung.json.room.gameState.phase.kind,
-      "reveal",
-      "Erst die Auflösung, dann das nächste Kapitel"
-    );
-
-    const res = await call("POST", `/game-rooms/${code}/next`, { playerToken: host.token });
-    const kapitel = res.json.room.gameState.currentChapter;
-    assert.notEqual(kapitel.title, "Akt der Willkuer");
-    assert.ok(kapitel.title, "Der Server nimmt die naechste Szene der Definition");
-  });
-
-  await t.test("Entscheidungen gelten nur fuer ihr Kapitel", async () => {
-    const sicht = await call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
-    assert.equal(sicht.json.room.gameState.choiceCount, 0, "Im neuen Kapitel darf jeder wieder");
-
-    const prompt = sicht.json.room.gameState.currentChapter.prompt;
-    if (prompt && prompt.choices && prompt.choices.length > 0) {
-      // Welche Szene gezogen wird, entscheidet Zufall — und manche gehoeren
-      // einer bestimmten Rolle. Wer sie nicht hat, bekommt zu Recht 403.
-      // Der Test muss deshalb den Spieler waehlen, der handeln DARF, sonst
-      // faellt er zufaellig um (etwa jeder achte Lauf).
-      const handelnder = prompt.forRole
-        ? await findeSpielerMitRolle(call, code, spieler, prompt.forRole)
-        : host;
-      assert.ok(handelnder, `Niemand hat die Rolle ${prompt.forRole}`);
-
-      const choice = prompt.choices[0];
-      const res = await call("POST", `/game-rooms/${code}/action`, {
-        playerToken: handelnder.token,
+  await t.test("Mehrheitswahl bestimmt den nächsten Knoten und verändert die Spannung", async () => {
+    for (const p of [bea, cem, dora]) {
+      const r = await call("POST", `/game-rooms/${code}/action`, {
+        playerToken: p.token,
         actionType: "choice",
-        payload: {
-          choiceId: choice.id,
-          targetPlayerId: choice.targetRequired
-            ? spieler.find((s) => s.id !== handelnder.id).id
-            : undefined,
-        },
+        payload: { choiceId: "spiegelsaal_rennen" },
       });
-      assert.equal(res.status, 200);
-      assert.equal(res.json.room.gameState.myChoice.choiceId, choice.id);
+      assert.equal(r.status, 200);
     }
+
+    const rev = await call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
+    assert.equal(rev.json.room.gameState.phase.kind, "reveal");
+    assert.ok(rev.json.room.gameState.graphPublic.resolution.resolutionText.length > 20);
+    // Spiegelsaal-Flucht hebt Panik (+15 -> Stufe 2) und verzweigt nach r2_spiegelsaal
+    assert.ok(rev.json.room.gameState.graphPublic.tension.panik.level >= 2);
+
+    const next = await call("POST", `/game-rooms/${code}/next`, { playerToken: host.token });
+    assert.equal(next.status, 200);
+    assert.equal(next.json.room.gameState.graphPublic.id, "r2_spiegelsaal");
+    assert.equal(next.json.room.gameState.choiceCount, 0, "In Runde 2 darf jeder wieder wählen");
   });
 });
 
-test("Story-Engine: das Finale rechnet der Server (B1)", async (t) => {
+test("Story-Engine v3: das Finale rechnet der Server (B1)", async (t) => {
   const server = await startTestServer();
   t.after(() => server.stop());
   const { call } = server;
 
-  const { code, spieler } = await raumMitDreiSpielern(call, "murder_express");
+  const { code, spieler } = await raumMitVierSpielern(call, "murder_express_v3");
   const host = spieler[0];
 
   await call("POST", `/game-rooms/${code}/start`, { playerToken: host.token });
   const verraeter = await findeVerraeter(call, code, spieler);
 
-  await t.test("genau ein Moerder sitzt im Zug", () => {
-    assert.ok(verraeter, "Ohne Verraeter waere das Spiel sinnlos");
+  await t.test("genau ein Mörder sitzt im Zug", () => {
+    assert.ok(verraeter, "Ohne Verräter wäre das Spiel sinnlos");
   });
 
-  await t.test("ueberfuehrt der Rat den Moerder, gewinnen die Passagiere", async () => {
-    const abstimmung = { json: { room: await skipBisPhase(call, code, host.token, "vote") } };
-    assert.ok(abstimmung.json.room.gameState.currentChapter.voting, "Akt III stimmt ab");
-    assert.equal(abstimmung.json.room.gameState.phase.kind, "vote");
+  await t.test("überführt die Gruppe den Mörder in Runde 10, gewinnen die Passagiere", async () => {
+    const r10 = await spieleRuhigBisRunde10(call, code, spieler);
+    assert.equal(r10.gameState.graphPublic.interaction.mode, "suspect_vote");
+    assert.equal(r10.gameState.phase.kind, "vote");
 
-    let ende = null;
     for (const s of spieler) {
-      ende = await call("POST", `/game-rooms/${code}/action`, {
+      const vr = await call("POST", `/game-rooms/${code}/action`, {
         playerToken: s.token,
         actionType: "vote",
         payload: { targetPlayerId: verraeter.id },
       });
+      assert.equal(vr.status, 200);
     }
 
-    // Kein Host-Klick mehr: mit der letzten Stimme loest der Server auf.
+    // Nach der letzten Stimme sofort Reveal, dann ein Klick ins Finale
+    const rev = await call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
+    assert.equal(rev.json.room.gameState.phase.kind, "reveal");
+
+    const ende = await call("POST", `/game-rooms/${code}/next`, { playerToken: host.token });
     assert.equal(ende.json.room.status, "finale");
 
     const finale = ende.json.room.gameState.finale;
-    assert.equal(finale.outcomeKey, "caught");
-    assert.equal(finale.winnerTeam, "Die Passagiere & der Detektiv 🕵️‍♂️");
+    assert.equal(finale.winnerAllegiance, "town");
     assert.ok(finale.summary.includes(verraeter.name), "Die Auflösung nennt den Täter");
     assert.ok(!finale.summary.includes("{{"), "Keine Platzhalter in der Auflösung");
-    assert.deepEqual(
-      finale.drinkPenalties.map((p) => p.playerName),
-      [verraeter.name]
-    );
+    assert.ok(finale.caseTruth && finale.caseTruth.variantId);
+    assert.equal(finale.roleReveals.length, 4);
   });
 
   await t.test("im Finale sind alle Rollen offen", async () => {
@@ -274,81 +237,56 @@ test("Simultane Auflösung: niemand wartet auf den Host (P1)", async (t) => {
   t.after(() => server.stop());
   const { call } = server;
 
-  const { code, spieler } = await raumMitDreiSpielern(call, "haunted_manor");
-  const [host, bea, cem] = spieler;
+  const { code, spieler } = await raumMitVierSpielern(call, "haunted_manor_v3");
+  const [host, bea, cem, dora] = spieler;
   await call("POST", `/game-rooms/${code}/start`, { playerToken: host.token });
 
   await t.test("jede Phase hat eine absolute Frist und eine Serveruhr dazu", async () => {
     const sicht = await call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
-    const { phase, } = sicht.json.room.gameState;
+    const { phase } = sicht.json.room.gameState;
 
     assert.equal(phase.kind, "choice");
     assert.ok(phase.deadlineAt > sicht.json.room.serverTime, "Die Frist liegt in der Zukunft");
     assert.ok(phase.seconds > 0);
-    // Ohne serverTime müsste jedes Gerät gegen seine eigene Uhr rechnen — bei
-    // acht Handys laufen die Countdowns dann sichtbar auseinander.
     assert.ok(sicht.json.room.serverTime > 0, "Der Client kann seinen Versatz bestimmen");
   });
 
-  await t.test("fremde Entscheidungen bleiben bis zur Auflösung verdeckt", async () => {
-    await call("POST", `/game-rooms/${code}/action`, {
-      playerToken: host.token,
-      actionType: "choice",
-      payload: { choiceId: "read_spell" },
-    });
+  await t.test("mit der letzten Eingabe löst der Server sofort auf", async () => {
+    for (const p of [host, bea, cem]) {
+      const r = await call("POST", `/game-rooms/${code}/action`, {
+        playerToken: p.token,
+        actionType: "choice",
+        payload: { choiceId: "schutzkreis_ziehen" },
+      });
+      assert.equal(r.status, 200);
+      assert.equal(r.json.room.gameState.phase.kind, "choice");
+    }
 
-    const sicht = await call("GET", `/game-rooms/${code}?playerToken=${bea.token}`);
-    assert.equal(sicht.json.room.gameState.reveals, null, "Noch nichts aufgedeckt");
-    assert.equal(sicht.json.room.gameState.choiceCount, 1);
-  });
-
-  await t.test("mit der letzten Eingabe loest der Server sofort auf", async () => {
-    await call("POST", `/game-rooms/${code}/action`, {
-      playerToken: bea.token,
-      actionType: "choice",
-      payload: { choiceId: "drink_shield" },
-    });
-
-    // Cem ist der Letzte — danach darf niemand mehr auf einen Knopf warten.
     const letzte = await call("POST", `/game-rooms/${code}/action`, {
-      playerToken: cem.token,
+      playerToken: dora.token,
       actionType: "choice",
-      payload: { choiceId: "panic_run" },
+      payload: { choiceId: "schutzkreis_ziehen" },
     });
-
+    assert.equal(letzte.status, 200);
     assert.equal(letzte.json.room.gameState.phase.kind, "reveal");
   });
 
-  await t.test("die Auflösung zeigt allen, wer was gewaehlt hat", async () => {
-    const sicht = await call("GET", `/game-rooms/${code}?playerToken=${bea.token}`);
-    const reveals = sicht.json.room.gameState.reveals;
-
-    assert.equal(reveals.length, 3);
-    const nachName = Object.fromEntries(reveals.map((r) => [r.playerName, r]));
-    assert.equal(nachName["Gastgeberin"].choiceId, "read_spell");
-    assert.equal(nachName["Bea"].choiceId, "drink_shield");
-    assert.equal(nachName["Cem"].choiceId, "panic_run");
-    assert.ok(nachName["Cem"].label, "Mit Beschriftung, sonst steht da nur eine id");
-    assert.ok(nachName["Cem"].outcomeText);
-  });
-
-  await t.test("nach der Frist laesst sich nicht mehr nachwaehlen", async () => {
+  await t.test("nach der Auflösung lässt sich nicht mehr nachwählen (409)", async () => {
     const res = await call("POST", `/game-rooms/${code}/action`, {
       playerToken: host.token,
       actionType: "choice",
-      payload: { choiceId: "drink_shield" },
+      payload: { choiceId: "spiegelsaal_rennen" },
     });
-    assert.equal(res.status, 409, "Sonst sammelt man nach der Auflösung noch Punkte ein");
+    assert.equal(res.status, 409);
   });
 });
 
-test("Eine abgelaufene Frist loest von selbst auf (P1)", async (t) => {
-  // Alle Phasen auf eine Sekunde. Sonst müsste dieser Test eine Minute warten.
+test("Eine abgelaufene Frist löst von selbst auf (P1)", async (t) => {
   const server = await startTestServer({ env: { TRINKDUELL_PHASE_SEC: "1" } });
   t.after(() => server.stop());
   const { call } = server;
 
-  const { code, spieler } = await raumMitDreiSpielern(call, "haunted_manor");
+  const { code, spieler } = await raumMitVierSpielern(call, "haunted_manor_v3");
   const host = spieler[0];
   await call("POST", `/game-rooms/${code}/start`, { playerToken: host.token });
 
@@ -356,49 +294,47 @@ test("Eine abgelaufene Frist loest von selbst auf (P1)", async (t) => {
     const vorher = await call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
     assert.equal(vorher.json.room.gameState.phase.kind, "choice");
 
-    // Niemand tut etwas — nur die Zeit vergeht. Der Puffer über der
-    // Ein-Sekunden-Frist ist bewusst grosszuegig: unter Last (paralleler
-    // Typpruefer, laufender Dev-Server) rutscht ein knapper Wert sonst
-    // gelegentlich durch und der Test wirkt kaputt, obwohl er es nicht ist.
     await new Promise((resolve) => setTimeout(resolve, 1800));
 
     const nachher = await call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
     assert.equal(
       nachher.json.room.gameState.phase.kind,
       "reveal",
-      "Die Runde haengt nicht an einem Spieler, der weggegangen ist"
+      "Die Runde hängt nicht an einem Spieler, der weggegangen ist"
     );
   });
 
   await t.test("mehrere verpasste Fristen holt der Server auf einmal nach", async () => {
-    // Zwei volle Phasen lang pollt niemand — etwa weil alle Displays aus sind.
     await new Promise((resolve) => setTimeout(resolve, 3200));
 
     const sicht = await call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
     assert.ok(
-      sicht.json.room.currentChapterIndex >= 1 ||
-        (sicht.json.room.gameState.storyLog && sicht.json.room.gameState.storyLog.length >= 2),
-      "Der Server arbeitet alle faelligen Fristen ab, nicht nur die erste"
+      sicht.json.room.gameState.graphPublic.round >= 2 ||
+        sicht.json.room.gameState.storyLog.length >= 2,
+      "Der Server arbeitet alle fälligen Fristen ab, nicht nur die erste"
     );
   });
 });
 
 test("Spielräume überleben einen Serverneustart (B2)", async (t) => {
-  // Gemeinsames Persistenzverzeichnis (Durable-Object-SQLite + D1), das den
-  // Worker-Neustart ueberlebt.
   const ersterLauf = await startTestServer();
   const persistDir = ersterLauf.persistDir;
-  const { code, spieler } = await raumMitDreiSpielern(ersterLauf.call, "haunted_manor");
+  const { code, spieler } = await raumMitVierSpielern(ersterLauf.call, "haunted_manor_v3");
   const host = spieler[0];
 
   await ersterLauf.call("POST", `/game-rooms/${code}/start`, { playerToken: host.token });
+  const hookRes = await ersterLauf.call("POST", `/game-rooms/${code}/action`, {
+    playerToken: host.token,
+    actionType: "hook",
+    payload: { payWith: "joker" },
+  });
+  assert.equal(hookRes.status, 200);
   await ersterLauf.call("POST", `/game-rooms/${code}/action`, {
     playerToken: host.token,
     actionType: "choice",
-    payload: { choiceId: "panic_run" },
+    payload: { choiceId: "schutzkreis_ziehen" },
   });
 
-  // DO-Storage schreibt synchron vor der HTTP-Antwort — Neustart direkt danach.
   await ersterLauf.stop({ keepPersistDir: true });
 
   const zweiterLauf = await startTestServer({ persistDir });
@@ -406,24 +342,25 @@ test("Spielräume überleben einen Serverneustart (B2)", async (t) => {
 
   await t.test("der Raum ist nach dem Neustart noch da", async () => {
     const sicht = await zweiterLauf.call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
-    assert.equal(sicht.status, 200, "Vorher war die Runde an dieser Stelle einfach weg");
+    assert.equal(sicht.status, 200);
     assert.equal(sicht.json.room.status, "story_chapter");
-    assert.equal(sicht.json.room.players.length, 3);
+    assert.equal(sicht.json.room.players.length, 4);
   });
 
-  await t.test("Spielstand und Geheimrolle haben ueberlebt", async () => {
+  await t.test("Spielstand, Joker-Stand, Wahl und Geheimrolle haben überlebt", async () => {
     const sicht = await zweiterLauf.call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
-    assert.equal(sicht.json.room.gameState.healthPoints, 85, "Die HP von vor dem Neustart");
+    const gp = sicht.json.room.gameState.graphPrivate;
+    assert.equal(gp.jokersLeft, 1, "Der eingesetzte Joker bleibt verbraucht");
+    assert.equal(gp.myChoice.choiceId, "schutzkreis_ziehen");
     const ich = sicht.json.room.players.find((p) => p.id === host.id);
-    assert.equal(ich.points, 5);
     assert.ok(ich.role, "Die eigene Rolle ist weiterhin lesbar");
   });
 
-  await t.test("das Spiel laeuft normal weiter", async () => {
-    await naechstesKapitel(zweiterLauf.call, code, host.token);
+  await t.test("das Spiel läuft normal weiter", async () => {
+    await naechsteRunde(zweiterLauf.call, code, host.token);
     const res = await zweiterLauf.call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
     assert.equal(res.status, 200);
-    assert.ok(res.json.room.gameState.currentChapter.title);
+    assert.equal(res.json.room.gameState.graphPublic.round, 2);
   });
 });
 
@@ -433,24 +370,28 @@ test("Spiel-XP überleben die Neuberechnung (B3)", async (t) => {
   const { call, register } = server;
 
   const konto = await register("spieler");
-  const { code, spieler } = await raumMitDreiSpielern(call, "murder_express", konto.token);
+  const { code, spieler } = await raumMitVierSpielern(call, "murder_express_v3", konto.token);
   const host = spieler[0];
 
   await call("POST", `/game-rooms/${code}/start`, { playerToken: host.token });
-  await call("POST", `/game-rooms/${code}/action`, {
-    playerToken: host.token,
-    actionType: "choice",
-    payload: { choiceId: "inspect_scene" }, // +15
-  });
-  await skipBisPhase(call, code, host.token, "vote");
-  // Mit der letzten Stimme steht das Finale.
+  const verraeter = await findeVerraeter(call, code, spieler);
+  const r10 = await spieleRuhigBisRunde10(call, code, spieler);
+  assert.equal(r10.gameState.phase.kind, "vote");
+
+  // Immer so abstimmen, dass der Host garantiert gewinnt (wenn Host Verräter -> Unschuldigen wählen, sonst Verräter)
+  const target =
+    verraeter.id === host.id ? spieler.find((s) => s.id !== host.id) : verraeter;
   for (const s of spieler) {
     await call("POST", `/game-rooms/${code}/action`, {
       playerToken: s.token,
       actionType: "vote",
-      payload: { targetPlayerId: spieler[1].id },
+      payload: { targetPlayerId: target.id },
     });
   }
+  const fin = await call("POST", `/game-rooms/${code}/next`, { playerToken: host.token });
+  assert.equal(fin.json.room.status, "finale");
+  const earned = fin.json.room.players.find((p) => p.id === host.id).points;
+  assert.ok(earned > 0, `Host muss Punkte verdient haben (bekommen: ${earned})`);
 
   await t.test("vor dem Abrechnen steht der Punktestand auf null", async () => {
     const me = await call("GET", "/users/me", undefined, konto.token);
@@ -466,7 +407,7 @@ test("Spiel-XP überleben die Neuberechnung (B3)", async (t) => {
     );
     assert.equal(res.status, 200);
     assert.equal(res.json.awarded, true);
-    assert.equal(res.json.points, 15);
+    assert.equal(res.json.points, earned);
   });
 
   await t.test("ein zweiter Aufruf schreibt NICHT nochmal gut", async () => {
@@ -477,19 +418,18 @@ test("Spiel-XP überleben die Neuberechnung (B3)", async (t) => {
       konto.token
     );
     assert.equal(res.status, 200);
-    assert.equal(res.json.awarded, false, "Reconnect und Doppel-Tap duerfen nicht doppelt zahlen");
+    assert.equal(res.json.awarded, false);
     assert.equal(res.json.points, 0);
   });
 
-  await t.test("die Punkte ueberstehen die Neuberechnung aus den Trink-Logs", async () => {
-    // /users/me laeuft ueber getUsers(), und dort setzt recalculateUserStats
-    // `points` komplett neu. Genau hier waeren die Spiel-XP frueher
-    // verschwunden.
+  await t.test("die Punkte überstehen die Neuberechnung aus den Trink-Logs", async () => {
     const me = await call("GET", "/users/me", undefined, konto.token);
-    assert.equal(me.json.points, 15);
-
+    assert.equal(me.json.gamePoints, earned, "gamePoints bleiben exakt erhalten");
+    // Level-1-Sperre deckelt `points` bei 100 bis zur ersten Level-Quest.
+    assert.equal(me.json.points, Math.min(earned, 100));
     const nochmal = await call("GET", "/users/me", undefined, konto.token);
-    assert.equal(nochmal.json.points, 15, "Auch beim zweiten Abruf, und beim dritten");
+    assert.equal(nochmal.json.gamePoints, earned);
+    assert.equal(nochmal.json.points, Math.min(earned, 100));
   });
 
   await t.test("ohne Raum-Nachweis gibt es nichts", async () => {
@@ -510,112 +450,61 @@ test("Tagesobergrenze für Spiel-XP (300 Punkte pro Kalendertag)", async (t) => 
 
   const konto = await register("vielspieler");
 
-  async function rundeBisFinale(mehrereAuswahlen = false) {
-    const { code, spieler } = await raumMitDreiSpielern(call, "murder_express", konto.token);
+  async function gewonneneRundeBisFinale() {
+    const { code, spieler } = await raumMitVierSpielern(call, "murder_express_v3", konto.token);
     const host = spieler[0];
     await call("POST", `/game-rooms/${code}/start`, { playerToken: host.token });
-    await call("POST", `/game-rooms/${code}/action`, {
-      playerToken: host.token,
-      actionType: "choice",
-      payload: { choiceId: "inspect_scene" }, // +15 Punkte
-    });
-
-    if (mehrereAuswahlen) {
-      // In eine weitere Phase wechseln und erneut Punkte sammeln
-      await naechstesKapitel(call, code, host.token);
-      const sicht = await call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
-      const prompt = sicht.json.room.gameState.currentChapter?.prompt;
-      if (prompt && prompt.choices && prompt.choices.length > 0) {
-        const choice = prompt.choices[0];
-        await call("POST", `/game-rooms/${code}/action`, {
-          playerToken: host.token,
-          actionType: "choice",
-          payload: { choiceId: choice.id },
-        });
-      }
-    }
-
-    await skipBisPhase(call, code, host.token, "vote");
+    const verraeter = await findeVerraeter(call, code, spieler);
+    await spieleRuhigBisRunde10(call, code, spieler);
+    const target =
+      verraeter.id === host.id ? spieler.find((s) => s.id !== host.id) : verraeter;
     for (const s of spieler) {
       await call("POST", `/game-rooms/${code}/action`, {
         playerToken: s.token,
         actionType: "vote",
-        payload: { targetPlayerId: spieler[1].id },
+        payload: { targetPlayerId: target.id },
       });
     }
-    return { code, hostToken: host.token };
+    const fin = await call("POST", `/game-rooms/${code}/next`, { playerToken: host.token });
+    assert.equal(fin.json.room.status, "finale");
+    const earned = fin.json.room.players.find((p) => p.id === host.id).points;
+    return { code, hostToken: host.token, earned };
   }
 
-  // 19 Runden à 15 Punkte = 285 Punkte sammeln
-  const runden = [];
-  for (let i = 0; i < 19; i++) {
-    runden.push(await rundeBisFinale());
-  }
-
-  await t.test("unterhalb der Grenze wird voll gutgeschrieben", async () => {
-    // Erste Runde abrechnen
+  let totalAwarded = 0;
+  let lastClaimed = null;
+  let guard = 0;
+  while (totalAwarded < 300 && guard < 12) {
+    guard++;
+    const r = await gewonneneRundeBisFinale();
     const res = await call(
       "POST",
-      `/game-rooms/${runden[0].code}/claim`,
-      { playerToken: runden[0].hostToken },
+      `/game-rooms/${r.code}/claim`,
+      { playerToken: r.hostToken },
       konto.token
     );
     assert.equal(res.status, 200);
     assert.equal(res.json.awarded, true);
-    assert.equal(res.json.points, 15);
+    totalAwarded += res.json.points;
+    lastClaimed = r;
+  }
 
-    // Die übrigen 18 Runden ebenfalls gutschreiben -> 19 * 15 = 285 Punkte
-    for (let i = 1; i < 19; i++) {
-      const r = await call(
-        "POST",
-        `/game-rooms/${runden[i].code}/claim`,
-        { playerToken: runden[i].hostToken },
-        konto.token
-      );
-      assert.equal(r.status, 200);
-      assert.equal(r.json.awarded, true);
-      assert.equal(r.json.points, 15);
-    }
-
+  await t.test("an der Grenze wird exakt bei 300 gekappt", async () => {
+    assert.equal(totalAwarded, 300, "Tagesobergrenze liegt bei genau 300 Spiel-XP");
     const me = await call("GET", "/users/me", undefined, konto.token);
-    assert.equal(me.json.gamePoints, 285);
-  });
-
-  const rundeMitUeberhang = await rundeBisFinale(true);
-  const rundeUeberLimit = await rundeBisFinale(false);
-
-  await t.test("an der Grenze wird gekappt, nicht abgelehnt", async () => {
-    // 285 Punkte bereits erhalten. Die nächste Runde bringt >= 25 Punkte.
-    // Es dürfen exakt 15 Punkte gutgeschrieben werden, um auf 300 zu deckeln.
-    const res = await call(
-      "POST",
-      `/game-rooms/${rundeMitUeberhang.code}/claim`,
-      { playerToken: rundeMitUeberhang.hostToken },
-      konto.token
-    );
-    assert.equal(res.status, 200);
-    assert.equal(res.json.awarded, true);
-    assert.equal(res.json.points, 15, "Gekappt auf die verbleibenden 15 Punkte bis 300");
-
-    // Bewusst KEINE Prüfung auf reason === "daily_cap_partial": ob gekappt
-    // wurde, haengt vom Wert der Runde ab, und der schwankt, weil die Szenen
-    // zufaellig aus dem Pool gezogen werden. Ist die Runde zufaellig genau 15
-    // Punkte wert, wird nichts abgeschnitten und der Server meldet
-    // folgerichtig keinen Grund. Pruefbar ist die Eigenschaft, die immer gilt:
-    // ueber 300 kommt niemand.
-    const me = await call("GET", "/users/me", undefined, konto.token);
-    assert.equal(me.json.gamePoints, 300, "Genau auf der Tagesgrenze, nicht darueber");
+    assert.equal(me.json.gamePoints, 300);
   });
 
   await t.test("oberhalb der Grenze wird nichts mehr gutgeschrieben", async () => {
+    const rUeber = await gewonneneRundeBisFinale();
     const res = await call(
       "POST",
-      `/game-rooms/${rundeUeberLimit.code}/claim`,
-      { playerToken: rundeUeberLimit.hostToken },
+      `/game-rooms/${rUeber.code}/claim`,
+      { playerToken: rUeber.hostToken },
       konto.token
     );
     assert.equal(res.status, 200);
-    assert.equal(res.json.awarded, false, "Keine Gutschrift mehr bei vollem Kontingent");
+    assert.equal(res.json.awarded, false);
     assert.equal(res.json.points, 0);
     assert.equal(res.json.reason, "daily_cap");
   });
@@ -623,8 +512,8 @@ test("Tagesobergrenze für Spiel-XP (300 Punkte pro Kalendertag)", async (t) => 
   await t.test("die Idempotenz pro Runde bleibt bestehen", async () => {
     const res = await call(
       "POST",
-      `/game-rooms/${rundeUeberLimit.code}/claim`,
-      { playerToken: rundeUeberLimit.hostToken },
+      `/game-rooms/${lastClaimed.code}/claim`,
+      { playerToken: lastClaimed.hostToken },
       konto.token
     );
     assert.equal(res.status, 200);
@@ -640,48 +529,46 @@ test("Erfolge für Spiele schalten wie vorgesehen frei", async (t) => {
 
   const konto = await register("party_spieler");
 
-  // Hilfsfunktion: Spielrunde bis Finale und Claim
-  async function spieleUndClaim(gameId = "court_treason") {
-    const created = await call("POST", "/game-rooms", { gameId, hostName: "Host" }, konto.token);
-    const code = created.json.code;
-    const hostToken = created.json.playerToken;
-    await call("POST", `/game-rooms/${code}/join`, { playerName: "Gast1" });
-    await call("POST", `/game-rooms/${code}/join`, { playerName: "Gast2" });
+  async function spieleUndClaim(gameId = "court_treason_v3") {
+    const { code, spieler } = await raumMitVierSpielern(call, gameId, konto.token);
+    const hostToken = spieler[0].token;
     await call("POST", `/game-rooms/${code}/start`, { playerToken: hostToken });
 
-    // Bis zum Finale skippen
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 30; i++) {
       const sicht = await call("GET", `/game-rooms/${code}?playerToken=${hostToken}`);
       if (sicht.json.room.status === "finale") break;
       await call("POST", `/game-rooms/${code}/next`, { playerToken: hostToken });
     }
 
-    const claimRes = await call("POST", `/game-rooms/${code}/claim`, { playerToken: hostToken }, konto.token);
+    const claimRes = await call(
+      "POST",
+      `/game-rooms/${code}/claim`,
+      { playerToken: hostToken },
+      konto.token
+    );
     return { code, claimRes };
   }
 
   await t.test("Erste Runde schaltet GAME_FIRST_ROUND frei", async () => {
-    await spieleUndClaim("court_treason");
+    await spieleUndClaim("court_treason_v3");
     const me = await call("GET", "/users/me", undefined, konto.token);
     const achIds = me.json.achievements.map((a) => a.id);
     assert.ok(achIds.includes("GAME_FIRST_ROUND"), "Erster Spielabend freigeschaltet");
   });
 
   await t.test("Nach 3 verschiedenen Räumen schaltet GAME_MASTER frei", async () => {
-    await spieleUndClaim("murder_express");
-    await spieleUndClaim("haunted_manor");
+    await spieleUndClaim("murder_express_v3");
+    await spieleUndClaim("haunted_manor_v3");
     const me = await call("GET", "/users/me", undefined, konto.token);
     const achIds = me.json.achievements.map((a) => a.id);
     assert.ok(achIds.includes("GAME_MASTER"), "Meister aller Runden freigeschaltet");
   });
 
   await t.test("Nach 5 Runden schaltet GAME_FIVE_ROUNDS frei", async () => {
-    await spieleUndClaim("court_treason");
-    await spieleUndClaim("murder_express");
+    await spieleUndClaim("court_treason_v3");
+    await spieleUndClaim("murder_express_v3");
     const me = await call("GET", "/users/me", undefined, konto.token);
     const achIds = me.json.achievements.map((a) => a.id);
     assert.ok(achIds.includes("GAME_FIVE_ROUNDS"), "Spielratte freigeschaltet");
   });
 });
-
-

@@ -194,18 +194,80 @@ test("GameRoom v3 (4 Spieler): Geheimhaltung, Notizbuch-Teilen, 10 Runden bis Fi
   }
 });
 
-test("Abwaertskompatibilitaet: v2 murder_express laeuft parallel zu v3 weiter", async () => {
+test("GameRoom v3: court_treason_v3 & haunted_manor_v3 laufen komplett bis zum Finale", async () => {
   const srv = await startTestServer();
   try {
-    const reg = await srv.register("v2host", "v2host@example.com", "Geheim123!");
-    const { code, players } = await createRoomWithPlayers(srv.call, "murder_express", 3, reg.token);
-    const started = await srv.call("POST", `/game-rooms/${code}/start`, {
-      playerToken: players[0].token,
-      gameSetupData: { gameId: "murder_express" },
-    });
-    assert.equal(started.status, 200);
-    assert.equal(started.json.room.gameState.format, "storylets");
-    assert.ok(started.json.room.gameState.currentChapter);
+    const reg = await srv.register("v3allhost", "v3allhost@example.com", "Geheim123!");
+    const cases = [
+      { gameId: "court_treason_v3", variantId: "nachtschatten_pakt", traitorRole: "assassin" },
+      { gameId: "haunted_manor_v3", variantId: "spiegel_pakt", traitorRole: "possessed" },
+    ];
+
+    for (const tc of cases) {
+      const { code, players } = await createRoomWithPlayers(srv.call, tc.gameId, 4, reg.token);
+      const started = await srv.call("POST", `/game-rooms/${code}/start`, {
+        playerToken: players[0].token,
+        gameSetupData: { gameId: tc.gameId, caseVariantId: tc.variantId },
+      });
+      assert.equal(started.status, 200);
+      assert.equal(started.json.room.gameState.format, "graph");
+
+      let traitor = null;
+      let othersVisibleRoles = 0;
+      for (const p of players) {
+        const view = await srv.call("GET", `/game-rooms/${code}?playerToken=${p.token}`);
+        for (const other of view.json.room.players) {
+          if (other.id !== p.id) {
+            if (other.role !== null || other.roleId !== null || other.secretPrompt !== null) {
+              othersVisibleRoles += 1;
+            }
+          } else if (other.roleId === tc.traitorRole) {
+            traitor = p;
+          }
+        }
+      }
+      assert.equal(othersVisibleRoles, 0, `${tc.gameId}: keine Rollenleaks`);
+      assert.ok(traitor, `${tc.gameId}: Primär-Verräter vorhanden`);
+
+      for (let round = 1; round <= 10; round++) {
+        const stateRes = await srv.call("GET", `/game-rooms/${code}?playerToken=${players[0].token}`);
+        const room = stateRes.json.room;
+        assert.equal(room.gameState.graphPublic.round, round);
+        const ia = room.gameState.graphPublic.interaction;
+
+        for (const p of players) {
+          if (ia.mode === "suspect_vote") {
+            const vRes = await srv.call("POST", `/game-rooms/${code}/action`, {
+              playerToken: p.token,
+              actionType: "vote",
+              payload: { targetPlayerId: traitor.id },
+            });
+            assert.equal(vRes.status, 200);
+          } else {
+            const choice = ia.choices.find((c) => !c.requiresSipsOrJoker) || ia.choices[0];
+            const cRes = await srv.call("POST", `/game-rooms/${code}/action`, {
+              playerToken: p.token,
+              actionType: "choice",
+              payload: { choiceId: choice.id },
+            });
+            assert.equal(cRes.status, 200);
+          }
+        }
+
+        const revState = await srv.call("GET", `/game-rooms/${code}?playerToken=${players[0].token}`);
+        assert.equal(revState.json.room.gameState.phase.kind, "reveal");
+        const adv = await srv.call("POST", `/game-rooms/${code}/next`, {
+          playerToken: players[0].token,
+          expectedRevision: revState.json.room.revision,
+        });
+        assert.equal(adv.status, 200);
+      }
+
+      const finRes = await srv.call("GET", `/game-rooms/${code}?playerToken=${players[0].token}`);
+      assert.equal(finRes.json.room.status, "finale");
+      assert.equal(finRes.json.room.gameState.finale.caseTruth.variantId, tc.variantId);
+      assert.equal(finRes.json.room.gameState.finale.roleReveals.length, 4);
+    }
   } finally {
     await srv.stop();
   }
