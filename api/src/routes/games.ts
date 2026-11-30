@@ -207,7 +207,10 @@ gameRoutes.post("/:code/start", async (c) => {
     if (data.error === "ROOM_NOT_FOUND") return c.json({ error: "Raum nicht gefunden." }, 404);
     if (data.error === "NOT_HOST") return c.json({ error: "Nur der Host kann das Spiel starten." }, 403);
     if (data.error === "NOT_ENOUGH_PLAYERS") {
-      return c.json({ error: "Es werden mindestens 2 Spieler benötigt." }, 400);
+      return c.json({ error: "Es werden mehr Spieler für diese Story benötigt." }, 400);
+    }
+    if (data.error === "TOO_MANY_PLAYERS") {
+      return c.json({ error: "Für diese Story sind zu viele Spieler in der Lobby." }, 400);
     }
     return c.json(
       { error: "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut." },
@@ -256,6 +259,24 @@ gameRoutes.post("/:code/action", async (c) => {
         return c.json({ error: "Du bist raus — aber du redest und stimmst weiter mit." }, 403);
       case "NO_STORY_FOR_GAME":
         return c.json({ error: "Für dieses Spiel gibt es keine Story-Definition." }, 400);
+      case "PAYMENT_REQUIRED":
+        return c.json({ error: "Bitte wähle Schluck, Joker oder Alternative." }, 400);
+      case "JOKER_NOT_ALLOWED":
+        return c.json({ error: "Für diese Aktion ist kein Joker erlaubt." }, 400);
+      case "NO_JOKERS_LEFT":
+        return c.json({ error: "Du hast keine Joker mehr übrig." }, 400);
+      case "NOT_HOOK_TARGET":
+        return c.json({ error: "Diese Aufgabe richtet sich nicht an dich." }, 403);
+      case "ALREADY_CONFIRMED":
+        return c.json({ error: "Du hast diese Aufgabe schon bestätigt." }, 409);
+      case "CLUE_NOT_OWNED":
+        return c.json({ error: "Diesen Hinweis hast du nicht im Notizbuch." }, 400);
+      case "ALREADY_SHARED_THIS_ROUND":
+        return c.json({ error: "Du hast in dieser Runde schon einen Hinweis gezeigt." }, 409);
+      case "INVALID_TARGET":
+        return c.json({ error: "Bitte wähle einen gültigen Mitspieler." }, 400);
+      case "GAME_OVER":
+        return c.json({ error: "Die Runde ist bereits beendet." }, 409);
       default:
         return c.json(
           { error: "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut." },

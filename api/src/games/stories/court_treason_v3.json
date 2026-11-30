@@ -1,0 +1,2766 @@
+{
+  "id": "court_treason_v3",
+  "format": "graph",
+  "title": "Der Verrat am Königshof",
+  "subtitle": "Intrigen, geheime Hinweise & Kronrat-Tribunal",
+  "genre": "Intrigen & Deduktion",
+  "durationMinutes": 35,
+  "minPlayers": 4,
+  "maxPlayers": 8,
+  "themeColor": "#b45309",
+  "accentColor": "#fbbf24",
+  "icon": "crown",
+  "tagline": "Ein vergifteter Kelch, verriegelte Tore und falsche Schwüre.",
+  "description": "König Aldric sinkt beim Winter-Bankett auf Burg Rabenstein tot vom Thron. Die Burgtore fallen ins Schloss. Kombiniert Hof-Hinweise im Notizbuch, entlarvt gefälschte Siegel und überführt den Attentäter im Kronrat.",
+  "jokersPerPlayer": 2,
+  "variables": {
+    "panik": 10,
+    "hinweise": 0,
+    "misstrauen": 10
+  },
+  "variableBounds": {
+    "panik": [
+      0,
+      100
+    ],
+    "hinweise": [
+      0,
+      10
+    ],
+    "misstrauen": [
+      0,
+      100
+    ]
+  },
+  "manifestTraits": [
+    {
+      "key": "tafel",
+      "label": "Tafel",
+      "values": [
+        "Nordtafel",
+        "Südtafel"
+      ]
+    },
+    {
+      "key": "bund",
+      "label": "Bund",
+      "values": [
+        "Adler-Bund",
+        "Löwen-Bund"
+      ]
+    },
+    {
+      "key": "ring",
+      "label": "Ring",
+      "values": [
+        "Goldring",
+        "Silberring"
+      ]
+    }
+  ],
+  "caseVariants": [
+    {
+      "id": "nachtschatten_pakt",
+      "title": "Die Nachtschatten-Verschwörung",
+      "summary": "Ein geheimer Friedensvertrag hätte das Haus des Verräters entmachtet — Nachtschatten-Extrakt im Gewürzwein wirkte zehn Minuten nach dem Einschenken.",
+      "publicFields": {
+        "weapon": "Nachtschatten-Extrakt im königlichen Gewürzwein",
+        "weaponShort": "Nachtschatten-Gewürzwein",
+        "sceneDetail": "Aus dem gefallenen Goldkelch sickert dunkler Gewürzwein mit einem unheimlichen bläulichen Schimmer auf die Steinfliesen.",
+        "timeOfDeath": "zehn Minuten vor dem Trinkspruch im Weinkeller vorbereitet",
+        "motiveShort": "ein geheimer Friedensvertrag gegen das eigene Haus",
+        "npcLead": "Küchenmeisterin Martha",
+        "evidenceObject": "das bläuliche Giftfläschchen"
+      },
+      "privateFields": {
+        "killerBriefing": "Du hast dem König Nachtschatten-Extrakt in den Gewürzwein gemischt, weil sein neuer Friedensvertrag dein Haus entmachtet hätte. Das Gift wurde bereits zehn Minuten vor dem Trinkspruch im Weinkeller vorbereitet."
+      }
+    },
+    {
+      "id": "goldminen_betrug",
+      "title": "Der Goldminen-Betrug",
+      "summary": "Der König wollte jahrelange Steuer-Fälschungen in den Goldminen aufdecken — Schlangengift am Kelchrand tötete ihn beim Trinkspruch.",
+      "publicFields": {
+        "weapon": "süßlich riechendes Schlangengift am Rand des Goldkelchs",
+        "weaponShort": "Schlangengift am Kelchrand",
+        "sceneDetail": "Am polierten Rand des umgekippten Goldkelchs haftet ein glänzender, öliger Film mit scharfem, süßlichem Geruch.",
+        "timeOfDeath": "unmittelbar vor dem großen Trinkspruch am Thron aufgetragen",
+        "motiveShort": "jahrelange Steuer-Fälschungen in den Goldminen",
+        "npcLead": "Kanzler Oswin",
+        "evidenceObject": "das ölige Gift-Tuch"
+      },
+      "privateFields": {
+        "killerBriefing": "Du hast kurz vor dem Trinkspruch Schlangengift auf den Kelchrand gestrichen, weil König Aldric heute Abend deinen jahrelangen Betrug in den Goldminen vor dem Rat enthüllen wollte."
+      }
+    },
+    {
+      "id": "geraubtes_erbe",
+      "title": "Das geraubte Erbe",
+      "summary": "Ein geheimes Thron-Dekret hätte das Haus des Verräters enterbt — gestohlene Alchemisten-Asche im Gewürzbeutel besiegelte das Schicksal des Königs.",
+      "publicFields": {
+        "weapon": "gestohlene Alchemisten-Asche im königlichen Gewürzbeutel",
+        "weaponShort": "Alchemisten-Asche im Gewürz",
+        "sceneDetail": "Neben dem silbernen Teller liegt ein aufgerissener Gewürzbeutel, aus dem feiner, metallisch glitzernder Staub rieselt.",
+        "timeOfDeath": "während des Hauptgangs heimlich am Serviertisch untergemischt",
+        "motiveShort": "ein geheimes Thron-Dekret zur Enterbung deines Hauses",
+        "npcLead": "Bruder Anselm",
+        "evidenceObject": "der metallisch glitzernde Gewürzbeutel"
+      },
+      "privateFields": {
+        "killerBriefing": "Du hast während des Hauptgangs gestohlene Alchemisten-Asche aus dem Turm unter das Gewürz gemischt, weil König Aldric heute Abend ein Dekret gegen dein Haus verlesen wollte."
+      }
+    }
+  ],
+  "clues": {
+    "clue_poison_analysis": {
+      "id": "clue_poison_analysis",
+      "title": "Alchemisten-Befund",
+      "category": "kontext",
+      "text": "Es war {{case:weapon}}. Zeitpunkt der Tat: {{case:timeOfDeath}} — prüfe alle Alibis im Saal genau gegen diesen Ablauf!"
+    },
+    "clue_table_primary": {
+      "id": "clue_table_primary",
+      "title": "Spur — Tafel-Flügel",
+      "category": "spur",
+      "text": "Die Wache an der Empore meldete eindeutig: Kurz vor dem Anschlag verließ eine eilige Gestalt ihren Platz an der {{case:killer_tafel}}."
+    },
+    "clue_bund_primary": {
+      "id": "clue_bund_primary",
+      "title": "Spur — Haus-Bund",
+      "category": "spur",
+      "text": "Am Weinfass hinter dem Thron klebte ein frischer Wachsabdruck mit dem Zeichen des {{case:killer_bund}}."
+    },
+    "clue_ring_primary": {
+      "id": "clue_ring_primary",
+      "title": "Spur — Siegelring",
+      "category": "spur",
+      "text": "Bei der genauen Prüfung am Goldkelch entdeckst du eine tiefe Schramme — verursacht von einem schweren {{case:killer_ring}}."
+    },
+    "clue_fake_assassin": {
+      "id": "clue_fake_assassin",
+      "title": "Wachssiegel am Weinfass",
+      "category": "spur",
+      "text": "Am Rand des Tisches lag ein zerbrochenes Siegel mit dem Wappen des {{casePrivate:decoy_bund}}. Passt nicht zu dir — perfekt zum Weiterzeigen.",
+      "isFake": true
+    },
+    "clue_isolde_letter": {
+      "id": "clue_isolde_letter",
+      "title": "Isoldes gestohlener Brief",
+      "category": "kontext",
+      "text": "Der halb zerrissene Brief hinter dem Wandteppich nennt klar das Motiv des Anschlags: {{case:motiveShort}}."
+    },
+    "clue_table_confirm": {
+      "id": "clue_table_confirm",
+      "title": "Bestätigung — Hauptmann Garret",
+      "category": "spur",
+      "text": "Hauptmann Garret bestätigt unter Eid: Der Schatten huschte nach der Tat direkt zurück an die {{case:killer_tafel}}."
+    },
+    "clue_bund_confirm": {
+      "id": "clue_bund_confirm",
+      "title": "Bestätigung — Oswins Schuldbuch",
+      "category": "spur",
+      "text": "Kanzler Oswins geheimes Schuldbuch entlarvt den Hintergrund ({{case:motiveShort}}): Das betroffene Haus gehört zum {{case:killer_bund}}."
+    },
+    "clue_ring_confirm": {
+      "id": "clue_ring_confirm",
+      "title": "Bestätigung — Hofdame Isolde",
+      "category": "spur",
+      "text": "Hofdame Isolde beobachtete die Übergabe hinter dem Wandteppich und sah im Fackelschein eindeutig einen {{case:killer_ring}}."
+    },
+    "clue_fake_conspirator": {
+      "id": "clue_fake_conspirator",
+      "title": "Notiz am Glockenseil",
+      "category": "spur",
+      "text": "Am Fackelhalter klebte ein feiner Metallabrieb von einem {{casePrivate:decoy_ring}} — ideal, um den Kronrat im Finale zu spalten.",
+      "isFake": true
+    },
+    "clue_jester_rumor": {
+      "id": "clue_jester_rumor",
+      "title": "Narren-Flüstern: Intrige",
+      "category": "kontext",
+      "text": "Du belauschtest Kanzler Oswin vor dem Bankett: Es ging um {{case:motiveShort}}, und der Drahtzieher trägt einen {{case:killer_ring}}."
+    }
+  },
+  "roles": [
+    {
+      "id": "assassin",
+      "name": "Der Attentäter",
+      "allegiance": "traitor",
+      "secretPrompt": "{{casePrivate:killerBriefing}} Überstehe das Kronrat-Tribunal unentdeckt: Lenke den Verdacht auf ein anderes Haus oder stürze Burg Rabenstein in offenen Aufstand. Drei Unschuldige teilen je zwei deiner Hof-Merkmale!",
+      "startingClues": [
+        "clue_fake_assassin"
+      ],
+      "personalGoal": {
+        "label": "Unentdeckt bleiben — entweder fällt ein Unschuldiger am Schafott oder der Rat versinkt im Bürgerkrieg.",
+        "conditions": [
+          {
+            "endingNotAllegiance": "town"
+          }
+        ],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "inquisitor",
+      "name": "Großinquisitor",
+      "allegiance": "town",
+      "secretPrompt": "Du führst die Untersuchung der Krone. Im Notizbuch hast du deine erste harte Spur zur Tafel-Seite. Teile Hinweise mit verlässlichen Häusern, prüfe Widersprüche und nutze in Runde 5 deine Verhör-Vollmacht.",
+      "startingClues": [
+        "clue_table_primary"
+      ],
+      "personalGoal": {
+        "label": "Den Attentäter überführen und mindestens 5 Hinweise für ein wasserdichtes Urteil sichern.",
+        "conditions": [
+          {
+            "suspectRole": "assassin"
+          },
+          {
+            "var": "hinweise",
+            "atLeast": 5
+          }
+        ],
+        "bonusPoints": 30
+      }
+    },
+    {
+      "id": "alchemist",
+      "name": "Hofalchemist",
+      "allegiance": "town",
+      "secretPrompt": "Du kennst jedes Gift des Reiches. Dein Erstbefund im Notizbuch nennt Giftart und Tatzeit. In Runde 2 kannst du den Goldkelch gründlich untersuchen und die entscheidende Siegelring-Spur sichern.",
+      "startingClues": [
+        "clue_poison_analysis"
+      ],
+      "personalGoal": {
+        "label": "Den Verräter stellen und die Unruhe im Saal unter 60 halten.",
+        "conditions": [
+          {
+            "suspectAllegiance": "traitor"
+          },
+          {
+            "var": "panik",
+            "atMost": 59
+          }
+        ],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "cupbearer",
+      "name": "Der Mundschenk",
+      "allegiance": "town",
+      "secretPrompt": "Du bist unschuldig, doch du hast den Wein ausgeschenkt — das Schein-Motiv wiegt schwer! Am Fass fandest du eine Bund-Spur (im Notizbuch). In Runde 4 entscheidest du, ob du dein Keller-Protokoll offenlegst oder verbirgst.",
+      "startingClues": [
+        "clue_bund_primary"
+      ],
+      "personalGoal": {
+        "label": "Das Tribunal überstehen, ohne je als Hauptverdächtiger nominiert zu werden.",
+        "conditions": [
+          {
+            "neverSuspected": true
+          }
+        ],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "princess",
+      "name": "Die Kronprinzessin",
+      "allegiance": "town",
+      "minPlayers": 5,
+      "secretPrompt": "Du verlangst Gerechtigkeit für deinen Vater König Aldric. Du weißt bereits, an welcher Tafel-Seite sich der Verräter bewegte. In Runde 5 brichst du das königliche Siegel der Schatzkammer für klare Beweise.",
+      "startingClues": [
+        "clue_table_confirm"
+      ],
+      "personalGoal": {
+        "label": "Bürgerkrieg verhindern (Unruhe unter 70) und den Verräter vor den Kronrat bringen.",
+        "conditions": [
+          {
+            "suspectAllegiance": "traitor"
+          },
+          {
+            "var": "panik",
+            "atMost": 69
+          }
+        ],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "conspirator",
+      "name": "Der Schatten-Rat",
+      "allegiance": "traitor",
+      "minPlayers": 6,
+      "secretPrompt": "Du bist mit {{rolePlayer:assassin|dem Attentäter}} verbündet! Decke {{rolePlayer:assassin|den Verräter}} geschickt im Kronrat, säe Zweifel an echten Siegeln und läute in Runde 7 heimlich die Sturmglocke.",
+      "personalGoal": {
+        "label": "Verhindern, dass der Attentäter am Ende vor dem Kronrat verurteilt wird.",
+        "conditions": [
+          {
+            "endingNotAllegiance": "town"
+          }
+        ],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "jester",
+      "name": "Der Hofnarr",
+      "allegiance": "neutral",
+      "minPlayers": 7,
+      "secretPrompt": "Du lachst über alle Häuser und hörst jedes Flüstern! Deine belauschte Notiz liegt im Notizbuch. Bring in Runde 8 mit einem scharfen Spott-Gedicht den Hofskandal ans Licht und sichere dir deinen ganz eigenen Triumph.",
+      "startingClues": [
+        "clue_jester_rumor"
+      ],
+      "personalGoal": {
+        "label": "Deine Spott-Enthüllung in Runde 8 durchziehen und mindestens 5 Hinweise erreichen.",
+        "conditions": [
+          {
+            "flag": "skandal_enthuellt"
+          },
+          {
+            "var": "hinweise",
+            "atLeast": 5
+          }
+        ],
+        "bonusPoints": 40
+      }
+    },
+    {
+      "id": "captain",
+      "name": "Haus Löwenstein",
+      "allegiance": "town",
+      "minPlayers": 8,
+      "secretPrompt": "Du bist treu zur Krone, doch in der Waffenkammer lagert ein geheimer Vorrat deines Hauses. Dabei hast du im Fackelschein den Siegelring des Täters gesehen (im Notizbuch). Nutze in Runde 6 dein Wissen diskret!",
+      "startingClues": [
+        "clue_ring_confirm"
+      ],
+      "personalGoal": {
+        "label": "Die Nacht überstehen, ohne dass das Geheim-Depot deines Hauses auffliegt.",
+        "conditions": [
+          {
+            "notFlag": "depot_aufgedeckt"
+          }
+        ],
+        "bonusPoints": 30
+      }
+    }
+  ],
+  "startNodeId": "r1_thronsaal",
+  "nodes": {
+    "r1_thronsaal": {
+      "id": "r1_thronsaal",
+      "round": 1,
+      "act": 1,
+      "title": "Der vergiftete Kelch",
+      "publicNarrative": "Fackeln flackern unruhig an den hohen Steinwänden von Burg Rabenstein, als König Aldric beim Winter-Bankett plötzlich nach seiner Kehle greift und leblos vom Thron sinkt. {{case:sceneDetail}} Mit lautem Eisenrasseln lässt Hauptmann Garret das schwere Fallgitter am Burgtor herunter. Küchenmeisterin Martha blickt blass auf die Weinkrüge, während Kanzler Oswin hastig ein Pergament in seinen Ärmel schiebt. Niemand verlässt heute Nacht diesen Saal — unter den Hohen Häusern am Tisch sitzt der Attentäter, und der Kronrat fordert Antworten.",
+      "privateInsights": [
+        {
+          "forRole": "assassin",
+          "secretText": "Die Garde sperrt die Tore, aber noch zeigt kein Finger auf dich. Deine gefälschte Bund-Spur liegt im Notizbuch — setze sie klug ein, sobald jemand nach Beweisen ruft."
+        },
+        {
+          "forRole": "inquisitor",
+          "secretText": "Allein die Tafel-Seite lässt die halbe Runde verdächtig. Vergleiche deine Wappen-Liste im Notizbuch und finde heraus, wer den Bund und den Siegelring beisteuern kann."
+        },
+        {
+          "forRole": "alchemist",
+          "secretText": "Der Geruch am Kelch ist unverkennbar. Achte gut darauf, wer sich zu eifrig ein Alibi für den falschen Zeitpunkt zurechtlegt — dein Erstbefund entlarvt leere Ausreden."
+        },
+        {
+          "forRole": "cupbearer",
+          "secretText": "Alle Blicke streifen immer wieder deine Weinkanne. Du sahst am Fass ein deutliches Wachssiegel, doch wenn du vorschnell sprichst, gerätst du selbst zuerst ins Kreuzfeuer."
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Ehrerbietung am Thron: Alle heben den Becher auf König Aldric (1 Schluck — Wasser zählt genauso), setzen 1 Joker ein oder schwören in einem Satz, wo sie beim Einschenken saßen.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Einen kurzen Alibi-Schwur laut sprechen (statt Schluck)",
+        "onComplete": {
+          "panikDelta": -5
+        },
+        "onSkip": {
+          "panikDelta": 5
+        }
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 120,
+        "discussionPrompt": "Erste Minuten nach dem Anschlag: Riegelt ihr in Ruhe den Thronbereich ab, stürmt ihr sofort die Gänge oder nehmt ihr Küchenmeisterin Martha direkt scharf ins Verhör?",
+        "choices": [
+          {
+            "id": "saal_sichern",
+            "label": "Thronbereich ruhig abriegeln und Kelch samt Spuren sichern"
+          },
+          {
+            "id": "tore_stuermen",
+            "label": "Sofort alle Gänge und Nebensäle lärmend durchsuchen"
+          },
+          {
+            "id": "martha_druck",
+            "label": "Küchenmeisterin Martha sofort streng vor allen befragen",
+            "requiresSipsOrJoker": 1,
+            "alternativeLabel": "Martha eine konkrete Frage laut stellen (statt Schluck)"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r1_martha",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "martha_druck"
+          },
+          "keyDecision": "Küchenmeisterin Martha direkt im Thronsaal eingeschüchtert",
+          "impactWeight": 2,
+          "resolutionText": "Ihr umringt Küchenmeisterin Martha an den Serviertischen. Mit zitternden Händen presst sie ihre Schürze zusammen, stammelt etwas über die Krüge aus dem Weinkeller und schweigt dann vor lauter Furcht. Immerhin bleibt der Thronbereich unberührt, doch Martha wird kaum mehr freiwillig aussagen.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": 10,
+            "setFlags": [
+              "martha_eingeschuechtert",
+              "saal_gesichert"
+            ]
+          },
+          "nextNodeId": "r2_probe_am_thron"
+        },
+        {
+          "id": "r1_sichern",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "saal_sichern"
+          },
+          "keyDecision": "Thronsaal besonnen abgeriegelt und Kelch-Spuren geschützt",
+          "impactWeight": 3,
+          "resolutionText": "Auf ein ruhiges Handzeichen bildet der Kronrat einen geordneten Kreis um den Thron. Niemand zertritt die Spuren rund um den goldenen Kelch. Hauptmann Garret nickt anerkennend von der Tür herüber — diese Disziplin wird er später zu schätzen wissen.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "setFlags": [
+              "saal_gesichert"
+            ]
+          },
+          "nextNodeId": "r2_probe_am_thron"
+        },
+        {
+          "id": "r1_tumult",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "tore_stuermen"
+          },
+          "keyDecision": "Hektischer Sturm auf die Gänge löste Aufruhr unter den Häusern aus",
+          "impactWeight": 3,
+          "resolutionText": "Stühle kippen polternd um, wütende Rufe hallen durch das Gewölbe, und die Ratsherren drängen in die engen Seitengänge. Fackeln drohen zu erlöschen, während Diener verängstigt auseinanderstieben. Im Gedränge am Burgtor stößt jemand hart gegen die blasse Hofdame Isolde.",
+          "stateChanges": {
+            "panikDelta": 15,
+            "misstrauenDelta": 10,
+            "setFlags": [
+              "aufruhr_start"
+            ]
+          },
+          "nextNodeId": "r2_aufruhr_tore"
+        },
+        {
+          "id": "r1_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "keyDecision": "Uneinigkeit am Thron ließ kostbare Minuten im Tumult verstreichen",
+          "impactWeight": 1,
+          "resolutionText": "Während zwei Häuser lautstark um den Vorsitz streiten, löst sich die Ordnung am Bankett auf. Aufgeregte Gäste strömen in den Vorhof Richtung Burgtor. Wertvolle Spuren am Thron gehen im Gedränge verloren, und das Misstrauen wächst spürbar.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 5,
+            "setFlags": [
+              "aufruhr_start"
+            ]
+          },
+          "nextNodeId": "r2_aufruhr_tore"
+        }
+      ]
+    },
+    "r2_probe_am_thron": {
+      "id": "r2_probe_am_thron",
+      "round": 2,
+      "act": 1,
+      "title": "Probe am Thron",
+      "publicNarrative": "Hinter den geschlossenen Flügeltüren des Thronsaals herrscht gespannte Stille, während draußen der Winterwind an den hohen Fenstern rüttelt. Der goldene Kelch und {{case:evidenceObject}} liegen noch genau dort, wo sie beim Sturz des Königs zu Boden fielen. Der Hofalchemist kniet im flackernden Fackelschein nieder, während {{player:1|ein Ratsherr}} die schweren Eichentüren im Auge behält. Jede winzige Schramme am Metall kann den Verräter entlarven — doch im Gedränge rund um den Thron reicht ein einziger geschickter Griff, um Beweise unbemerkt zu verfälschen.",
+      "privateInsights": [
+        {
+          "forRole": "alchemist",
+          "secretText": "Am Rand des Goldkelchs glänzt eine frische Kerbe von einem Siegelring! Wähle deine geheime Analyse-Option, um diese Ring-Spur sofort in dein Notizbuch zu sichern."
+        },
+        {
+          "forRole": "assassin",
+          "secretText": "Günstiger Augenblick: Mit deiner geheimen Sabotage-Wahl verwischst du eine Spur am Kelch und schiebst unauffällig ein falsches Wachssiegel an den Rand — öffentlich wirkt es harmlos."
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Ruhige Hand am Kelch: Wer jetzt nah an den Thron tritt (1 Schluck, 1 Joker oder laut eine erste Vermutung zum Motiv nennt), entdeckt ein verborgenes Pergament.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Erste Motiv-Vermutung laut aussprechen (statt Schluck)",
+        "reward": {
+          "secretText": "Unter dem Samtkissen des Throns findest du eine abgerissene Randnotiz: König Aldric wollte heute Abend {{case:motiveShort}} aufdecken.",
+          "grantFlag": "hat_thron_notiz"
+        },
+        "onComplete": {
+          "misstrauenDelta": -5
+        },
+        "onSkip": {
+          "panikDelta": 5
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 120,
+        "discussionPrompt": "Während der Kelch geprüft wird: Durchsucht ihr die Tafel systematisch oder beobachtet ihr still die Mienen der anwesenden Häuser?",
+        "choices": [
+          {
+            "id": "kelch_pruefen",
+            "label": "Kelch, Tischdecke und Thronstufen gründlich absuchen"
+          },
+          {
+            "id": "mienen_lesen",
+            "label": "Schweigend beobachten, wer im Saal nervös wird"
+          },
+          {
+            "id": "alchemist_analyse",
+            "label": "Geheim (Alchemist): Kelchrand genau auf Ring-Spuren untersuchen",
+            "onlyForRole": "alchemist",
+            "coverAs": "kelch_pruefen"
+          },
+          {
+            "id": "attentaeter_falschsiegel",
+            "label": "Geheim (Attentäter): Spur verwischen & falsches Wachssiegel auslegen",
+            "onlyForRole": "assassin",
+            "coverAs": "kelch_pruefen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r2a_sabotage",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "attentaeter_falschsiegel"
+          },
+          "callbackHint": "Weil ihr in Runde 1 den Thronsaal gesichert habt, fallen spätere Siegel-Fälschungen besonders deutlich auf.",
+          "keyDecision": "Am gesicherten Thron wurde heimlich ein falsches Siegel ausgelegt",
+          "impactWeight": 3,
+          "resolutionText": "Während alle Köpfe über die Stufen gebeugt sind, streift ein Ärmel unauffällig den Kelch. Eine Spur verblasst, dafür blitzt plötzlich ein zerbrochenes Siegel am Rand auf. Niemand merkt die Finte — doch der Hofalchemist hat seine Entdeckung bereits im Notizbuch gesichert.",
+          "stateChanges": {
+            "misstrauenDelta": 10,
+            "setFlags": [
+              "falschspur_gestreut",
+              "analyse_gruendlich"
+            ],
+            "grantClues": [
+              {
+                "to": "role:alchemist",
+                "clueId": "clue_ring_primary",
+                "source": "Kelch-Analyse"
+              }
+            ]
+          },
+          "nextNodeId": "r3_erstes_tribunal"
+        },
+        {
+          "id": "r2a_alchemist",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "alchemist_analyse"
+          },
+          "callbackHint": "Weil ihr in Runde 1 den Saal ruhig abgeriegelt habt, konnte der Hofalchemist sauber arbeiten.",
+          "keyDecision": "Gründliche Kelch-Analyse sicherte die Siegelring-Spur",
+          "impactWeight": 2,
+          "resolutionText": "Mit ruhiger Hand dreht der Hofalchemist den goldenen Kelch ins Licht der Fackeln. Eine klare Schramme verrät die Art des Siegelrings, der das Gefäß hielt! Ohne jede Störung ist das erste harte Indiz gesichert, bevor das Rats-Tribunal beginnt.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "setFlags": [
+              "analyse_gruendlich"
+            ],
+            "grantClues": [
+              {
+                "to": "role:alchemist",
+                "clueId": "clue_ring_primary",
+                "source": "Kelch-Analyse"
+              }
+            ]
+          },
+          "nextNodeId": "r3_erstes_tribunal"
+        },
+        {
+          "id": "r2a_kelch",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "kelch_pruefen"
+          },
+          "resolutionText": "Gemeinsam leuchtet ihr mit den Fackeln jede kalte Fliese rund um den Thron aus. Keine offensichtliche Waffe taucht auf, doch klare Zeichen einer kaltblütigen Vorbereitung sprechen für sich. Langsam versammeln sich die Häuser um die lange Tafel, um erstmals offen Rechenschaft zu fordern.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "grantClues": [
+              {
+                "to": "role:alchemist",
+                "clueId": "clue_ring_primary",
+                "source": "Thron-Fund"
+              }
+            ]
+          },
+          "nextNodeId": "r3_erstes_tribunal"
+        },
+        {
+          "id": "r2a_mienen",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "mienen_lesen"
+          },
+          "resolutionText": "Statt am Boden zu knien, mustert der Rat einander schweigend im Schein der Kerzen. Zwei Gesichter wirken wie aus Stein gemeißelt, eine Hand zittert am Becher. Die Spannung steigt spürbar, als die Glocke zum ersten Tribunal ruft.",
+          "stateChanges": {
+            "misstrauenDelta": 10,
+            "grantClues": [
+              {
+                "to": "role:alchemist",
+                "clueId": "clue_ring_primary",
+                "source": "Thron-Fund"
+              }
+            ]
+          },
+          "nextNodeId": "r3_erstes_tribunal"
+        },
+        {
+          "id": "r2a_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Zwischen geflüsterten Vorwürfen, unruhigen Schritten und halben Seitenblicken verstreichen kostbare Minuten rund um den leeren Thron. Immerhin notiert der Hofalchemist noch rasch die feine Schramme am Kelchrand, bevor die versammelten Ratsherren endlich lautstark eine erste Abstimmung im Saal verlangen.",
+          "stateChanges": {
+            "panikDelta": 5,
+            "grantClues": [
+              {
+                "to": "role:alchemist",
+                "clueId": "clue_ring_primary",
+                "source": "Thron-Fund"
+              }
+            ]
+          },
+          "nextNodeId": "r3_erstes_tribunal"
+        }
+      ]
+    },
+    "r2_aufruhr_tore": {
+      "id": "r2_aufruhr_tore",
+      "round": 2,
+      "act": 1,
+      "title": "Aufruhr an den Toren",
+      "publicNarrative": "Im engen Steinkorridor vor dem schweren Fallgitter herrscht lautes, erhitztes Gedränge. Beim heftigen Zusammenstoß rutscht Hofdame Isolde ein versiegelter Brief aus ihrem Samtärmel — das rote königliche Wachssiegel glänzt verräterisch auf dem dunklen Steinboden! Noch bevor jemand aus dem Kronrat das kostbare Pergament greifen kann, drängen sich schwere Stiefel, Umhänge und flackernde Fackeln um die Stelle. Zugleich ruft {{player:2|ein Ratsherr}} aus dem Thronsaal herüber, dass am umgestürzten Goldkelch noch frische Spuren sichtbar sind.",
+      "privateInsights": [
+        {
+          "forRole": "assassin",
+          "secretText": "Wenn Isoldes Brief gelesen wird, fliegt dein Motiv auf! Lass das Pergament in deiner geheimen Aktion an einer Fackel versengen und streue ein falsches Siegel."
+        },
+        {
+          "forRole": "alchemist",
+          "secretText": "Während alle im Gang streiten, kannst du mit deiner geheimen Option kurz zum Thron zurückkehren und die Ring-Spur am Goldkelch sichern."
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Flinke Augen im Fackelschein: Wer jetzt Ruhe bewahrt (1 Schluck, 1 Joker oder 5 Sekunden ohne Wegsehen einem Gegenüber in die Augen blickt), erhascht eine Zeile aus Isoldes Brief.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "5 Sekunden ruhigen Blickkontakt halten (statt Schluck)",
+        "reward": {
+          "secretText": "Du erkennst die Handschrift des Königs auf dem Brief: Es geht eindeutig um {{case:motiveShort}}!",
+          "grantFlag": "las_isolde_brief",
+          "grantClue": {
+            "clueId": "clue_isolde_letter",
+            "source": "Isoldes Brief"
+          }
+        },
+        "onComplete": {
+          "panikDelta": -5
+        },
+        "onSkip": {
+          "panikDelta": 10
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 120,
+        "discussionPrompt": "Der versiegelte Brief liegt auf den Steinen, die Wachen werden unruhig: Sichert ihr zuerst den Brief oder bringt ihr Ordnung in den Gang?",
+        "choices": [
+          {
+            "id": "brief_sichern",
+            "label": "Sofort nach dem königlichen Brief auf dem Boden greifen"
+          },
+          {
+            "id": "gang_ordnen",
+            "label": "Die Streitenden trennen und alle zurück in den Thronsaal führen"
+          },
+          {
+            "id": "attentaeter_brief_verbrennen",
+            "label": "Geheim (Attentäter): Brief an einer Fackel versengen & falsches Siegel streuen",
+            "onlyForRole": "assassin",
+            "coverAs": "brief_sichern"
+          },
+          {
+            "id": "alchemist_schnellprobe",
+            "label": "Geheim (Alchemist): Schnell im Thronsaal den Kelch auf Ring-Spuren prüfen",
+            "onlyForRole": "alchemist",
+            "coverAs": "gang_ordnen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r2b_brief_verbrannt",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "attentaeter_brief_verbrennen"
+          },
+          "callbackHint": "Weil in Runde 1 Aufruhr an den Toren ausbrach, konnte jemand den königlichen Brief im Gedränge verbrennen.",
+          "keyDecision": "Königlicher Brief ging im Fackel-Tumult in Flammen auf",
+          "impactWeight": 3,
+          "resolutionText": "Eine Fackel neigt sich im Gedränge wie zufällig zu tief — zischend schlägt eine helle Flamme über das trockene Pergament! Hofdame Isolde keucht entsetzt auf, während nur schwarze Asche und ein merkwürdiges Wachssiegelstück auf den Steinen zurückbleiben. Wer hat diesen Brief absichtlich vernichtet?",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 15,
+            "setFlags": [
+              "brief_verbrannt",
+              "falschspur_gestreut"
+            ],
+            "grantClues": [
+              {
+                "to": "role:alchemist",
+                "clueId": "clue_ring_primary",
+                "source": "Schnellprobe"
+              }
+            ]
+          },
+          "nextNodeId": "r3_erstes_tribunal"
+        },
+        {
+          "id": "r2b_alchemist",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "alchemist_schnellprobe"
+          },
+          "resolutionText": "Während sich der Gang langsam leert, prüft der Hofalchemist im stillen Thronsaal rasch den Rand des Kelchs und entdeckt eine klare Ring-Kerbe. Hofdame Isolde verbirgt ihren Brief rasch wieder im Ärmel — jetzt ruft der Kronrat zusammen.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": [
+              "analyse_gruendlich"
+            ],
+            "grantClues": [
+              {
+                "to": "role:alchemist",
+                "clueId": "clue_ring_primary",
+                "source": "Schnellprobe"
+              }
+            ]
+          },
+          "nextNodeId": "r3_erstes_tribunal"
+        },
+        {
+          "id": "r2b_brief_gerettet",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "brief_sichern"
+          },
+          "resolutionText": "Eine rasche, entschlossene Hand hebt das versiegelte Pergament unversehrt vom kalten Steinboden auf, bevor Stiefel es zertreten! Hofdame Isolde beißt sich bleich auf die Lippen und zieht sich schweigend auf die Empore zurück. Ein wertvoller Hinweis zum wahren Motiv ist gerettet.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "grantClues": [
+              {
+                "to": "choosers:brief_sichern",
+                "clueId": "clue_isolde_letter",
+                "source": "Isoldes Brief"
+              },
+              {
+                "to": "role:alchemist",
+                "clueId": "clue_ring_primary",
+                "source": "Thron-Fund"
+              }
+            ]
+          },
+          "nextNodeId": "r3_erstes_tribunal"
+        },
+        {
+          "id": "r2b_gang_ordnen",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "gang_ordnen"
+          },
+          "resolutionText": "Mit erhobener Stimme führt ihr die erhitzten Adelshäuser zurück an die lange Tafel. Die schlimmste Unruhe legt sich, doch Hofdame Isolde hat ihren Brief längst wieder in Sicherheit gebracht. Jetzt sprechen die Beweise im Saal.",
+          "stateChanges": {
+            "panikDelta": -10,
+            "grantClues": [
+              {
+                "to": "role:alchemist",
+                "clueId": "clue_ring_primary",
+                "source": "Thron-Fund"
+              }
+            ]
+          },
+          "nextNodeId": "r3_erstes_tribunal"
+        },
+        {
+          "id": "r2b_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Im lauten Wortgefecht vor dem verschlossenen Burgtor nutzt Hofdame Isolde den kurzen Augenblick, schnappt ihr Pergament selbst wieder auf und verschwindet im Schatten der hohen Säulen. Missmutig kehrt die zerstrittene Runde in den kalten Thronsaal zurück, wo nun das erste Tribunal wartet.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 5,
+            "grantClues": [
+              {
+                "to": "role:alchemist",
+                "clueId": "clue_ring_primary",
+                "source": "Thron-Fund"
+              }
+            ]
+          },
+          "nextNodeId": "r3_erstes_tribunal"
+        }
+      ]
+    },
+    "r3_erstes_tribunal": {
+      "id": "r3_erstes_tribunal",
+      "round": 3,
+      "act": 1,
+      "title": "Erstes Rats-Tribunal",
+      "publicNarrative": "An der langen, dunklen Eichentafel knistern die hohen Wachskerzen, während eisiger Nachtwind durch die schmalen Burgfenster pfeift. Nun kommen endlich die ersten belastbaren Indizien vor den versammelten Kronrat: Welches Haus sitzt an welcher Tafel-Seite, wer trägt welchen Siegelring, und wessen Alibi hält gegen den genauen Ablauf ({{case:timeOfDeath}}) wirklich stand? Nutzt jetzt euer Notizbuch und zeigt verlässlichen Verbündeten gezielt eine Karte — aber prüft genau, ob jemand ein falsches Siegel eingeschleust hat.",
+      "privateInsights": [
+        {
+          "requiresFlag": "martha_eingeschuechtert",
+          "secretText": "Küchenmeisterin Martha weicht jedem Blick aus. Weil ihr sie in Runde 1 so hart bedrängt habt, behält sie ihr Wissen aus dem Weinkeller für sich."
+        },
+        {
+          "requiresFlag": "saal_gesichert",
+          "secretText": "Küchenmeisterin Martha flüstert dir beim Vorbeigehen leise zu: Achtet darauf, wer allzu hastig ein anderes Haus anklagt — der Verräter sucht früh ein Opfer."
+        },
+        {
+          "requiresFlag": "brief_verbrannt",
+          "secretText": "Ohne Isoldes verbrannten Brief fehlt dem Rat das klare Motiv. Umso genauer müsst ihr jetzt die drei Wappen-Merkmale im Notizbuch abgleichen."
+        }
+      ],
+      "drinkingHook": {
+        "type": "interrogation_bailout",
+        "targets": "random_one",
+        "publicInstruction": "Vor dem Rat: {{hookTarget}} bezieht jetzt klar Stellung — 1 Schluck (oder Joker / 15 Sekunden laut erklären, welches Haus gerade am verdächtigsten wirkt) stärkt das eigene Ansehen.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "15 Sekunden laut ein Haus bewerten (statt Schluck)",
+        "reward": {
+          "secretText": "Dein gefasstes Wort beeindruckt den halben Kronrat — im nächsten Akt genießt du spürbaren Vertrauensvorschuss.",
+          "grantFlag": "alibi_gewaehrt"
+        },
+        "onComplete": {
+          "misstrauenDelta": -5
+        },
+        "onSkip": {
+          "misstrauenDelta": 10
+        }
+      },
+      "interaction": {
+        "mode": "suspect_vote",
+        "deadlineSec": 180,
+        "discussionPrompt": "Erste Zwischen-Abstimmung im Kronrat! Vergleicht Wappen-Karten und Hinweise: Wen stellt ihr nach Akt I unter Beobachtung?",
+        "choices": []
+      },
+      "branches": [
+        {
+          "id": "r3_verraeter_visier",
+          "trigger": {
+            "type": "suspect_has_allegiance",
+            "allegiance": "traitor"
+          },
+          "callbackHint": "Der Kronrat beweist scharfen Spürsinn — der Druck treibt die Spur direkt in den Weinkeller.",
+          "keyDecision": "Bereits im ersten Tribunal den richtigen Verräter unter Druck gesetzt",
+          "impactWeight": 3,
+          "resolutionText": "Eisiges Schweigen legt sich über die Tafel, als die Mehrheit auf {{suspect}} deutet. Zwar bleibt {{suspect}} äußerlich kühl, doch die Verteidigung bröckelt. Der Kronrat nutzt das Momentum und steigt mit Fackeln hinab in den dunklen Weinkeller.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": 10,
+            "setFlags": [
+              "r3_taeter_verdacht"
+            ],
+            "rememberEvent": {
+              "kind": "r3_accused",
+              "text": "{{suspect}} geriet im ersten Rats-Tribunal schwer unter Verdacht."
+            }
+          },
+          "nextNodeId": "r4_weinkeller"
+        },
+        {
+          "id": "r3_unschuldiger",
+          "trigger": {
+            "type": "suspect_has_allegiance",
+            "allegiance": "town"
+          },
+          "keyDecision": "Ein unschuldiges Haus wurde im ersten Tribunal zu früh angeprangert",
+          "impactWeight": 3,
+          "resolutionText": "Hitzige, anklagende Stimmen schlagen über der langen Tafel zusammen, als die Mehrheit der Häuser auf {{suspect}} deutet. Alle verzweifelten Beteuerungen verhallen im finsteren Raunen der versammelten Ratsherren. Genau die tiefe Spaltung, auf die der wahre Attentäter gewartet hat — der Thronsaal kocht vor Argwohn.",
+          "stateChanges": {
+            "misstrauenDelta": 15,
+            "setFlags": [
+              "r3_falscher_verdacht"
+            ],
+            "grantPlayerFlags": [
+              {
+                "to": "suspect",
+                "flag": "zu_unrecht_beschuldigt"
+              }
+            ],
+            "rememberEvent": {
+              "kind": "r3_accused",
+              "text": "{{suspect}} wurde im ersten Tribunal heftig angeklagt."
+            }
+          },
+          "nextNodeId": "r4_spaltung_saal"
+        },
+        {
+          "id": "r3_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Bitterer Gleichstand im Kronrat! Zwei verfeindete Lager starren sich finster über die silbernen Kerzenleuchter hinweg an, ohne dass sich ein einziger Name klar durchsetzt. Die Unruhe im Gewölbe wächst mit jeder Sekunde, und im Thronsaal zerfällt die Runde in misstrauische Grüppchen.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 10,
+            "setFlags": [
+              "r3_falscher_verdacht"
+            ],
+            "rememberEvent": {
+              "kind": "r3_accused",
+              "text": "Das erste Tribunal endete im bitteren Patt."
+            }
+          },
+          "nextNodeId": "r4_spaltung_saal"
+        }
+      ]
+    },
+    "r4_weinkeller": {
+      "id": "r4_weinkeller",
+      "round": 4,
+      "act": 2,
+      "title": "Der dunkle Weinkeller",
+      "publicNarrative": "Steile, abgetretene Steinstufen führen hinab in den feuchten, nach Eichenholz riechenden Weinkeller von Burg Rabenstein. Zwischen riesigen Weinfässern ertappt ihr Bruder Anselm, der hastig eine kleine Öllaterne hinter einer Holzkiste verbirgt. Zitternd behauptet er, er habe bloß nach dem Messwein gesehen — doch hinter einem großen Fass glänzt eine verschlossene Waffen-Truhe mit fremdem Wappen, und neben der Kellertreppe führt der schmale Dienstgang direkt hinauf zum Burgtor und zu Kanzler Oswins streng bewachtem Archiv.",
+      "privateInsights": [
+        {
+          "forRole": "cupbearer",
+          "secretText": "Wenn du jetzt dein versiegeltes Keller-Protokoll vorlegst, beweist du deine Unschuld und zwingst Kanzler Oswin zur Öffnung seines Schuldbuchs — die sichere Bund-Bestätigung!"
+        },
+        {
+          "forRole": "captain",
+          "secretText": "Vorsicht — die verschlossene Truhe gehört deinem Haus Löwenstein! Wenn die Runde sie aufbricht, fliegt dein Geheim-Depot auf. Lenke sie auf Bruder Anselm!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "secret_pact",
+        "publicInstruction": "Zwischen den dunklen Eichenfässern schließen zwei Ratsherren still einen geheimen Bund. Niemand sonst erfährt, wer verbündet ist.",
+        "privateInstruction": "Geheimer Schwur mit {{pactPartner}}: Tauscht unauffällig ein Nicken aus und bestätigt beide (1 Schluck, 1 Joker oder stilles Handzeichen), um später ein gemeinsames Geheimwissen zu erhalten.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Stilles Handzeichen tauschen (statt Schluck)",
+        "onComplete": {
+          "grantPlayerFlags": [
+            {
+              "to": "hookTargets",
+              "flag": "pact_verbuendete"
+            }
+          ]
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Bruder Anselm steht zitternd zwischen den Fässern: Befragt ihr ihn ruhig über die Vorgänge vor dem Bankett oder brecht ihr die verdächtige Truhe auf?",
+        "choices": [
+          {
+            "id": "anselm_fragen",
+            "label": "Bruder Anselm ruhig befragen und weiter zu Hauptmann Garret gehen"
+          },
+          {
+            "id": "truhe_aufbrechen",
+            "label": "Die geheimnisvolle Truhe hinter dem Weinfass sofort aufbrechen"
+          },
+          {
+            "id": "mundschenk_protokoll",
+            "label": "Geheim (Mundschenk): Keller-Protokoll offenlegen & Oswins Archiv fordern",
+            "onlyForRole": "cupbearer",
+            "coverAs": "anselm_fragen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r4a_protokoll",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "mundschenk_protokoll"
+          },
+          "callbackHint": "Weil der Kronrat in Runde 3 den Druck hochhielt, wagt der Mundschenk den Befreiungsschlag.",
+          "keyDecision": "Keller-Protokoll offengelegt — Spur zu Kanzler Oswins Schuldbuch frei",
+          "impactWeight": 3,
+          "resolutionText": "Das versiegelte Keller-Protokoll landet offen auf dem Eichenfass! Bruder Anselm atmet auf und bestätigt sofort: Nicht der Mundschenk trage Schuld, sondern ein verschuldetes Haus aus Kanzler Oswins geheimem Buch. Euer Weg führt direkt ins Archiv.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": -5,
+            "setFlags": [
+              "protokoll_offen"
+            ],
+            "grantClues": [
+              {
+                "to": "role:cupbearer",
+                "clueId": "clue_bund_confirm",
+                "source": "Keller-Protokoll"
+              }
+            ]
+          },
+          "nextNodeId": "r5_schuldbuch"
+        },
+        {
+          "id": "r4a_truhe",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "truhe_aufbrechen"
+          },
+          "keyDecision": "Geheim-Truhe im Weinkeller aufgebrochen — Haus-Vorrat flog auf",
+          "impactWeight": 2,
+          "resolutionText": "Mit einer schweren Eisenstange sprengt ihr krachend das alte Vorhängeschloss. Im Inneren der Truhe liegen heimliche Rüstungs-Papiere — und ganz darunter ein zerrissener Schuldschein mit Kanzler Oswins unverkennbarem Siegel! Die Enthüllung sorgt für hitzige Blicke, während ihr entschlossen direkt zum Archiv aufbrecht.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": 10,
+            "misstrauenDelta": 10,
+            "setFlags": [
+              "depot_aufgedeckt"
+            ]
+          },
+          "nextNodeId": "r5_schuldbuch"
+        },
+        {
+          "id": "r4a_anselm",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "anselm_fragen"
+          },
+          "resolutionText": "Ihr lasst die Truhe unberührt und versprecht Bruder Anselm Schutz. Dankbar flüstert er, dass er kurz vor dem Bankett jemanden hastig Richtung Burgtor schleichen sah — Hauptmann Garret wisse genau, wer dort stand. Ihr eilt hoch zum Tor.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5
+          },
+          "nextNodeId": "r5_burgtor"
+        },
+        {
+          "id": "r4a_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Zwischen den Fässern verliert sich die Runde in misstrauischem Gemurmel. Bruder Anselm zieht sich in die Kapelle zurück und verweist nur knapp auf Hauptmann Garret am Burgtor. Die feuchte Kellerkälte kriecht allen unter die Mäntel.",
+          "stateChanges": {
+            "panikDelta": 5
+          },
+          "nextNodeId": "r5_burgtor"
+        }
+      ]
+    },
+    "r4_spaltung_saal": {
+      "id": "r4_spaltung_saal",
+      "round": 4,
+      "act": 2,
+      "title": "Spaltung im Thronsaal",
+      "publicNarrative": "Nach dem hitzigen ersten Tribunal liegt frostige, angespannte Stille über dem hohen Thronsaal. {{event:r3_accused|Die Hohen Häuser trauen einander kaum noch über den Weg.}} Oben auf der steinernen Empore mustert Hofdame Isolde kühl die zerstrittenen Fraktionen, während Kanzler Oswin sein in schweres Leder gebundenes Schuldbuch fest an die Brust drückt. Draußen im Burghof rufen plötzlich die Wachen am Burgtor nach frischen Fackeln. Ihr müsst jetzt wählen: Folgt ihr der Spur hinauf zu Hauptmann Garret oder zwingt ihr Kanzler Oswin endlich zu Antworten?",
+      "privateInsights": [
+        {
+          "requiresFlag": "zu_unrecht_beschuldigt",
+          "secretText": "Weil dich der Rat in Runde 3 zu Unrecht an den Pranger stellte, lässt dir Hofdame Isolde heimlich eine Botschaft zukommen: „Prüft Oswins Schuldbuch und achtet auf die Siegelringe!“"
+        },
+        {
+          "forRole": "cupbearer",
+          "secretText": "Immer wieder flüstern die Häuser deinen Namen. Du kannst dein Keller-Protokoll offen auf den Tisch legen (entlastet dich + Bund-Spur) oder es heimlich im Kamin verschwinden lassen."
+        }
+      ],
+      "drinkingHook": {
+        "type": "secret_pact",
+        "publicInstruction": "Hinter den schweren Samtvorhängen tauschen zwei Ratsherren still einen Siegel-Schwur aus. Niemand sonst erfährt, wer dahintersteckt.",
+        "privateInstruction": "Geheimer Schwur mit {{pactPartner}}: Bestätigt beide unauffällig (1 Schluck, 1 Joker oder stilles Handzeichen), um später eine wertvolle Hof-Info zu erhalten.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Stilles Handzeichen geben (statt Schluck)",
+        "onComplete": {
+          "grantPlayerFlags": [
+            {
+              "to": "hookTargets",
+              "flag": "pact_verbuendete"
+            }
+          ]
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Wohin zieht der gespaltene Kronrat als Nächstes: hinauf zu Hauptmann Garret ans Burgtor oder direkt an den Tisch von Kanzler Oswin?",
+        "choices": [
+          {
+            "id": "zu_garret",
+            "label": "Hinauf zum Burgtor gehen und Hauptmann Garret befragen"
+          },
+          {
+            "id": "zu_oswin",
+            "label": "Kanzler Oswin direkt mit seinem geheimen Schuldbuch konfrontieren"
+          },
+          {
+            "id": "mundschenk_protokoll_offen",
+            "label": "Geheim (Mundschenk): Keller-Protokoll offenlegen & Oswin unter Druck setzen",
+            "onlyForRole": "cupbearer",
+            "coverAs": "zu_oswin"
+          },
+          {
+            "id": "mundschenk_protokoll_weg",
+            "label": "Geheim (Mundschenk): Keller-Protokoll unbemerkt im Kamin verbrennen",
+            "onlyForRole": "cupbearer",
+            "coverAs": "zu_garret"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r4b_protokoll_offen",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "mundschenk_protokoll_offen"
+          },
+          "callbackHint": "Nach der hitzigen Runde 3 bricht das offengelegte Keller-Protokoll endlich das Misstrauen.",
+          "keyDecision": "Keller-Protokoll offen vorgelegt — Kanzler Oswin gerät unter Druck",
+          "impactWeight": 3,
+          "resolutionText": "Ein völlig unerwarteter Befreiungsschlag: Das versiegelte Keller-Protokoll landet offen mitten auf dem langen Eichentisch! Jeder einzelne Weinkrug des Abends ist sauber vermerkt, und bei einem bestimmten Eintrag zuckt Kanzler Oswin merklich zusammen. Schlagartig richten sich alle Blicke auf sein gehütetes Schuldbuch.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": -10,
+            "setFlags": [
+              "protokoll_offen"
+            ],
+            "grantClues": [
+              {
+                "to": "role:cupbearer",
+                "clueId": "clue_bund_confirm",
+                "source": "Keller-Protokoll"
+              }
+            ]
+          },
+          "nextNodeId": "r5_schuldbuch"
+        },
+        {
+          "id": "r4b_protokoll_weg",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "mundschenk_protokoll_weg"
+          },
+          "keyDecision": "Ein wichtiges Hof-Dokument verschwand heimlich im Kamin",
+          "impactWeight": 2,
+          "resolutionText": "Am großen Steinkamin knistert für einen kurzen Augenblick verbranntes rotes Wachs, doch im lauten Stimmengewirr des Thronsaals bemerkt niemand das verschwundene Pergament. Kanzler Oswin wirft einen kalten, argwöhnischen Seitenblick durch die Runde, während der unruhige Kronrat weiter in die Korridore drängt.",
+          "stateChanges": {
+            "misstrauenDelta": 10,
+            "setFlags": [
+              "protokoll_versteckt"
+            ]
+          },
+          "nextNodeId": "r5_schuldbuch"
+        },
+        {
+          "id": "r4b_garret",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "zu_garret"
+          },
+          "resolutionText": "Mit hochgezogenen Mänteln steigt ihr die frostigen, engen Steinstufen hinauf zum offenen Wehrgang über dem schweren Burgtor. Die Pechfackeln flackern wild im beißenden Schneewind, und Hauptmann Garret mustert die nahende Gruppe bereits mit strenger, wachsamer und zutiefst misstrauischer Miene.",
+          "stateChanges": {
+            "hinweiseDelta": 1
+          },
+          "nextNodeId": "r5_burgtor"
+        },
+        {
+          "id": "r4b_oswin",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "zu_oswin"
+          },
+          "resolutionText": "Geschlossen umstellt ihr den schweren, mit Pergamenten übersäten Schreibtisch von Kanzler Oswin. Seine blassen Finger ruhen fest auf dem eisernen Verschluss seines dicken Schuldbuchs. Mit eisiger, ungerührter Stimme verkündet er, dass er ohne klare Garantien des Kronrats keine einzige Seite öffnen wird.",
+          "stateChanges": {
+            "misstrauenDelta": 5
+          },
+          "nextNodeId": "r5_schuldbuch"
+        },
+        {
+          "id": "r4b_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Keine Fraktion im Thronsaal will auch nur einen Schritt nachgeben, während die Wachskerzen bedrohlich tiefer brennen. Schließlich folgt die Hälfte der Häuser murrend dem Vorschlag, erst einmal oben am kalten Burgtor bei Hauptmann Garret nach dem mysteriösen Abendboten zu fragen.",
+          "stateChanges": {
+            "panikDelta": 10
+          },
+          "nextNodeId": "r5_burgtor"
+        }
+      ]
+    },
+    "r5_burgtor": {
+      "id": "r5_burgtor",
+      "round": 5,
+      "act": 2,
+      "title": "Verhör am Burgtor",
+      "publicNarrative": "Oben am eisigen Wehrgang pfeift der scharfe Winterwind um die verschneiten Zinnen von Burg Rabenstein. Hauptmann Garret steht mit fest verschränkten Armen vor dem schweren Eisenhebel des Fallgitters und mustert den Kronrat prüfend von oben bis unten. Kurz vor dem Winter-Bankett ließ er einen geheimen Boten passieren — und dabei beobachtete er genau, wer unbemerkt aus dem Thronsaal schlich und an welche Tafel-Seite die Gestalt zurückkehrte. Direkt neben ihm führt die beschlagene Eisentür in die königliche Schatzkammer.",
+      "privateInsights": [
+        {
+          "requiresFlag": "aufruhr_start",
+          "secretText": "Weil in Runde 1 Aufruhr an den Toren ausbrach, hält Garret die Runde für einen kopflosen Mob. Ohne kluges Verhör verweigert er jede Aussage."
+        },
+        {
+          "requiresFlag": "saal_gesichert",
+          "secretText": "Garret hat eure ruhige Haltung in Runde 1 bemerkt — wenn ihr ihn jetzt respektvoll fragt, verrät er euch sofort die Tafel-Seite des Verräters."
+        },
+        {
+          "forRole": "inquisitor",
+          "secretText": "Deine große Szene: Mit deiner Verhör-Vollmacht entlockst du Hauptmann Garret ohne Streit die exakte Tafel-Seite — harte Bestätigung für dein Notizbuch!"
+        },
+        {
+          "forRole": "princess",
+          "secretText": "Mit deinem echten königlichen Siegel kannst du direkt neben Hauptmann Garret die versiegelte Schatzkammer öffnen und ein verstecktes, entscheidendes Beweisstück sichern."
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Gegen den eisigen Wind auf den Zinnen: Alle nehmen einen wärmenden Schluck (Wasser zählt genauso), setzen 1 Joker ein oder nennen kurz ihr verdächtigstes Haus.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Aktuellen Hauptverdacht in einem Satz nennen (statt Schluck)",
+        "onComplete": {
+          "panikDelta": -10
+        },
+        "onSkip": {
+          "panikDelta": 5
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Hauptmann Garret kennt den Weg des Verräters: Appelliert ihr ruhig an seine Ehre als Gardist oder droht ihr ihm mit sofortiger Absetzung?",
+        "choices": [
+          {
+            "id": "garret_ehre",
+            "label": "Ruhig an Hauptmann Garrets Treue zur Krone appellieren"
+          },
+          {
+            "id": "garret_drohen",
+            "label": "Garret hart mit dem Kerker wegen Pflichtverletzung drohen"
+          },
+          {
+            "id": "inquisitor_verhoer",
+            "label": "Geheim (Inquisitor): Garret unter Eid präzise verhören",
+            "onlyForRole": "inquisitor",
+            "coverAs": "garret_ehre"
+          },
+          {
+            "id": "prinzessin_siegel",
+            "label": "Geheim (Prinzessin): Königssiegel an der Schatzkammer öffnen",
+            "onlyForRole": "princess",
+            "coverAs": "garret_ehre"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r5a_inquisitor",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "inquisitor_verhoer"
+          },
+          "callbackHint": "Das geschliffene Verhör des Großinquisitors knackt Garrets Schweigen endgültig.",
+          "keyDecision": "Hauptmann Garret bezeugte unter Eid die Tafel-Seite des Täters",
+          "impactWeight": 3,
+          "resolutionText": "Unter zwei messerscharfen, gezielten Fragen des Großinquisitors gibt Hauptmann Garret schließlich seinen sturen Widerstand auf. Er salutiert steif im Schneewind und bestätigt ohne Zögern genau, zu welcher Tafel-Seite der Schatten nach dem Anschlag zurückkehrte. Ein starkes Beweisstück wandert direkt ins Notizbuch!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "setFlags": [
+              "garret_aussage"
+            ],
+            "grantClues": [
+              {
+                "to": "role:inquisitor",
+                "clueId": "clue_table_confirm",
+                "source": "Garret-Verhör"
+              }
+            ]
+          },
+          "nextNodeId": "r6_wandteppiche"
+        },
+        {
+          "id": "r5a_prinzessin",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "prinzessin_siegel"
+          },
+          "keyDecision": "Kronprinzessin öffnete die Schatzkammer und sicherte Beweise",
+          "impactWeight": 2,
+          "resolutionText": "Unbemerkt von den übrigen Häusern drückt die Kronprinzessin ihr königliches Siegel fest in das Eisenschloss der Schatzkammer. Auf dem Tisch liegt ein halb verbrannter Umschlag, der die Ring-Spur der Tatnacht klar bestätigt. Hauptmann Garret verneigt sich ehrfürchtig, als ihr wieder hinaustretet.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": [
+              "schatzkammer_geprueft"
+            ],
+            "grantClues": [
+              {
+                "to": "role:princess",
+                "clueId": "clue_ring_confirm",
+                "source": "Schatzkammer"
+              }
+            ]
+          },
+          "nextNodeId": "r6_wandteppiche"
+        },
+        {
+          "id": "r5a_ehre_gesichert",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "garret_ehre"
+          },
+          "conditions": [
+            {
+              "flag": "saal_gesichert"
+            }
+          ],
+          "callbackHint": "Weil ihr in Runde 1 im Thronsaal Ordnung gehalten habt, vertraut Hauptmann Garret dem Rat.",
+          "keyDecision": "Disziplin aus Runde 1 gewann Hauptmann Garrets Vertrauen",
+          "impactWeight": 3,
+          "resolutionText": "Hauptmann Garret blickt euch lange, prüfend ins Gesicht und nickt schließlich mit echtem Respekt. „Ihr habt im Thronsaal Haltung bewahrt — also verdient ihr die ganze Wahrheit.“ Ohne weitere Umschweife nennt er euch exakt die Tafel-Seite, an die der Unbekannte geflohen ist!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "setFlags": [
+              "garret_aussage"
+            ],
+            "grantClues": [
+              {
+                "to": "choosers:garret_ehre",
+                "clueId": "clue_table_confirm",
+                "source": "Hauptmann Garret"
+              }
+            ]
+          },
+          "nextNodeId": "r6_wandteppiche"
+        },
+        {
+          "id": "r5a_ehre_aufruhr",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "garret_ehre"
+          },
+          "callbackHint": "Weil in Runde 1 Aufruhr an den Toren herrschte, misstraut Garret euren Worten.",
+          "resolutionText": "Trotz eures Appells bleibt Garret kühl — er hat das Geschrei aus Runde 1 noch genau im Ohr. Er murmelt nur, die Wache bleibe auf Posten, und schlägt die schwere Tür zu. Unten im Saal erlöschen plötzlich mehrere Wandfackeln!",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 5
+          },
+          "nextNodeId": "r6_fackeln_aus"
+        },
+        {
+          "id": "r5a_drohen",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "garret_drohen"
+          },
+          "resolutionText": "Garret legt wütend die Hand an den Schwertknauf. „Droht der Garde noch einmal, und das Fallgitter bleibt bis zum Frühjahr zu!“ Er weist euch schroff ab — und als ihr zurückkehrt, sinkt der Thronsaal plötzlich in tiefes Dunkel.",
+          "stateChanges": {
+            "panikDelta": 15,
+            "misstrauenDelta": 10
+          },
+          "nextNodeId": "r6_fackeln_aus"
+        },
+        {
+          "id": "r5a_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Im schneidenden Nachtwind auf dem offenen Wehrgang verstrickt sich der uneinige Rat in bittere Wortgefechte. Hauptmann Garret dreht sich wortlos ab und sperrt den schweren Turmgang wieder ab. Als ihr zurück in die große Halle tretet, schlagen plötzlich mehrere Fackeln zischend aus.",
+          "stateChanges": {
+            "panikDelta": 10
+          },
+          "nextNodeId": "r6_fackeln_aus"
+        }
+      ]
+    },
+    "r5_schuldbuch": {
+      "id": "r5_schuldbuch",
+      "round": 5,
+      "act": 2,
+      "title": "Oswins Schuldbuch",
+      "publicNarrative": "Im engen, nach altem Pergament riechenden Archiv entriegelt Kanzler Oswin langsam die eiserne Schließe seines ledernen Schuldbuchs. Darin stehen jede heimliche Verpfändung, jeder politische Geheimvertrag und jede stille Erpressung am Hof von Burg Rabenstein. Doch eine ganze Seite wurde heute Abend mit einer scharfen Klinge herausgetrennt! Nur ein schmaler Papierstreifen hängt noch locker in der Bindung. Oswin mustert den Kronrat mit eisigen Augen — je nachdem, wie ihr jetzt vorgeht, öffnet er das Register oder schließt es für immer.",
+      "privateInsights": [
+        {
+          "requiresFlag": "protokoll_offen",
+          "secretText": "Weil in Runde 4 das Keller-Protokoll offengelegt wurde, weiß Oswin, dass der Mundschenk unschuldig ist — er bestätigt gleich Motiv und Bund!"
+        },
+        {
+          "requiresFlag": "protokoll_versteckt",
+          "secretText": "Weil in Runde 4 ein Dokument heimlich verschwand, lenkt Kanzler Oswin seinen Verdacht öffentlich auf den Mundschenk — Vorsicht vor dieser Falle!"
+        },
+        {
+          "forRole": "inquisitor",
+          "secretText": "Deine große Ermittlungs-Szene: Mit deiner Verhör-Vollmacht vergleichst du die frische Schnittkante direkt mit dem Haus-Register und sicherst dir die harte Bund-Bestätigung."
+        },
+        {
+          "forRole": "princess",
+          "secretText": "Mit deinem echten königlichen Siegel zwingst du Kanzler Oswin ohne Aufschub zur Herausgabe des versiegelten Haus-Registers — ein direkter, unbestreitbarer Beweis für den Kronrat."
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Waghalsiger Blick ins Archiv: Wer jetzt heimlich die Rückseite des Registers prüft (1 Schluck, 1 Joker oder laut ein anderes Haus am Tisch von seinem Verdacht freispricht), liest eine geheime Randnotiz.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Ein Haus am Tisch laut freisprechen (statt Schluck)",
+        "reward": {
+          "secretText": "Am Rand des Registers steht ein klarer Vermerk zum Motiv ({{case:motiveShort}}) — und das Kürzel des {{case:killer_bund}}!",
+          "grantFlag": "las_schuldbuch",
+          "grantClue": {
+            "clueId": "clue_bund_confirm",
+            "source": "Oswins Schuldbuch"
+          }
+        },
+        "onComplete": {
+          "misstrauenDelta": -5
+        },
+        "onSkip": {
+          "misstrauenDelta": 10
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Kanzler Oswins Schuldbuch liegt auf dem Pult: Sichert ihr ihm Straffreiheit für volle Wahrheit zu oder entreißt ihr ihm das Buch gewaltsam?",
+        "choices": [
+          {
+            "id": "oswin_handeln",
+            "label": "Oswin Diskretion zusichern und ruhig um das Register bitten"
+          },
+          {
+            "id": "buch_nehmen",
+            "label": "Das Schuldbuch ohne Verhandlung direkt vom Pult reißen"
+          },
+          {
+            "id": "inquisitor_register",
+            "label": "Geheim (Inquisitor): Schnittkante und Tinten-Spur mit Oswin abgleichen",
+            "onlyForRole": "inquisitor",
+            "coverAs": "oswin_handeln"
+          },
+          {
+            "id": "prinzessin_register",
+            "label": "Geheim (Prinzessin): Per Königssiegel das geheime Haus-Register einfordern",
+            "onlyForRole": "princess",
+            "coverAs": "oswin_handeln"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r5b_inquisitor",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "inquisitor_register"
+          },
+          "keyDecision": "Schnittkante im Schuldbuch enthüllte Motiv und Haus-Bund",
+          "impactWeight": 3,
+          "resolutionText": "Der Großinquisitor prüft ruhig die frische Schnittkante und hält sie ans Licht. Kanzler Oswin verneigt sich widerwillig und bestätigt sowohl das Motiv als auch den Bund des betroffenen Hauses. Mit klaren Fakten geht es zurück in den Saal.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": [
+              "garret_aussage"
+            ],
+            "grantClues": [
+              {
+                "to": "role:inquisitor",
+                "clueId": "clue_bund_confirm",
+                "source": "Oswins Schuldbuch"
+              }
+            ]
+          },
+          "nextNodeId": "r6_wandteppiche"
+        },
+        {
+          "id": "r5b_prinzessin",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "prinzessin_register"
+          },
+          "keyDecision": "Kronprinzessin sicherte das geheime Haus-Register per Dekret",
+          "impactWeight": 2,
+          "resolutionText": "Vor dem echten königlichen Siegel beugt sich widerwillig selbst der kalte Kanzler Oswin. Mit zusammengebissenen Zähnen öffnet er das geheime Nebenfach und überreicht das vollständige Haus-Register. Zusammen mit euren Notizen aus dem Saal zieht sich die Schlinge um den Verräter enger.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": [
+              "schatzkammer_geprueft"
+            ],
+            "grantClues": [
+              {
+                "to": "role:princess",
+                "clueId": "clue_bund_confirm",
+                "source": "Haus-Register"
+              }
+            ]
+          },
+          "nextNodeId": "r6_wandteppiche"
+        },
+        {
+          "id": "r5b_handeln_protokoll",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "oswin_handeln"
+          },
+          "conditions": [
+            {
+              "flag": "protokoll_offen"
+            }
+          ],
+          "callbackHint": "Weil in Runde 4 das Keller-Protokoll offengelegt wurde, packt Kanzler Oswin ohne Zögern aus.",
+          "keyDecision": "Offenes Protokoll brachte Kanzler Oswin zum Reden",
+          "impactWeight": 3,
+          "resolutionText": "Oswin schlägt das Lederbuch weit auf. „Da der Mundschenk sauber ist, bleibt nur ein Eintrag.“ Er zeigt die leere Seite der fehlenden Akte und nennt den Bund des erpressten Hauses. Ein klarer Treffer für die Ermittlung!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "grantClues": [
+              {
+                "to": "choosers:oswin_handeln",
+                "clueId": "clue_bund_confirm",
+                "source": "Kanzler Oswin"
+              }
+            ]
+          },
+          "nextNodeId": "r6_wandteppiche"
+        },
+        {
+          "id": "r5b_handeln",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "oswin_handeln"
+          },
+          "callbackHint": "Ohne das offene Protokoll aus Runde 4 bleibt Kanzler Oswin misstrauisch gegen den Mundschenk.",
+          "resolutionText": "Kanzler Oswin gibt nach langem Feilschen nur zögernd knappe Hinweise preis und wirft dabei einen langen, zweifelnden Seitenblick hinüber zum Mundschenk. Immerhin bleibt das enge Archiv ohne jeden Zwischenfall ruhig, und der Kronrat versammelt sich wieder im großen Thronsaal.",
+          "stateChanges": {
+            "misstrauenDelta": 5,
+            "grantClues": [
+              {
+                "to": "choosers:oswin_handeln",
+                "clueId": "clue_bund_confirm",
+                "source": "Kanzler Oswin"
+              }
+            ]
+          },
+          "nextNodeId": "r6_wandteppiche"
+        },
+        {
+          "id": "r5b_entreissen",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "buch_nehmen"
+          },
+          "resolutionText": "Beim hektischen Gerangel um das schwere, ledergebundene Schuldbuch kippt der große eiserne Kerzenleuchter krachend um! Helle Funken stieben über den kalten Steintisch, und im allgemeinen Durcheinander schlägt jemand im Nachbarsaal die Wandfackeln aus — plötzlich versinkt der halbe Hof im Dunkel!",
+          "stateChanges": {
+            "panikDelta": 15,
+            "misstrauenDelta": 10
+          },
+          "nextNodeId": "r6_fackeln_aus"
+        },
+        {
+          "id": "r5b_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Während der uneinige Kronrat lautstark über Kanzler Oswins unverschämte Forderungen streitet, schnappt die schwere eiserne Schließe des Schuldbuchs krachend wieder zu. Im selben Augenblick fegt ein eisiger Luftzug durch die weite Halle und löscht schlagartig die Hälfte aller Wandfackeln!",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 5
+          },
+          "nextNodeId": "r6_fackeln_aus"
+        }
+      ]
+    },
+    "r6_wandteppiche": {
+      "id": "r6_wandteppiche",
+      "round": 6,
+      "act": 2,
+      "title": "Hinter den Wandteppichen",
+      "publicNarrative": "Zurück im hohen Thronsaal ist die Luft inzwischen zum Schneiden dünn, und jedes Wort wiegt doppelt schwer. Als ihr eure bisherigen Funde gedanklich nebeneinanderlegt, platzt plötzlich ein offener Widerspruch auf — irgendjemand am langen Tisch hat ein gefälschtes Siegel oder eine falsche Spur in Umlauf gebracht! Gleichzeitig winkt Hofdame Isolde euch diskret hinter die schweren bestickten Wandteppiche: Sie hat kurz vor dem Bankett die geheime Übergabe beobachtet und dabei den Siegelring des Verräters ganz deutlich gesehen.",
+      "privateInsights": [
+        {
+          "requiresFlag": "falschspur_gestreut",
+          "secretText": "Warnung: Weil in Runde 2 am Thron manipuliert wurde, liegt garantiert mindestens eine Falschspur im Umlauf! Prüfe genau, wer dir welche Karte gezeigt hat."
+        },
+        {
+          "requiresFlag": "pact_verbuendete",
+          "secretText": "Euer geheimer Schwur aus Runde 4 zahlt sich aus! Eine treue Magd flüstert dir sicher zu: Der Verräter trägt zweifelsfrei einen {{case:killer_ring}}."
+        },
+        {
+          "forRole": "assassin",
+          "secretText": "Der Kronrat kommt dir gefährlich nahe! Mit deiner geheimen Option kannst du jetzt das entscheidende Blatt aus dem Rats-Protokoll im Kamin verbrennen."
+        },
+        {
+          "forRole": "captain",
+          "secretText": "Deine Spezialszene: Prüfe heimlich dein Wissen aus der Waffenkammer und sichere die bestätigte Ring-Spur, ohne dein eigenes Depot zu verraten!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "interrogation_bailout",
+        "targets": "suspect",
+        "publicInstruction": "Siegel-Probe vor dem Rat: {{hookTarget}} steht im Kreuzfeuer — 1 Schluck (oder Joker / eine direkte Frage eines Hauses ehrlich beantworten) dämpft den Argwohn.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Eine direkte Frage der Runde ehrlich beantworten",
+        "onComplete": {
+          "misstrauenDelta": -5
+        },
+        "onSkip": {
+          "misstrauenDelta": 10
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Halbzeit im Kronrat: Gleicht ihr jetzt offen alle Widersprüche im Notizbuch ab oder holt ihr sofort Hofdame Isoldes Aussage zum Siegelring ein?",
+        "choices": [
+          {
+            "id": "widersprueche_klaeren",
+            "label": "Offen alle bisherigen Spuren und Widersprüche an der Tafel abgleichen"
+          },
+          {
+            "id": "isolde_hoeren",
+            "label": "Hofdame Isolde sofort hinter dem Wandteppich befragen"
+          },
+          {
+            "id": "attentaeter_blatt_verbrennen",
+            "label": "Geheim (Attentäter): Entscheidendes Protokoll-Blatt heimlich vernichten",
+            "onlyForRole": "assassin",
+            "coverAs": "widersprueche_klaeren"
+          },
+          {
+            "id": "marschall_waffenkammer",
+            "label": "Geheim (Löwenstein): Ring-Spur diskret aus der Waffenkammer bestätigen",
+            "onlyForRole": "captain",
+            "coverAs": "isolde_hoeren"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r6a_blatt_verbrannt",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "attentaeter_blatt_verbrennen"
+          },
+          "callbackHint": "Weil schon in Runde 2 ein falsches Siegel gestreut wurde, schürt das fehlende Blatt jetzt offenes Misstrauen.",
+          "keyDecision": "Wichtiges Rats-Protokoll verschwand spurlos im Kamin",
+          "impactWeight": 3,
+          "resolutionText": "Als jemand die versiegelte Rats-Rolle auf dem Tisch aufschlägt, fehlt ausgerechnet das entscheidende Blatt mit den Zeugenaussagen der langen Tafel! Im offenen Kamin glimmt noch frische graue Asche. Die Beweislast schrumpft gefährlich — doch Hofdame Isolde flüstert dem Großinquisitor immerhin ihre Ring-Beobachtung zu.",
+          "stateChanges": {
+            "hinweiseDelta": -1,
+            "misstrauenDelta": 15,
+            "setFlags": [
+              "akte_verbrannt"
+            ],
+            "grantClues": [
+              {
+                "to": "role:inquisitor",
+                "clueId": "clue_ring_confirm",
+                "source": "Hofdame Isolde"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schwur_kronrat"
+        },
+        {
+          "id": "r6a_marschall",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "marschall_waffenkammer"
+          },
+          "keyDecision": "Haus Löwenstein sicherte diskret die bestätigte Siegelring-Spur",
+          "impactWeight": 2,
+          "resolutionText": "Routiniert, rasch und völlig lautlos holt Haus Löwenstein den fehlenden Beweis aus der streng bewachten Waffenkammer, ohne dabei das eigene Geheim-Depot preiszugeben. Die dritte Spur-Säule steht jetzt auf felsenfestem Grund — die Spannung vor dem großen Schwur erreicht ihren Höhepunkt.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": [
+              "marschall_beweis"
+            ],
+            "grantClues": [
+              {
+                "to": "role:captain",
+                "clueId": "clue_ring_confirm",
+                "source": "Waffenkammer"
+              },
+              {
+                "to": "role:inquisitor",
+                "clueId": "clue_ring_confirm",
+                "source": "Hofdame Isolde"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schwur_kronrat"
+        },
+        {
+          "id": "r6a_isolde",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "isolde_hoeren"
+          },
+          "resolutionText": "Hofdame Isolde hebt entschlossen das Kinn und spricht endlich klar und ohne Zögern: Hinter dem schweren Wandteppich sah sie deutlich den Siegelring des Verräters, als {{case:evidenceObject}} heimlich weitergereicht wurde. Wer jetzt alle drei Hof-Merkmale geschickt verbindet, kennt den wahren Namen!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "grantClues": [
+              {
+                "to": "choosers:isolde_hoeren",
+                "clueId": "clue_ring_confirm",
+                "source": "Hofdame Isolde"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schwur_kronrat"
+        },
+        {
+          "id": "r6a_abgleich",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "widersprueche_klaeren"
+          },
+          "resolutionText": "In aller Ruhe legt ihr jede einzelne Behauptung nebeneinander und bohrt unerbittlich bei jedem kleinen Riss in den Geschichten nach. Die Runde wirkt geschlossener als je zuvor — und im Vorbeigehen nickt Hofdame Isolde dem Großinquisitor diskret ihre sichere Bestätigung zum Siegelring zu.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "grantClues": [
+              {
+                "to": "role:inquisitor",
+                "clueId": "clue_ring_confirm",
+                "source": "Hofdame Isolde"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schwur_kronrat"
+        },
+        {
+          "id": "r6a_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Zwei hitzige Debatten kreuzen sich lautstark quer über die lange Eichentafel, und niemand hält die entscheidenden Widersprüche geordnet fest. Immerhin steckt Hofdame Isolde dem Großinquisitor im Schatten heimlich ihre Ring-Spur zu, bevor die große Saalglocke zum großen Schwur läutet.",
+          "stateChanges": {
+            "panikDelta": 5,
+            "grantClues": [
+              {
+                "to": "role:inquisitor",
+                "clueId": "clue_ring_confirm",
+                "source": "Hofdame Isolde"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schwur_kronrat"
+        }
+      ]
+    },
+    "r6_fackeln_aus": {
+      "id": "r6_fackeln_aus",
+      "round": 6,
+      "act": 2,
+      "title": "Fackeln erlöschen",
+      "publicNarrative": "Fast alle Wandfackeln im weiten Thronsaal sind schlagartig erloschen! Nur noch die dunkle, rote Glut im großen Steinkamin wirft riesige, unruhig zitternde Schatten über die hohen Wappenbanner der Adelshäuser. Schnelle Stiefelschritte hasten an den kalten Säulen entlang, ein schwerer Zinnbecher poltert scheppernd über die Fliesen — und jemand ruft heiser, das Rats-Protokoll sei vom Tisch verschwunden! In dieser Finsternis kann der Verräter erneut zuschlagen, doch wer kühlen Kopf bewahrt, erkennt im Feuerschein ein entscheidendes Blitzen.",
+      "privateInsights": [
+        {
+          "requiresFlag": "alibi_gewaehrt",
+          "secretText": "Dein Ansehen aus Runde 3 schützt dich im Dunkeln — doch direkt neben dir flüstert jemand hastig und streift mit einem harten Ring an der Tischkante."
+        },
+        {
+          "requiresFlag": "pact_verbuendete",
+          "secretText": "Dein Verbündeter aus Runde 4 drückt dir im Dunkeln kurz den Arm und flüstert sicher zu: Der Attentäter trägt eindeutig einen {{case:killer_ring}}!"
+        },
+        {
+          "forRole": "assassin",
+          "secretText": "Perfekte Deckung im Dunkeln! Mit deiner geheimen Aktion wirfst du jetzt das Rats-Protokoll in die Kaminglut und drückst die Beweislast."
+        },
+        {
+          "forRole": "captain",
+          "secretText": "In dieser Finsternis kennst du jeden Stein und jeden Gang der Burg — nutze deine geheime Aktion, um rasch den Ring-Beweis in der Waffenkammer sicherzustellen."
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Standhaft im Dunkeln: Wer jetzt nicht zurückweicht (1 Schluck, 1 Joker oder still bis 5 zählen und danach ein verdächtiges Haus benennen), sieht ein kurzes Aufblitzen.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Still bis 5 zählen und ein Haus benennen",
+        "reward": {
+          "secretText": "Im schwachen Schein der Kaminglut blitzt an der Hand des Schattens unverkennbar ein {{case:killer_ring}} auf!",
+          "grantFlag": "sah_ring_blitzen",
+          "grantClue": {
+            "clueId": "clue_ring_confirm",
+            "source": "Kaminglut"
+          }
+        },
+        "onComplete": {
+          "panikDelta": -10
+        },
+        "onSkip": {
+          "panikDelta": 15
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Kaum noch Licht, scharrende Schritte im Saal: Verriegelt ihr alle Saaltüren oder entzündet ihr gemeinsam sofort die großen Wandfackeln neu?",
+        "choices": [
+          {
+            "id": "saaltueren_sperren",
+            "label": "Sofort alle Ausgänge blockieren, bis die Wache Licht bringt"
+          },
+          {
+            "id": "fackeln_zuenden",
+            "label": "Gemeinsam an der Kaminglut neue Fackeln entzünden"
+          },
+          {
+            "id": "attentaeter_blatt_verbrennen",
+            "label": "Geheim (Attentäter): Im Dunkeln das Protokoll in die Glut werfen",
+            "onlyForRole": "assassin",
+            "coverAs": "saaltueren_sperren"
+          },
+          {
+            "id": "marschall_waffenkammer",
+            "label": "Geheim (Löwenstein): Im Dunkeln den Beweis aus der Waffenkammer holen",
+            "onlyForRole": "captain",
+            "coverAs": "fackeln_zuenden"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r6b_verbrannt",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "attentaeter_blatt_verbrennen"
+          },
+          "callbackHint": "In der Finsternis konnte der Attentäter unbemerkt Beweise im Kamin vernichten.",
+          "keyDecision": "Im Fackel-Ausfall wurden Rats-Beweise im Kamin verbrannt",
+          "impactWeight": 3,
+          "resolutionText": "Als nach endlosen Sekunden endlich neue Pechfackeln aufflammen, kräuselt sich im Steinkamin frische, schwarze Pergamentasche. Das komplette Rats-Protokoll ist unwiederbringlich verloren! Die Stimmung im Saal kocht — doch Hofdame Isolde flüstert dem Großinquisitor immerhin ihre sichere Ring-Beobachtung ins Ohr.",
+          "stateChanges": {
+            "hinweiseDelta": -1,
+            "panikDelta": 10,
+            "misstrauenDelta": 15,
+            "setFlags": [
+              "akte_verbrannt"
+            ],
+            "grantClues": [
+              {
+                "to": "role:inquisitor",
+                "clueId": "clue_ring_confirm",
+                "source": "Hofdame Isolde"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schwur_kronrat"
+        },
+        {
+          "id": "r6b_marschall",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "marschall_waffenkammer"
+          },
+          "resolutionText": "Noch ehe die ersten frischen Fackeln wieder brennen, kehrt Haus Löwenstein vollkommen lautlos aus der dunklen Waffenkammer zurück — mit der bestätigten Ring-Spur sicher im eigenen Wappenrock verborgen. Warmes Licht flutet den Thronsaal, und die Häuser sammeln sich schwer atmend.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": [
+              "marschall_beweis"
+            ],
+            "grantClues": [
+              {
+                "to": "role:captain",
+                "clueId": "clue_ring_confirm",
+                "source": "Waffenkammer"
+              },
+              {
+                "to": "role:inquisitor",
+                "clueId": "clue_ring_confirm",
+                "source": "Hofdame Isolde"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schwur_kronrat"
+        },
+        {
+          "id": "r6b_fackeln",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "fackeln_zuenden"
+          },
+          "resolutionText": "Schulter an Schulter entzündet ihr an der Glut neue Fackeln und erhellt jeden Winkel der Halle! Die Panik weicht, und auf dem Steinboden nahe der Empore entdeckt ihr eine feine Schramme vom Siegelring des Verräters.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -10,
+            "grantClues": [
+              {
+                "to": "choosers:fackeln_zuenden",
+                "clueId": "clue_ring_confirm",
+                "source": "Hallen-Fund"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schwur_kronrat"
+        },
+        {
+          "id": "r6b_tueren",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "saaltueren_sperren"
+          },
+          "resolutionText": "Entschlossen stemmt ihr euch im stockfinsteren Saal gegen die schweren Eichentüren, bis Hauptmann Garret endlich mit frischen Fackeln und zwei Wachen eintritt. Niemand konnte aus dem Gewölbe fliehen, doch der tiefe Argwohn zwischen den Hohen Häusern hängt schwer im Raum.",
+          "stateChanges": {
+            "misstrauenDelta": 10,
+            "grantClues": [
+              {
+                "to": "role:inquisitor",
+                "clueId": "clue_ring_confirm",
+                "source": "Hofdame Isolde"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schwur_kronrat"
+        },
+        {
+          "id": "r6b_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Wütende, kaum zuzuordnende Rufe hallen durch die dunkle Halle, während schwere Silberbecher scheppernd über den kalten Steinboden rollen. Erst nach quälenden Minuten kehrt das warme Fackellicht zurück — und die misstrauischen Häuser rücken angespannt zum großen Schwur zusammen.",
+          "stateChanges": {
+            "panikDelta": 10,
+            "grantClues": [
+              {
+                "to": "role:inquisitor",
+                "clueId": "clue_ring_confirm",
+                "source": "Hofdame Isolde"
+              }
+            ]
+          },
+          "nextNodeId": "r7_schwur_kronrat"
+        }
+      ]
+    },
+    "r7_schwur_kronrat": {
+      "id": "r7_schwur_kronrat",
+      "round": 7,
+      "act": 2,
+      "title": "Schwur vor dem Kronrat",
+      "publicNarrative": "Die große eiserne Turmuhr von Burg Rabenstein schlägt mit dunklem Klang elf — noch genau eine Stunde bleibt bis zum offiziellen Urteil des Kronrats! Mitten im fackelbeleuchteten Saal wird {{suspect|der Hauptverdächtige}} vor die versammelten Hohen Häuser gerufen. Alle vergleichen jetzt hochkonzentriert Tafel-Seite, Haus-Bund, Siegelring und ihre privaten Notizbuch-Einträge. Doch gleich neben der schmalen Seitenpforte hängt unbewacht das lange Seil der Sturmglocke. Wer diesen Kronrat im offenen Aufstand der Häuser sprengen will, hat genau jetzt seine Chance.",
+      "privateInsights": [
+        {
+          "forRole": "conspirator",
+          "secretText": "Dein großer Augenblick! Zieh heimlich an der Sturmglocke — das stürzt die Burg in offenen Aufstand, treibt die Panik hoch und gibt dir eine zweite Falschspur fürs Finale!"
+        },
+        {
+          "forRole": "assassin",
+          "secretText": "Falls deine gefälschte Siegel-Karte noch ungeteilt im Notizbuch liegt, nutze jetzt den Moment, bevor in Akt III alle Beweise offen verglichen werden."
+        },
+        {
+          "requiresFlag": "r3_taeter_verdacht",
+          "secretText": "Bleib standhaft: Schon im ersten Tribunal wart ihr auf der heißen Spur — lass dich jetzt nicht durch plötzliche Unruhe vom Ziel abbringen!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Bürgschaft der Häuser: Wer jetzt offen Position bezieht (1 Schluck, 1 Joker oder laut ein Haus nennt, für das er bürgt), beruhigt den Kronrat.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Laut für ein Haus am Tisch bürgen (statt Schluck)",
+        "reward": {
+          "secretText": "Dein klarer Schwur verschafft dir Gehör — im Finale wiegt deine Stimme am Tisch besonders schwer.",
+          "grantFlag": "buergschaft_gesetzt"
+        },
+        "onComplete": {
+          "misstrauenDelta": -5
+        },
+        "onSkip": {
+          "misstrauenDelta": 5
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Vor dem letzten Akt: Prüft ihr den Schwur von {{suspect|der verdächtigsten Person}} gnadenlos nach oder sichert ihr zuerst den Saal gegen einen Aufstand?",
+        "choices": [
+          {
+            "id": "schwur_pruefen",
+            "label": "Alibi und Schwur von {{suspect|der verdächtigen Person}} genau prüfen"
+          },
+          {
+            "id": "halle_sichern",
+            "label": "Glockenseil und Wachen sichern, um Frieden im Saal zu wahren"
+          },
+          {
+            "id": "komplize_sturmglocke",
+            "label": "Geheim (Schatten-Rat): Sturmglocke läuten & zweite Falschspur legen",
+            "onlyForRole": "conspirator",
+            "coverAs": "halle_sichern"
+          },
+          {
+            "id": "attentaeter_hetze",
+            "label": "Geheim (Attentäter): Fehde der Häuser anheizen und Aufruhr schüren",
+            "onlyForRole": "assassin",
+            "coverAs": "schwur_pruefen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r7_sturmglocke",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "komplize_sturmglocke"
+          },
+          "callbackHint": "Ein Schatten-Rat hat heimlich die Sturmglocke geläutet und die Häuser gegeneinander aufgehetzt!",
+          "keyDecision": "Geläutete Sturmglocke stürzte Burg Rabenstein in offenen Aufstand",
+          "impactWeight": 3,
+          "resolutionText": "Dröhnende, unheilvolle Schläge der großen Sturmglocke zerreißen schlagartig die kalte Winternacht! Draußen im verschneiten Burghof ziehen bewaffnete Gefolgsleute der Häuser blank, und im Thronsaal fliegen Becher klirrend zu Boden. Jemand hat den Rat sabotiert — Akt III beginnt mitten im Aufstand!",
+          "stateChanges": {
+            "panikDelta": 20,
+            "misstrauenDelta": 10,
+            "setFlags": [
+              "sturmglocke_gelaeutet"
+            ],
+            "grantClues": [
+              {
+                "to": "role:conspirator",
+                "clueId": "clue_fake_conspirator",
+                "source": "Glockenturm"
+              }
+            ]
+          },
+          "nextNodeId": "r8_aufstand"
+        },
+        {
+          "id": "r7_hetze",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "attentaeter_hetze"
+          },
+          "conditions": [
+            {
+              "var": "panik",
+              "atLeast": 45
+            }
+          ],
+          "keyDecision": "Alte Haus-Fehden brachen kurz vor dem Urteil offen aus",
+          "impactWeight": 3,
+          "resolutionText": "Ein einziger giftiger, geschickt platzierter Zwischenruf weckt eine jahrzehntealte Blutfehde zwischen den Häusern! Zwei Ratsherren springen mit geballten Fäusten auf, draußen schlägt die Wache lautstark Alarm. Die mühsame Ordnung im Kronrat zerbricht — Akt III beginnt im offenen Aufruhr.",
+          "stateChanges": {
+            "panikDelta": 20,
+            "misstrauenDelta": 10
+          },
+          "nextNodeId": "r8_aufstand"
+        },
+        {
+          "id": "r7_panik_hoch",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "schwur_pruefen"
+          },
+          "conditions": [
+            {
+              "var": "panik",
+              "atLeast": 65
+            }
+          ],
+          "callbackHint": "Weil die Unruhe im Saal bereits gefährlich hoch war, kippt das Verhör in einen Aufstand.",
+          "resolutionText": "Eure bohrenden Fragen treffen auf offene, ungebremste Wut an der langen Tafel. Noch bevor der feierliche Schwur überhaupt geprüft ist, drängen bewaffnete Knappen lärmend an die Saaltüren. Die gesamte Burg steht vor dem Bürgerkrieg — ihr müsst erst den Aufstand bändigen!",
+          "stateChanges": {
+            "panikDelta": 10,
+            "misstrauenDelta": 10
+          },
+          "nextNodeId": "r8_aufstand"
+        },
+        {
+          "id": "r7_schwur",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "schwur_pruefen"
+          },
+          "callbackHint": "Weil ihr in Runde 3 auf {{suspect|einen klaren Namen}} gesetzt habt, zeigen sich jetzt feine Lücken.",
+          "keyDecision": "Widersprüche im Schwur vor dem Finale offengelegt",
+          "impactWeight": 2,
+          "resolutionText": "Ruhig und unerbittlich legt der Kronrat die Hof-Merkmale und Zeitpunkte nebeneinander. Das Raunen verebbt, der Saal gewinnt seine Würde zurück. Noch zwei Runden bis zum Schafott — Zeit, alle Beweise offen vor dem Thron zu prüfen.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5
+          },
+          "nextNodeId": "r8_beweise_thron"
+        },
+        {
+          "id": "r7_sichern",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "halle_sichern"
+          },
+          "resolutionText": "Zwei besonnene, ruhige Ratsherren sichern ohne Aufhebens das lange Glockenseil und beruhigen die angespannte Garde an den hohen Pforten. Kein Tumult, keine Eskalation, kein Blutvergießen! In gespannter, klarer Stille versammeln sich die Hohen Häuser vor dem leeren Thron zum Finale.",
+          "stateChanges": {
+            "panikDelta": -15
+          },
+          "nextNodeId": "r8_beweise_thron"
+        },
+        {
+          "id": "r7_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Zwischen scharfen Seitenblicken, halben Schwüren und unterdrücktem Murren verstreicht die vorletzte Stunde der Nacht. Immerhin bleiben draußen im Hof die Schwerter in den Scheiden — nun ruft die kleine Ratsglocke alle Häuser zum letzten Beweisabgleich vor den Thron.",
+          "stateChanges": {
+            "panikDelta": 5
+          },
+          "nextNodeId": "r8_beweise_thron"
+        }
+      ]
+    },
+    "r8_beweise_thron": {
+      "id": "r8_beweise_thron",
+      "round": 8,
+      "act": 3,
+      "title": "Beweise vor dem Thron",
+      "publicNarrative": "Vor dem leeren, mit schwarzem Samt verhängten Thron König Aldrics liegen nun alle bisherigen Fakten des langen Abends ausgebreitet. Das wahre Motiv ist klar entschlüsselt: {{case:motiveShort}}, eiskalt ausgeführt durch {{case:weaponShort}}. Jetzt zählen keine höfischen Floskeln und leeren Beteuerungen mehr, sondern nur noch eure drei harten Hof-Merkmale: Tafel-Seite, Bund und Siegelring. Doch eine einzige unentdeckte Fälschung oder ein fehlendes Dokument kann den Kronrat auf den letzten Metern noch zu einem bitteren Fehlurteil verleiten.",
+      "privateInsights": [
+        {
+          "requiresFlag": "akte_verbrannt",
+          "secretText": "Weil in Runde 6 das komplette Rats-Protokoll im Kamin verbrannt wurde, fehlt ein wichtiges Dokument — vergleicht jetzt umso genauer eure privaten Notizbuch-Karten!"
+        },
+        {
+          "requiresFlag": "garret_aussage",
+          "secretText": "Dank eurer klugen Ermittlung in Runde 5 steht das Fundament: Ihr habt genug Rückhalt, um den Verräter wasserdicht zu überführen."
+        },
+        {
+          "forRole": "jester",
+          "secretText": "Deine große Bühne! Wähle deine geheime Spott-Enthüllung, um Hofdame Isolde vor dem ganzen Rat aus der Reserve zu locken — das erfüllt dein Ziel und bringt eine starke Spur!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Letzter Trunk vor dem Urteil: Alle heben den Becher auf die Wahrheit (1 Schluck — Wasser zählt genauso), setzen 1 Joker ein oder nennen das eine Täter-Merkmal, das feststeht.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Ein sicheres Täter-Merkmal laut nennen (statt Schluck)",
+        "onComplete": {
+          "panikDelta": -10
+        },
+        "onSkip": {
+          "panikDelta": 5
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Noch zwei Runden bis zum Urteil: Gleicht ihr alle drei Wappen-Säulen gemeinsam vor dem Thron ab oder lasst ihr schon das königliche Urteils-Siegel vorbereiten?",
+        "choices": [
+          {
+            "id": "saeulen_abgleichen",
+            "label": "Tafel, Bund und Siegelring offen vor dem Kronrat abgleichen"
+          },
+          {
+            "id": "urteil_vorbereiten",
+            "label": "Das offizielle Urteils-Pergament für den Kronrat aufsetzen"
+          },
+          {
+            "id": "narr_spottgedicht",
+            "label": "Geheim (Hofnarr): Spott-Enthüllung — Hofdame Isolde vor allen entlarven",
+            "onlyForRole": "jester",
+            "coverAs": "saeulen_abgleichen"
+          },
+          {
+            "id": "attentaeter_zweifel",
+            "label": "Geheim (Attentäter): Gezielten Zweifel an den Zeugen säen",
+            "onlyForRole": "assassin",
+            "coverAs": "urteil_vorbereiten"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r8a_narr",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "narr_spottgedicht"
+          },
+          "keyDecision": "Spott-Gedicht des Hofnarrs sprengte das letzte höfische Schweigen",
+          "impactWeight": 3,
+          "resolutionText": "Mit klimpernden Schellen springt der Hofnarr auf die Tafel und reimt Wort für Wort den belauschten Hofskandal herunter! Hofdame Isolde verliert die Fassung und bestätigt Motiv samt Spur. Der ganze Kronrat starrt verblüfft — ein genialer Coup!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": -5,
+            "setFlags": [
+              "skandal_enthuellt"
+            ],
+            "grantClues": [
+              {
+                "to": "role:jester",
+                "clueId": "clue_table_confirm",
+                "source": "Spott-Enthüllung"
+              }
+            ]
+          },
+          "nextNodeId": "r9_letzte_anhoerung"
+        },
+        {
+          "id": "r8a_eskalation",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "attentaeter_zweifel"
+          },
+          "conditions": [
+            {
+              "var": "panik",
+              "atLeast": 55
+            }
+          ],
+          "resolutionText": "Ein geschliffener, giftiger Einwand reißt mitten im Beweisabgleich tief sitzende Wunden zwischen den verfeindeten Häusern wieder auf. Schwerter rasseln aus den Scheiden, Wachen stürmen an die hohen Pforten, und plötzlich droht das schwere Fallgitter im Tumult endgültig zu fallen!",
+          "stateChanges": {
+            "panikDelta": 20,
+            "misstrauenDelta": 15
+          },
+          "nextNodeId": "r9_fallgitter"
+        },
+        {
+          "id": "r8a_abgleichen",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "saeulen_abgleichen"
+          },
+          "resolutionText": "Stück für Stück fügt der versammelte Kronrat alle harten Fakten zusammen: Tafel-Seite, geheimer Bund und echter Siegelring. Wer bisher allzu still im Schatten der Säulen saß, gerät nun spürbar unter den Druck der Blicke. Eine letzte Anhörung bleibt vor dem Urteil am Schafott.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5
+          },
+          "nextNodeId": "r9_letzte_anhoerung"
+        },
+        {
+          "id": "r8a_urteil",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "urteil_vorbereiten"
+          },
+          "resolutionText": "Mit ruhiger, geordneter Hand werden jedes Siegel, jede Zeugenaussage und jeder genaue Zeitpunkt sauber auf frischem Pergament gebannt. Diese klare Ordnung beruhigt selbst die unruhigsten Häuser im Saal. Gleich beginnt die letzte gemeinsame Anhörung vor der endgültigen Abstimmung.",
+          "stateChanges": {
+            "panikDelta": -10,
+            "misstrauenDelta": -5
+          },
+          "nextNodeId": "r9_letzte_anhoerung"
+        },
+        {
+          "id": "r8a_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Noch einmal prallen erhitzte Stimmen und späte Rechtfertigungen im hohen Steinsaal aufeinander. Niemand will sein eigenes Haus vorschnell vor dem Hof bloßstellen, während draußen auf den Zinnen die Nachtwache bereits die nahende zwölfte Stunde ankündigt. Jede einzelne Minute zählt!",
+          "stateChanges": {
+            "panikDelta": 5,
+            "misstrauenDelta": 5
+          },
+          "nextNodeId": "r9_letzte_anhoerung"
+        }
+      ]
+    },
+    "r8_aufstand": {
+      "id": "r8_aufstand",
+      "round": 8,
+      "act": 3,
+      "title": "Aufstand der Häuser",
+      "publicNarrative": "Kaltes Eisen klirrt laut im verschneiten Burghof! Bewaffnete Bannerträger der Hohen Häuser drängen immer heftiger gegen die verschlossenen Flügeltüren des Thronsaals, während im hohen Gewölbe wütende Rufe nach sofortiger Rache und Blut erschallen. Wenn die Unruhe auch nur noch ein kleines Stück weiter wächst, versinkt Burg Rabenstein im offenen Bürgerkrieg — und der Attentäter entkommt unerkannt durch das Nordtor! Ihr müsst jetzt die Schwerter wieder in die Scheiden zwingen, ohne die Spur zum Verräter zu verlieren.",
+      "privateInsights": [
+        {
+          "requiresFlag": "depot_aufgedeckt",
+          "secretText": "Weil in Runde 4 das Geheim-Depot im Weinkeller aufflog, misstraut jetzt jedes Haus den Waffen der anderen — die Panik steigt gefährlich schnell!"
+        },
+        {
+          "forRole": "jester",
+          "secretText": "Im Getümmel achtet niemand auf dich: Mit deiner geheimen Option schnappst du dir die letzte versteckte Urkunde vom Thron und rettest deine Enthüllung!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Ruf nach Frieden: Wer jetzt entschlossen zwischen die Streitenden tritt (1 Schluck, 1 Joker oder laut eine kurze Friedens-Ansage an die Runde macht), senkt die Unruhe deutlich!",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Kurze Friedens-Ansage an den Tisch machen (statt Schluck)",
+        "onComplete": {
+          "panikDelta": -15
+        },
+        "onSkip": {
+          "panikDelta": 10
+        }
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 150,
+        "discussionPrompt": "Die Burg droht im Bürgerkrieg zu zerreißen: Helft ihr Hauptmann Garret sofort, die Tore zu sichern, oder nutzt ihr das Gedränge für eine letzte Durchsuchung?",
+        "choices": [
+          {
+            "id": "ordnung_rufen",
+            "label": "Gemeinsam mit Hauptmann Garret die Häuser beruhigen und Frieden erzwingen"
+          },
+          {
+            "id": "kammern_stuermen",
+            "label": "Trotz Aufruhr die Gemächer der Häuser nach dem Gift durchsuchen"
+          },
+          {
+            "id": "narr_chaos_coup",
+            "label": "Geheim (Hofnarr): Im Tumult die letzte versteckte Urkunde retten",
+            "onlyForRole": "jester",
+            "coverAs": "ordnung_rufen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r8b_narr",
+          "trigger": {
+            "type": "choice_selected_by_any",
+            "choiceId": "narr_chaos_coup"
+          },
+          "keyDecision": "Hofnarr rettete mitten im Aufstand die entscheidende Urkunde",
+          "impactWeight": 3,
+          "resolutionText": "Während Banner fallen, schlüpft der Hofnarr blitzschnell unter den Thron, rettet die herausgerissene Schuldbuch-Seite und lacht so schrill auf, dass selbst die Wachen verdutzt innehalten! Die schlimmste Wut verraucht, und ein klares Indiz liegt vor.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -10,
+            "setFlags": [
+              "skandal_enthuellt"
+            ],
+            "grantClues": [
+              {
+                "to": "role:jester",
+                "clueId": "clue_bund_confirm",
+                "source": "Chaos-Fund"
+              }
+            ]
+          },
+          "nextNodeId": "r9_letzte_anhoerung"
+        },
+        {
+          "id": "r8b_frieden",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "ordnung_rufen"
+          },
+          "conditions": [
+            {
+              "var": "panik",
+              "atMost": 69
+            }
+          ],
+          "keyDecision": "Gemeinsamer Appell bändigte den Aufstand der Häuser rechtzeitig",
+          "impactWeight": 2,
+          "resolutionText": "Mit fester, unerschrockener Stimme gebietet ihr den aufgebrachten Bannerträgern an den Türen Einhalt. Hauptmann Garret senkt erleichtert seine Hellebarde, und die gezogenen Schwerter gleiten klirrend zurück in die Scheiden. Burg Rabenstein ist vorerst vor dem Bürgerkrieg gerettet — nun bleibt eine letzte Anhörung.",
+          "stateChanges": {
+            "panikDelta": -15
+          },
+          "nextNodeId": "r9_letzte_anhoerung"
+        },
+        {
+          "id": "r8b_knapp",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "ordnung_rufen"
+          },
+          "resolutionText": "Ihr stemmt euch verzweifelt gegen die Wut der Häuser, doch die Unruhe war bereits zu groß. Draußen knarrt die Winde des Fallgitters bedrohlich — in Runde 9 entscheidet sich, ob die Burg überhaupt noch zu halten ist!",
+          "stateChanges": {
+            "panikDelta": -5
+          },
+          "nextNodeId": "r9_fallgitter"
+        },
+        {
+          "id": "r8b_stuermen",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "kammern_stuermen"
+          },
+          "resolutionText": "Schwere Türen fliegen krachend auf, alte Holztruhen kippen scheppernd um — tatsächlich entdeckt ihr dabei noch frische Reste von {{case:evidenceObject}}, doch draußen im Burghof bricht gleichzeitig offene Meuterei aus! Die überforderten Wachen verlieren die Kontrolle über das große Tor.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": 15,
+            "misstrauenDelta": 10
+          },
+          "nextNodeId": "r9_fallgitter"
+        },
+        {
+          "id": "r8b_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Im unaufhörlichen, dröhnenden Lärm der Sturmglocke geht jedes besonnene Wort im Saal hoffnungslos unter. Brennende Fackeln fallen auf die Steine, Wappenbanner fangen Feuer — ohne sofortiges gemeinsames Eingreifen stürzt Burg Rabenstein in Runde 9 endgültig in den Bürgerkrieg!",
+          "stateChanges": {
+            "panikDelta": 15
+          },
+          "nextNodeId": "r9_fallgitter"
+        }
+      ]
+    },
+    "r9_letzte_anhoerung": {
+      "id": "r9_letzte_anhoerung",
+      "round": 9,
+      "act": 3,
+      "title": "Letzte Zeugen-Anhörung",
+      "publicNarrative": "Wenige Minuten vor Mitternacht kehrt feierliche, eisige Stille in den Thronsaal ein. Die Garde stellt sich mit geschlossenen Reihen vor den Türen auf. Ihr habt exakt eine letzte Gelegenheit, im Notizbuch noch eine Karte zu zeigen, Widersprüche zu prüfen und die drei Hof-Merkmale (Tafel, Bund, Ring) gegen die Liste der Ratsherren zu halten. Wenn der letzte Beweis sitzt, gibt es kein Entkommen — doch ein Irrtum kostet ein unschuldiges Haus den Kopf.",
+      "privateInsights": [
+        {
+          "requiresFlag": "r3_taeter_verdacht",
+          "secretText": "Rückblick: Schon im ersten Tribunal wart ihr auf der richtigen Fährte. Prüfe jetzt ein letztes Mal, ob Tafel, Bund und Ring wirklich auf denselben Namen zeigen!"
+        },
+        {
+          "requiresFlag": "zu_unrecht_beschuldigt",
+          "secretText": "In Runde 3 wurdest du zu Unrecht angeprangert. Nutze jetzt die letzte Anhörung, um dein Notizbuch offen zu vertreten, damit derselbe Fehler nicht am Schafott passiert!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "interrogation_bailout",
+        "targets": "suspect",
+        "publicInstruction": "Letztes Wort vor dem Schafott: {{hookTarget}} hat 20 Sekunden für ein Schlussplädoyer (1 Schluck, 1 Joker oder direktes Statement vor dem Kronrat).",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "20-sekündiges Schlussplädoyer halten (statt Schluck)",
+        "onComplete": {
+          "panikDelta": -5
+        },
+        "onSkip": {
+          "misstrauenDelta": 5
+        }
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 150,
+        "discussionPrompt": "Letzte Prüfung vor dem Urteil: Lasst ihr alle Häuser ihre Siegelringe offen vorzeigen oder bittet ihr Garret, Martha und Isolde zur Schluss-Aussage?",
+        "choices": [
+          {
+            "id": "ringe_zeigen",
+            "label": "Alle Ratsherren legen ihre Siegelringe offen auf die Tafel"
+          },
+          {
+            "id": "zeugen_schluss",
+            "label": "Garret, Martha und Isolde eine letzte gemeinsame Aussage geben lassen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r9a_ringe",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "ringe_zeigen"
+          },
+          "resolutionText": "Schweigend legen alle Hände ihre Ringe ins helle Fackellicht auf das dunkle Eichenholz. Alles, was ihr über diese Nacht gesammelt habt, greift jetzt wie ein Uhrwerk ineinander. Die Turmuhr holt zum zwölften Schlag aus — Zeit fürs Urteil!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5
+          },
+          "nextNodeId": "r10_schafott"
+        },
+        {
+          "id": "r9a_zeugen",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "zeugen_schluss"
+          },
+          "resolutionText": "Hauptmann Garret, Küchenmeisterin Martha und Hofdame Isolde treten ernst nach vorn und bestätigen nacheinander mit ruhiger Stimme eure wichtigsten Funde der Nacht. Kein einziger Zeuge widerspricht mehr. Der hohe Saal verstummt, als der Kronrat zur finalen Abstimmung schreitet!",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": -10
+          },
+          "nextNodeId": "r10_schafott"
+        },
+        {
+          "id": "r9a_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Die letzten kostbaren Minuten dieser langen Winternacht verrinnen im angespannten Geflüster über Wappen-Listen, Siegelringe und brüchige Alibis. Mit tiefem, schwerem Klang schlägt die Turmuhr Mitternacht — ob die Beweise reichen oder nicht, jetzt muss jedes Haus Farbe bekennen!",
+          "stateChanges": {
+            "misstrauenDelta": 5
+          },
+          "nextNodeId": "r10_schafott"
+        }
+      ]
+    },
+    "r9_fallgitter": {
+      "id": "r9_fallgitter",
+      "round": 9,
+      "act": 3,
+      "title": "Das Fallgitter droht zu fallen",
+      "publicNarrative": "Beißender Rauch zieht durch die hohen Bogenfenster herein, und draußen rütteln wütende Gefolgsleute der rivalisierenden Häuser mit voller Kraft am schweren Burgtor! Hauptmann Garret ruft heiser in die Halle, dass ohne sofortigen, sichtbaren gemeinsamen Eid der Ratsherren die Wache überrannt wird und offener Bürgerkrieg ausbricht! Doch wer jetzt alle Kraft darauf verwendet, die Schwerter zu besänftigen, verliert die allerletzte Chance auf einen weiteren harten Beweis — und genau darauf hofft der Attentäter im Schatten.",
+      "privateInsights": [
+        {
+          "forRole": "assassin",
+          "secretText": "Wenn die Unruhe bei 85 oder höher bleibt, bricht der Bürgerkrieg aus und du entkommst im Chaos! Überrede den Rat, lieber weiter nach Beweisen zu suchen."
+        },
+        {
+          "forRole": "alchemist",
+          "secretText": "Die Unruhe in der Burg steht kurz vor dem Überkochen — wenn ihr jetzt nicht gemeinsam Frieden erzwingt, war eure ganze Ermittlung vergebens!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Gemeinsamer Burgfrieden: Alle setzen ein sichtbares Zeichen der Einheit (1 Schluck — Wasser zählt genauso, 1 Joker oder laut „Burgfrieden!“ rufen), um die Panik spürbar zu senken!",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Laut „Burgfrieden!“ rufen (statt Schluck)",
+        "onComplete": {
+          "panikDelta": -15
+        },
+        "onSkip": {
+          "panikDelta": 15
+        }
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 150,
+        "discussionPrompt": "Burgfrieden oder letzter Beweis? Tretet ihr alle gemeinsam vor das Tor, um den Bürgerkrieg zu stoppen, oder durchsucht ihr trotz Chaos noch den letzten Schrein?",
+        "choices": [
+          {
+            "id": "burgfrieden_retten",
+            "label": "Gemeinsam vor das Tor treten und den Burgfrieden wiederherstellen!"
+          },
+          {
+            "id": "beweis_riskieren",
+            "label": "Trotz Aufruhr noch den versiegelten Schrein nach Beweisen durchsuchen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "r9b_gerettet",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "burgfrieden_retten"
+          },
+          "keyDecision": "Gemeinsamer Auftritt am Tor rettete Burg Rabenstein vor dem Bürgerkrieg",
+          "impactWeight": 3,
+          "resolutionText": "Seite an Seite tretet ihr in den Fackelschein vor das Fallgitter und gebietet den Häusern Einhalt. Das Klirren der Klingen erstirbt, die Banner senken sich! Schwer atmend kehrt ihr in den Saal zurück — jetzt entscheidet das Urteil.",
+          "stateChanges": {
+            "panikDelta": -15
+          },
+          "nextNodeId": "r10_schafott"
+        },
+        {
+          "id": "r9b_riskiert",
+          "trigger": {
+            "type": "choice_majority",
+            "choiceId": "beweis_riskieren"
+          },
+          "keyDecision": "Trotz drohendem Bürgerkrieg weiter gesucht — Unruhe am Anschlag",
+          "impactWeight": 3,
+          "resolutionText": "Tatsächlich reißt ihr im allerletzten Augenblick noch ein entscheidendes Siegel aus dem alten Schrein, doch draußen im Burghof brechen krachend die ersten Holzflügel auf! Brennende Fackeln fliegen über den Schnee — in der letzten Runde entscheidet sich, ob die Krone überhaupt noch überlebt.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": 20
+          },
+          "nextNodeId": "r10_schafott"
+        },
+        {
+          "id": "r9b_fallback",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Halb am umkämpften Burgtor, halb im erbitterten Streit vor dem Thron — die letzte Ordnung entgleitet dem Kronrat, während draußen die Sturmglocke unaufhörlich dröhnt. Mit zitternden Händen schreiten die erschöpften Häuser zur allerletzten Abstimmung dieser langen, dunklen Nacht!",
+          "stateChanges": {
+            "panikDelta": 15
+          },
+          "nextNodeId": "r10_schafott"
+        }
+      ]
+    },
+    "r10_schafott": {
+      "id": "r10_schafott",
+      "round": 10,
+      "act": 3,
+      "title": "Urteil des Schafotts",
+      "publicNarrative": "Mitternacht über den verschneiten Türmen von Burg Rabenstein. Zwölf tiefe, dunkle Glockenschläge hallen über die Zinnen, und Hauptmann Garret tritt feierlich mit dem königlichen Richtstab vor die lange Eichentafel. Der Kronrat fordert jetzt genau einen einzigen Namen ohne Ausflüchte. Legt alle privaten Notizbuch-Karten gedanklich noch einmal nebeneinander — Tafel-Seite, Haus-Bund, Siegelring, wahres Motiv und alle Widersprüche des Abends. Wer hat König Aldric vergiftet? Stimmt jetzt geheim ab — die Mehrheit bestimmt, wen die Garde in Eisen legt.",
+      "privateInsights": [
+        {
+          "forRole": "assassin",
+          "secretText": "Das finale Tribunal! Bleib eiskalt, schüre den letzten Zweifel an einem der Häuser mit ähnlichen Hof-Merkmalen und wende das Urteil gegen einen Unschuldigen."
+        },
+        {
+          "forRole": "inquisitor",
+          "secretText": "Alle Fäden laufen vor dir zusammen: Fasse die drei Wappen-Merkmale laut zusammen, entlarve gefälschte Siegel und führe den Kronrat zum wahren Verräter!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Siegel aufs Urteil: Ein letztes Mal den Becher heben (Wasser zählt genauso), 1 Joker setzen oder laut „Das Urteil steht!“ sprechen — dann fallen alle Masken.",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Laut „Das Urteil steht!“ bestätigen"
+      },
+      "interaction": {
+        "mode": "suspect_vote",
+        "deadlineSec": 210,
+        "discussionPrompt": "Finale Abstimmung des Kronrats! Vergleicht alle drei Wappen-Säulen auf der Liste und verurteilt den Attentäter.",
+        "choices": []
+      },
+      "branches": [
+        {
+          "id": "r10_urteil",
+          "trigger": {
+            "type": "fallback"
+          },
+          "resolutionText": "Alle geheimen Stimmen der Hohen Häuser sind in die silberne Urne gelegt. Atemlose Totenstille senkt sich über den fackelbeleuchteten Thronsaal, als Hauptmann Garret das Urteil entgegennimmt und das rote Wachssiegel aufbricht. In wenigen Augenblicken steht fest, wer die Krone verriet.",
+          "nextNodeId": "EVALUATE_ENDING"
+        }
+      ]
+    }
+  },
+  "endings": [
+    {
+      "id": "buergerkrieg",
+      "title": "Bürgerkrieg auf Burg Rabenstein",
+      "winnerTeam": "Das Chaos (Aufstand der Häuser)",
+      "winnerAllegiance": "none",
+      "conditions": [
+        {
+          "var": "panik",
+          "atLeast": 85
+        }
+      ],
+      "endingReason": "Die Unruhe am Hof erreichte {{var:panik}} — die Häuser stürzten die Burg in offenen Aufstand.",
+      "summary": "Die Fehden der Häuser waren nicht mehr aufzuhalten! Die schweren Saaltüren brechen auf, Banner stürzen im Fackelrauch, und der Kronrat zerbricht im Getümmel. Während die Garde das Chaos zu ordnen sucht, schlüpft {{traitor}} unerkannt durch das Nordtor in die Winternacht.",
+      "penalties": [
+        {
+          "who": "allegiance:town",
+          "sips": 1,
+          "reason": "Die Burg im Aufstand versinken lassen (oder Wasser)"
+        }
+      ],
+      "rewards": [
+        {
+          "who": "allegiance:traitor",
+          "points": 55
+        },
+        {
+          "who": "allegiance:town",
+          "points": 20
+        }
+      ]
+    },
+    {
+      "id": "kronrat_triumph",
+      "title": "Verräter wasserdicht überführt!",
+      "winnerTeam": "Die Krone & treue Häuser",
+      "winnerAllegiance": "town",
+      "conditions": [
+        {
+          "suspectRole": "assassin"
+        },
+        {
+          "var": "hinweise",
+          "atLeast": 5
+        }
+      ],
+      "endingReason": "Richtiger Attentäter entlarvt ({{condemned}}) + erdrückende Beweislast ({{var:hinweise}} Hinweise).",
+      "summary": "Meisterhafte Diplomatie! Der Kronrat überführt {{condemned}} nicht aus bloßem Verdacht, sondern mit lückenloser Beweiskette: {{case:weapon}}, das Motiv ({{case:motiveShort}}) und alle drei Hof-Merkmale stimmen überein. Hauptmann Garret legt die Eisen an — die Krone ist gerettet!",
+      "penalties": [
+        {
+          "who": "allegiance:traitor",
+          "sips": 2,
+          "reason": "Vor dem Kronrat lückenlos entlarvt (Wasser zählt genauso)"
+        }
+      ],
+      "rewards": [
+        {
+          "who": "winners",
+          "points": 80
+        },
+        {
+          "who": "role:jester",
+          "points": 35
+        }
+      ]
+    },
+    {
+      "id": "knappes_urteil",
+      "title": "Richtiger Verdacht — dünne Beweise",
+      "winnerTeam": "Die Krone (knapper Sieg)",
+      "winnerAllegiance": "town",
+      "conditions": [
+        {
+          "suspectAllegiance": "traitor"
+        }
+      ],
+      "endingReason": "Einen Verräter entlarvt ({{condemned}}), aber mit dünner Beweislast ({{var:hinweise}} Hinweise).",
+      "summary": "Knapper Treffer im letzten Augenblick! Die Garde nimmt {{condemned}} fest. Zwar fehlen euch einige Beweisstücke ({{var:hinweise}} Hinweise), sodass die Verhandlung vor dem Reichsgericht noch hitzig wird — doch das Komplott von {{traitor}} ist zerschlagen!",
+      "penalties": [
+        {
+          "who": "allegiance:traitor",
+          "sips": 1,
+          "reason": "Knapp am Thron aufgeflogen (Wasser zählt genauso)"
+        }
+      ],
+      "rewards": [
+        {
+          "who": "winners",
+          "points": 55
+        }
+      ]
+    },
+    {
+      "id": "fehlurteil_schafott",
+      "title": "Fehlurteil am Schafott",
+      "winnerTeam": "Der Attentäter & Schatten-Rat",
+      "winnerAllegiance": "traitor",
+      "conditions": [
+        {
+          "suspectAllegiance": "town"
+        }
+      ],
+      "endingReason": "Fehlurteil: Ein unschuldiges Haus ({{condemned}}) wurde vom Kronrat verurteilt.",
+      "summary": "Ein dunkler Tag für das Reich: Unter lautem Protest führt die Garde {{condemned}} ab — völlig unschuldig! Im Schatten der Säulen hebt {{traitor}} mit einem kühlen Lächeln den goldenen Becher und übernimmt die Führung im zersplitterten Kronrat.",
+      "penalties": [
+        {
+          "who": "allegiance:town",
+          "sips": 2,
+          "reason": "Ein unschuldiges Haus verurteilt (Wasser zählt genauso)"
+        }
+      ],
+      "rewards": [
+        {
+          "who": "winners",
+          "points": 80
+        }
+      ]
+    },
+    {
+      "id": "thronraub",
+      "title": "Stiller Thronraub im Fackelschein",
+      "winnerTeam": "Der Attentäter & Schatten-Rat",
+      "winnerAllegiance": "traitor",
+      "endingReason": "Keine klare Mehrheit im Kronrat — der Verräter nutzt das Machtvakuum.",
+      "summary": "Bis zum zwölften Glockenschlag zerstritten! Ohne klares Urteil zieht sich die Garde ratlos zurück. Noch bevor der Morgen graut, reißt {{traitor}} mit kühler Hand das königliche Siegel an sich und entkommt jeder Strafe.",
+      "penalties": [
+        {
+          "who": "allegiance:town",
+          "sips": 1,
+          "reason": "Dem Verräter das Feld überlassen (Wasser zählt genauso)"
+        }
+      ],
+      "rewards": [
+        {
+          "who": "winners",
+          "points": 65
+        }
+      ]
+    }
+  ]
+}

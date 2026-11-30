@@ -572,3 +572,289 @@ test("Der Zustand übersteht JSON-Persistenz mitten im Spiel", () => {
   assert.ok(res.branchId === "n2a_x" || res.branchId === "n2a_fb");
   assert.equal(ctx.gs.nodeId, "n3");
 });
+
+// ─── v3-Erweiterungen: Fallvarianten, Matrix, Hinweise, Callbacks, 1.4.3 ─────
+
+function richGraph() {
+  const s = miniGraph();
+  s.caseVariants = [
+    {
+      id: "var_a",
+      title: "Variante A",
+      summary: "Gift im Kelch ({{case:weapon}}).",
+      publicFields: { weapon: "Blausäure", motiveShort: "Patent" },
+      privateFields: { killerBriefing: "Dein Patent stand auf dem Spiel." },
+    },
+    {
+      id: "var_b",
+      title: "Variante B",
+      summary: "Schlag im Dunkeln ({{case:weapon}}).",
+      publicFields: { weapon: "Schürhaken", motiveShort: "Erbe" },
+      privateFields: { killerBriefing: "Das Testament war gefälscht." },
+    },
+  ];
+  s.manifestTraits = [
+    { key: "sektor", label: "Wagen", values: ["Vorderwagen", "Hinterwagen"] },
+    { key: "zustieg", label: "Zustieg", values: ["Wien", "Prag"] },
+    { key: "mantel", label: "Mantel", values: ["Wollmantel", "Trenchcoat"] },
+  ];
+  s.clues = {
+    c_wing: { id: "c_wing", title: "Spur Wagen", category: "spur", text: "Kam aus {{case:killer_sektor}}." },
+    c_fake: {
+      id: "c_fake",
+      title: "Gefälschte Spur",
+      category: "spur",
+      text: "Kam aus {{casePrivate:decoy_sektor}}.",
+      isFake: true,
+    },
+    c_reward: { id: "c_reward", title: "Fund", category: "kontext", text: "Tatwaffe war {{case:weapon}}." },
+  };
+  s.roles[0].secretPrompt = "Du warst es. {{casePrivate:killerBriefing}}";
+  s.roles[0].startingClues = ["c_fake"];
+  s.roles[1].startingClues = ["c_wing"];
+  s.roles[1].personalGoal = {
+    label: "Nie verdächtigt werden.",
+    conditions: [{ neverSuspected: true }],
+    bonusPoints: 20,
+  };
+  s.nodes.n1.publicNarrative = "Tatwaffe: {{case:weapon}} — {{player:1|Jemand}} sieht Spuren.";
+  s.nodes.n1.drinkingHook.alternativeLabel = "Kurze Alibi-Aussage am Tisch";
+  s.nodes.n1.branches[0].callbackHint = "Weil ihr in Runde 1 Option A gewählt habt.";
+  s.nodes.n1.branches[0].keyDecision = "Tatort sofort gesichert";
+  s.nodes.n1.branches[0].impactWeight = 3;
+  s.nodes.n1.branches[0].stateChanges.grantClues = [{ to: "choosers:a", clueId: "c_reward", source: "Tatort" }];
+  return s;
+}
+
+test("Fallvarianten & Passagier-Matrix: 3 Unschuldige teilen je 2 Merkmale mit dem Mörder", () => {
+  for (const n of [4, 6, 8]) {
+    const story = richGraph();
+    assert.deepEqual(graph.validateGraph(story).errors, []);
+    const players = Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `S${i}`, points: 0, sipsTaken: 0 }));
+    const { assignments, seatOrder, caseSetup } = graph.assignGraphRoles(story, players, { caseVariantId: "var_b" });
+    for (const a of assignments) Object.assign(players.find((p) => p.id === a.playerId), a);
+    const gs = graph.createGraphState(story, players, seatOrder, caseSetup);
+
+    assert.equal(gs.caseVariantId, "var_b");
+    assert.ok(gs.view.publicNarrative.includes("Schürhaken"), "Fallvarianten-Platzhalter aufgelöst");
+
+    const murderer = players.find((p) => p.roleId === "murderer");
+    assert.ok(murderer.secretPrompt.includes("Testament war gefälscht"), "Privates Briefing aufgelöst");
+
+    const mById = new Map(gs.manifest.map((m) => [m.playerId, m.traits]));
+    const kTraits = mById.get(murderer.id);
+    const serialized = new Set(gs.manifest.map((m) => JSON.stringify(m.traits)));
+    assert.equal(serialized.size, n, `Alle ${n} Bordkarten sind eindeutig`);
+
+    const exact2Shared = players
+      .filter((p) => p.id !== murderer.id)
+      .filter((p) => {
+        const t = mById.get(p.id);
+        return ["sektor", "zustieg", "mantel"].filter((k) => t[k] === kTraits[k]).length === 2;
+      });
+    assert.equal(exact2Shared.length, 3, `Bei ${n} Spielern teilen exakt 3 Unschuldige 2 Merkmale mit dem Mörder`);
+  }
+});
+
+test("Validator: {{casePrivate:...}} ist im öffentlichen Text verboten", () => {
+  const story = richGraph();
+  story.nodes.n1.publicNarrative = "Geheim: {{casePrivate:killerBriefing}}.";
+  const res = graph.validateGraph(story);
+  assert.equal(res.ok, false);
+  assert.match(res.errors.join("\n"), /privaten Platzhalter/);
+});
+
+test("Hinweis-Notizbuch & shareClue: 1x pro Runde teilbar, isFake wird nie geleakt", () => {
+  const story = richGraph();
+  const players = Array.from({ length: 4 }, (_, i) => ({ id: `p${i}`, name: `S${i}`, points: 0, sipsTaken: 0 }));
+  const { assignments, seatOrder, caseSetup } = graph.assignGraphRoles(story, players, { caseVariantId: "var_a" });
+  for (const a of assignments) Object.assign(players.find((p) => p.id === a.playerId), a);
+  const gs = graph.createGraphState(story, players, seatOrder, caseSetup);
+
+  const murderer = players.find((p) => p.roleId === "murderer");
+  const det = players.find((p) => p.roleId === "detective");
+  const mPriv = graph.privateNodeState(gs, players, murderer.id);
+  const dPriv = graph.privateNodeState(gs, players, det.id);
+
+  assert.equal(mPriv.clues.length, 1);
+  assert.equal(dPriv.clues.length, 1);
+  assert.equal("isFake" in mPriv.clues[0], false, "isFake darf nie in Client-Daten stehen");
+  assert.notEqual(mPriv.clues[0].text, dPriv.clues[0].text, "Falschspur widerspricht echter Spur");
+
+  // Mörder teilt Falschspur mit Detektiv
+  const shared = graph.shareClue(story, gs, players, murderer.id, {
+    clueId: mPriv.clues[0].instanceId,
+    targetPlayerId: det.id,
+  });
+  assert.equal(shared.shared, true);
+  assert.throws(
+    () => graph.shareClue(story, gs, players, murderer.id, { clueId: "c_fake", targetPlayerId: det.id }),
+    /ALREADY_SHARED_THIS_ROUND/
+  );
+
+  const dPrivAfter = graph.privateNodeState(gs, players, det.id);
+  assert.equal(dPrivAfter.clues.length, 2);
+  assert.equal(dPrivAfter.clues[1].sharedBy, murderer.name);
+  assert.equal("isFake" in dPrivAfter.clues[1], false, "Auch geteilte Falschspur leakt isFake nicht");
+});
+
+test("Apple 1.4.3 Alternative, Callback, Top-3-Entscheidungen und persönliches Ziel", () => {
+  const story = richGraph();
+  const players = Array.from({ length: 4 }, (_, i) => ({ id: `p${i}`, name: `S${i}`, points: 0, sipsTaken: 0 }));
+  const { assignments, seatOrder, caseSetup } = graph.assignGraphRoles(story, players, { caseVariantId: "var_a" });
+  for (const a of assignments) Object.assign(players.find((p) => p.id === a.playerId), a);
+  const gs = graph.createGraphState(story, players, seatOrder, caseSetup);
+
+  // Hook mit payWith: "alternative" (0 Schlucke, 0 Joker verbraucht)
+  const resHook = graph.confirmHook(story, gs, players, players[0].id, { payWith: "alternative" });
+  assert.equal(resHook.paidWith, "alternative");
+  assert.equal(players[0].sipsTaken, 0);
+  assert.equal(gs.jokers[players[0].id], 2);
+
+  for (const p of players) graph.submitChoice(story, gs, players, p.id, { choiceId: "a" });
+  const r1 = graph.resolveNode(story, gs, players);
+  assert.equal(r1.callbackHint, "Weil ihr in Runde 1 Option A gewählt habt.");
+  graph.advanceGraph(story, gs, players);
+
+  const pub2 = graph.publicNodeState(gs, players);
+  assert.equal(pub2.previousCallbackHint, "Weil ihr in Runde 1 Option A gewählt habt.");
+  assert.equal(pub2.waitingNames.length, 4);
+  assert.ok(pub2.tension && pub2.tension.panik.label);
+
+  // Bis Runde 10 durchspielen und Mörder anklagen
+  while (gs.round < 10) {
+    graph.resolveNode(story, gs, players);
+    graph.advanceGraph(story, gs, players);
+  }
+  const murderer = players.find((p) => p.roleId === "murderer");
+  const det = players.find((p) => p.roleId === "detective");
+  for (const p of players) graph.submitChoice(story, gs, players, p.id, { targetPlayerId: murderer.id });
+  graph.resolveNode(story, gs, players);
+  const fin = graph.advanceGraph(story, gs, players);
+
+  assert.equal(fin.ended, true);
+  assert.equal(fin.ending.keyDecisions.length, 1);
+  assert.equal(fin.ending.keyDecisions[0].text, "Tatort sofort gesichert");
+  assert.ok(fin.ending.caseTruth && fin.ending.caseTruth.variantTitle === "Variante A");
+  const detReveal = fin.ending.roleReveals.find((r) => r.playerId === det.id);
+  assert.equal(detReveal.personalGoalMet, true);
+  assert.equal(det.points, 70, "50 Siegpunkte + 20 persönliches Ziel");
+});
+
+// ─── Alle 3 Produktiv-Stories v3: strictText, Apple 1.4.3 & Durchläufe ──────
+
+const V3_STORIES = [
+  {
+    file: "murder_express_v3.json",
+    traitorRole: "murderer",
+    variants: ["patent_gift", "erbschaft_schuerhaken", "kurier_briefoeffner"],
+    townEndings: ["meisterdetektiv_triumph", "glueckstreffer"],
+  },
+  {
+    file: "court_treason_v3.json",
+    traitorRole: "assassin",
+    variants: ["nachtschatten_pakt", "goldminen_betrug", "geraubtes_erbe"],
+    townEndings: ["kronrat_triumph", "knappes_urteil"],
+  },
+  {
+    file: "haunted_manor_v3.json",
+    traitorRole: "possessed",
+    variants: ["spiegel_pakt", "mitternachts_glocke", "versiegeltes_gewaechshaus"],
+    townEndings: ["bann_vollendet", "knapper_exorzismus"],
+  },
+];
+
+test("Alle 3 v3-Stories: strictText = 0 Fehler & 0 Warnungen, Apple 1.4.3 überall", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+
+  for (const cfg of V3_STORIES) {
+    const story = JSON.parse(
+      fs.readFileSync(path.join(__dirname, "../api/src/games/stories", cfg.file), "utf8")
+    );
+    const res = graph.validateGraph(story, { strictText: true });
+    assert.deepEqual(res.errors, [], `${cfg.file}:\n${res.errors.join("\n")}`);
+    assert.deepEqual(res.warnings, [], `${cfg.file}:\n${res.warnings.join("\n")}`);
+
+    // Apple 1.4.3: Jeder Hook und jede kostenpflichtige Option braucht Joker + gleichwertige Alternative
+    for (const [id, node] of Object.entries(story.nodes)) {
+      assert.equal(node.drinkingHook.jokerAllowed, true, `${cfg.file}/${id}: jokerAllowed muss true sein`);
+      assert.ok(
+        typeof node.drinkingHook.alternativeLabel === "string" &&
+          node.drinkingHook.alternativeLabel.length > 5,
+        `${cfg.file}/${id}: drinkingHook braucht alternativeLabel`
+      );
+      for (const c of node.interaction.choices || []) {
+        if (c.requiresSipsOrJoker) {
+          assert.ok(
+            typeof c.alternativeLabel === "string" && c.alternativeLabel.length > 5,
+            `${cfg.file}/${id}.${c.id}: bezahlte Wahl braucht alternativeLabel`
+          );
+        }
+      }
+    }
+  }
+});
+
+test("Alle 3 v3-Stories: 4-, 6- und 8-Spieler-Durchläufe über alle 3 Fallvarianten", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const counts = [4, 6, 8];
+
+  for (const cfg of V3_STORIES) {
+    const story = JSON.parse(
+      fs.readFileSync(path.join(__dirname, "../api/src/games/stories", cfg.file), "utf8")
+    );
+
+    for (let idx = 0; idx < cfg.variants.length; idx++) {
+      const n = counts[idx];
+      const players = Array.from({ length: n }, (_, i) => ({
+        id: `p${i}`,
+        name: `Gast${i + 1}`,
+        points: 0,
+        sipsTaken: 0,
+      }));
+      const { assignments, seatOrder, caseSetup } = graph.assignGraphRoles(story, players, {
+        caseVariantId: cfg.variants[idx],
+      });
+      for (const a of assignments) Object.assign(players.find((p) => p.id === a.playerId), a);
+      const gs = graph.createGraphState(story, players, seatOrder, caseSetup);
+
+      assert.equal(gs.caseVariantId, cfg.variants[idx]);
+      const traitor = players.find((p) => p.roleId === cfg.traitorRole);
+      assert.ok(traitor, `${cfg.file}: Primär-Verräter (${cfg.traitorRole}) muss vergeben sein`);
+
+      // 10 Runden sauber durchspielen (mit echten Wahlen und finaler Anklage)
+      const visitedRounds = [];
+      while (!gs.ended) {
+        visitedRounds.push(gs.round);
+        const node = story.nodes[gs.nodeId];
+        assert.ok(
+          !gs.view.publicNarrative.includes("{{"),
+          `${cfg.file}: Unaufgelöster Platzhalter in ${gs.nodeId}`
+        );
+        if (node.interaction.mode === "suspect_vote") {
+          for (const p of players) {
+            graph.submitChoice(story, gs, players, p.id, { targetPlayerId: traitor.id });
+          }
+        } else {
+          const firstPub = gs.view.interaction.choices.find((c) => !c.requiresSipsOrJoker);
+          for (const p of players) {
+            graph.submitChoice(story, gs, players, p.id, { choiceId: firstPub.id });
+          }
+        }
+        graph.resolveNode(story, gs, players);
+        graph.advanceGraph(story, gs, players);
+      }
+
+      assert.deepEqual(visitedRounds, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      assert.ok(gs.ending, `${cfg.file}: Finale erzeugt`);
+      assert.ok(
+        cfg.townEndings.includes(gs.ending.endingId),
+        `${cfg.file}: Erwartetes Town-Ende, bekommen: ${gs.ending.endingId}`
+      );
+      assert.ok(gs.ending.caseTruth && gs.ending.caseTruth.variantId === cfg.variants[idx]);
+      assert.equal(gs.ending.roleReveals.length, n);
+    }
+  }
+});

@@ -1,18 +1,14 @@
 /**
- * Typen für die Multi-Device-Story-Spiele.
+ * Typen für die Multi-Device-Story-Spiele (Story-Engine v3 — Erzählgraph).
  *
- * Seit August 2026 liegt die Spiellogik ausschließlich auf dem Server
- * (`server/games/`). Der Client kennt weder Kapitel noch Rollenverteilung
- * noch die Effekte einer Auswahl — er rendert, was der Raumzustand hergibt,
- * und schickt Absichten zurück.
- *
- * Vorher rechnete der Client des Hosts das Spiel aus. Punkte und Schaden
- * einer Auswahl kamen deshalb nirgends an, die Team-HP-Leiste bewegte sich
- * nie, und der Host konnte Rollen und Ausgang bestimmen. Was hier fehlt, ist
- * Absicht: alles, was der Client nicht kennt, kann er nicht fälschen.
+ * Alle Spiellogik liegt ausschließlich auf dem Server (`api/src/games/`).
+ * Der Client rendert den Raumzustand und schickt Absichten zurück.
  */
 
-export type StoryGameId = "court_treason" | "murder_express" | "haunted_manor";
+export type StoryGameId =
+  | "murder_express_v3"
+  | "court_treason_v3"
+  | "haunted_manor_v3";
 
 /** Anzeigedaten für Katalog und Lobby. Kein Spielinhalt. */
 export interface StoryGameMeta {
@@ -28,6 +24,12 @@ export interface StoryGameMeta {
   icon: string;
   tagline: string;
   description: string;
+  /** Thematische Bezeichnung für die Merkmals-Übersicht im Notizbuch (z. B. „Bordkarten“). */
+  manifestLabel: string;
+  /** Thematische Bezeichnung der guten Fraktion im Finale (z. B. „Passagiere“). */
+  townLabel: string;
+  /** Kennzeichnet Stories auf der tiefen v3-Erzählgraph-Engine. */
+  isV3: true;
 }
 
 // ─── Raumzustand, wie der Server ihn liefert ────────────────────────────────
@@ -41,80 +43,166 @@ export interface RoomPlayer {
   points: number;
   sipsTaken: number;
   hasSubmittedAction: boolean;
-  /** Hat im aktuellen Kapitel gewählt — was, bleibt geheim. */
+  /** Hat in der aktuellen Runde gewählt — was, bleibt geheim. */
   hasChosen: boolean;
   /** Nur die eigene Rolle, oder alle im Finale. */
+  roleId?: string | null;
   role: string | null;
   allegiance: "town" | "traitor" | "neutral" | null;
   secretPrompt: string | null;
-  /**
-   * Der Teil der Wahrheit, den nur diese Person kennt. Kommt ausschließlich
-   * in der eigenen Sicht — sonst wäre die Asymmetrie hin, aus der die
-   * Diskussionen entstehen.
-   */
-  observation: string | null;
-  /** Ausgeschieden: redet und stimmt weiter mit, handelt aber nicht mehr. */
+  personalGoalLabel?: string | null;
   eliminated: boolean;
 }
 
-export interface ChapterChoice {
-  id: string;
-  label: string;
-  /** Verlangt die Auswahl einer Zielperson. */
-  targetRequired: boolean;
-}
-
-export interface CurrentChapter {
-  id: string;
-  act: number;
-  index: number;
-  title: string;
-  atmosphereHint: string | null;
-  /** Fertig gerendert — die Namen stehen schon drin. */
-  text: string;
-  prompt: {
-    title: string;
-    description: string;
-    /** Rollenszene: nur diese Rolle handelt, alle anderen sehen zu und reden. */
-    forRole: string | null;
-    choices: ChapterChoice[];
-  } | null;
-  /** Reine Redezeit mit Frist, ohne Eingabe. */
-  discussion: { seconds: number; prompt: string } | null;
-  voting: { prompt: string } | null;
-}
-
-/**
- * Aktuelle Phase mit absoluter Frist.
- *
- * `deadlineAt` ist ein Zeitstempel der SERVERUHR. Der Client bildet aus
- * `StoryRoom.serverTime` seinen Versatz und rechnet den Countdown daraus —
- * niemals gegen die eigene Uhr, sonst laufen acht Geräte auseinander.
- */
 export interface PhaseInfo {
-  kind: "choice" | "reveal" | "vote" | "discussion";
+  kind: "choice" | "reveal" | "vote";
   startedAt: number;
   deadlineAt: number;
   seconds: number;
 }
 
-/** Was jemand gewählt hat. Erst in der Auflösungsphase gefüllt. */
-export interface ChoiceReveal {
+// ─── Story-Engine v3 (Erzählgraph) ───────────────────────────────────────────
+
+export interface ManifestTraitDef {
+  key: string;
+  label: string;
+  values: [string, string];
+}
+
+export interface ManifestEntry {
   playerId: string;
   playerName: string;
-  /** null = hat die Frist verstreichen lassen. */
-  choiceId: string | null;
-  label: string | null;
-  outcomeText: string | null;
-  targetName: string | null;
+  traits: Record<string, string>;
+}
+
+export interface TensionStage {
+  level: 1 | 2 | 3 | 4;
+  label: string;
+}
+
+export interface TensionSummary {
+  panik: TensionStage;
+  misstrauen: TensionStage;
+  hinweise: TensionStage;
+}
+
+export interface GraphChoice {
+  id: string;
+  label: string;
+  requiresSipsOrJoker: number;
+  alternativeLabel?: string | null;
+}
+
+export interface GraphPublicState {
+  format: "graph";
+  id: string;
+  round: number;
+  totalRounds: number;
+  act: number;
+  title: string;
+  previousResolution: string | null;
+  previousCallbackHint: string | null;
+  publicNarrative: string;
+  manifestTraits: ManifestTraitDef[];
+  manifest: ManifestEntry[];
+  tension: TensionSummary;
+  interaction: {
+    mode: "majority_branch" | "role_sabotage_check" | "suspect_vote";
+    deadlineSec: number;
+    discussionPrompt: string;
+    choices: GraphChoice[];
+  };
+  drinkingHook: {
+    type: "alibi_toast" | "nerve_check" | "interrogation_bailout" | "secret_pact";
+    publicInstruction: string;
+    sips: number;
+    jokerAllowed: boolean;
+    alternativeLabel?: string | null;
+    publicTargetIds: string[];
+    confirmedIds: string[];
+  };
+  submittedIds: string[];
+  waitingNames: string[];
+  resolution: {
+    tally: Record<string, number>;
+    submitted: number;
+    suspectId: string | null;
+    hookCompleted: boolean | null;
+    resolutionText: string;
+    callbackHint?: string | null;
+  } | null;
+}
+
+export interface ClueItem {
+  instanceId: string;
+  clueId: string;
+  title: string;
+  category: string;
+  text: string;
+  round: number;
+  source: string;
+  sharedBy: string | null;
+}
+
+export interface GraphPrivateState {
+  insights: { kind: string; text: string }[];
+  secretChoices: GraphChoice[];
+  hook: {
+    isTarget: boolean;
+    privateInstruction: string | null;
+    confirmed: string | null;
+  } | null;
+  myChoice: { choiceId?: string; targetPlayerId?: string; paidWith?: string | null } | null;
+  jokersLeft: number;
+  clues: ClueItem[];
+  sharedThisRound: {
+    clueId: string;
+    clueTitle: string;
+    targetPlayerId: string;
+    targetName: string;
+  } | null;
+  personalGoalLabel: string | null;
+  myTraits: Record<string, string> | null;
+}
+
+export interface RoleReveal {
+  playerId: string;
+  playerName: string;
+  roleId: string | null;
+  role: string | null;
+  allegiance: "town" | "traitor" | "neutral" | null;
+  traits: Record<string, string> | null;
+  personalGoalLabel: string | null;
+  personalGoalMet: boolean;
+  points: number;
+}
+
+export interface CaseTruth {
+  variantId: string | null;
+  variantTitle: string | null;
+  variantSummary: string | null;
+  killerTraits: Record<string, string> | null;
+}
+
+export interface KeyDecision {
+  round: number;
+  nodeTitle: string;
+  text: string;
 }
 
 export interface FinaleResult {
   outcomeKey: string;
+  endingId?: string;
   winnerTeam: string;
+  winnerAllegiance?: string;
   title: string;
   summary: string;
+  endingReason?: string | null;
   drinkPenalties: { playerName: string; sips: number; reason: string }[];
+  roleReveals?: RoleReveal[];
+  caseTruth?: CaseTruth | null;
+  keyDecisions?: KeyDecision[];
+  variables?: Record<string, number>;
 }
 
 export interface StoryRoom {
@@ -122,24 +210,20 @@ export interface StoryRoom {
   gameId: StoryGameId;
   hostId: string;
   status: "lobby" | "role_reveal" | "story_chapter" | "finale";
-  /** Erhöht sich bei jedem echten Zustandswechsel. */
   revision: number;
   currentChapterIndex: number;
   players: RoomPlayer[];
   gameState: {
+    format: "graph";
     storyLog: string[];
-    currentChapter: CurrentChapter | null;
     variables: Record<string, number>;
-    healthPoints?: number;
     phase: PhaseInfo | null;
-    reveals: ChoiceReveal[] | null;
-    /** Aktueller Akt im Storylet-Format. */
     act?: number;
-    myChoice: { choiceId: string; outcomeText: string; targetPlayerId: string | null } | null;
     choiceCount: number;
     voteCount: number;
-    finalVotes?: Record<string, string>;
     finale: FinaleResult | null;
+    graphPublic?: GraphPublicState | null;
+    graphPrivate?: GraphPrivateState | null;
   };
   isHost: boolean;
   myPlayerId: string;

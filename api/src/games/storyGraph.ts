@@ -50,9 +50,9 @@ const MAX_ENDING_SIPS = 10;
 const MAX_ENDING_POINTS = 150;
 
 export const TEXT_LIMITS: Record<string, [number, number]> = {
-  publicNarrative: [130, 180],
-  resolutionText: [60, 90],
-  secretText: [40, 70],
+  publicNarrative: [70, 130],
+  resolutionText: [35, 75],
+  secretText: [20, 55],
 };
 
 const STATE_CHANGE_KEYS = new Set([
@@ -60,6 +60,7 @@ const STATE_CHANGE_KEYS = new Set([
   "setFlags",
   "clearFlags",
   "grantPlayerFlags",
+  "grantClues",
   "rememberEvent",
 ]);
 
@@ -73,9 +74,11 @@ const CONDITION_KEYS = new Set([
   "suspectAllegiance",
   "noSuspect",
   "minPlayers",
+  "neverSuspected",
+  "endingNotAllegiance",
 ]);
 
-const PRIVATE_TOKEN = /\{\{\s*(rolePlayer|pactPartner)\b/;
+const PRIVATE_TOKEN = /\{\{\s*(rolePlayer|pactPartner|casePrivate)\b/;
 
 export function actOfRound(round: number): number {
   if (round <= 3) return 1;
@@ -106,8 +109,10 @@ function conditionHolds(cond: any, ctx: any): boolean {
     if (cond.atLeast !== undefined && value < cond.atLeast) return false;
     if (cond.atMost !== undefined && value > cond.atMost) return false;
   }
-  if (cond.flag !== undefined && !ctx.flags.includes(cond.flag)) return false;
-  if (cond.notFlag !== undefined && ctx.flags.includes(cond.notFlag)) return false;
+  const hasFlagValue = (f: string) =>
+    ctx.flags.includes(f) || (Array.isArray(ctx.playerFlags) && ctx.playerFlags.includes(f));
+  if (cond.flag !== undefined && !hasFlagValue(cond.flag)) return false;
+  if (cond.notFlag !== undefined && hasFlagValue(cond.notFlag)) return false;
   if (cond.suspectRole !== undefined && !(ctx.suspect && ctx.suspect.roleId === cond.suspectRole)) {
     return false;
   }
@@ -119,6 +124,13 @@ function conditionHolds(cond: any, ctx: any): boolean {
   }
   if (cond.noSuspect === true && ctx.suspect) return false;
   if (cond.minPlayers !== undefined && ctx.playerCount < cond.minPlayers) return false;
+  if (cond.neverSuspected === true && !ctx.neverSuspected) return false;
+  if (
+    cond.endingNotAllegiance !== undefined &&
+    ctx.endingWinnerAllegiance === cond.endingNotAllegiance
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -202,6 +214,68 @@ export function validateGraph(
     ...Object.keys(story.variables || {}),
   ]);
 
+  const clueIds = new Set<string>();
+  if (story.clues !== undefined) {
+    if (!story.clues || typeof story.clues !== "object" || Array.isArray(story.clues)) {
+      fail("Story: `clues` muss ein Objekt sein.");
+    } else {
+      for (const [cid, clue] of Object.entries(story.clues as Record<string, any>)) {
+        const w = `Hinweis ${cid}`;
+        if (!clue || typeof clue !== "object") {
+          fail(`${w}: kein Objekt.`);
+          continue;
+        }
+        if (clue.id && clue.id !== cid) fail(`${w}: \`id\` stimmt nicht mit dem Schlüssel überein.`);
+        if (!clue.title || typeof clue.title !== "string") fail(`${w}: \`title\` fehlt.`);
+        if (!clue.text || typeof clue.text !== "string") fail(`${w}: \`text\` fehlt.`);
+        clueIds.add(cid);
+      }
+    }
+  }
+
+  if (story.caseVariants !== undefined) {
+    if (!Array.isArray(story.caseVariants) || story.caseVariants.length === 0) {
+      fail("Story: `caseVariants` muss ein nicht-leeres Array sein.");
+    } else {
+      const variantIds = new Set<string>();
+      story.caseVariants.forEach((v: any, i: number) => {
+        const w = `Fallvariante #${i + 1}${v && v.id ? ` (${v.id})` : ""}`;
+        if (!v || typeof v !== "object") {
+          fail(`${w}: kein Objekt.`);
+          return;
+        }
+        if (!v.id) fail(`${w}: \`id\` fehlt.`);
+        else if (variantIds.has(v.id)) fail(`${w}: doppelte id.`);
+        else variantIds.add(v.id);
+        if (!v.title) fail(`${w}: \`title\` fehlt.`);
+        if (!v.summary) fail(`${w}: \`summary\` fehlt.`);
+        if (!v.publicFields || typeof v.publicFields !== "object" || Array.isArray(v.publicFields)) {
+          fail(`${w}: \`publicFields\` muss ein Objekt sein.`);
+        }
+      });
+    }
+  }
+
+  if (story.manifestTraits !== undefined) {
+    if (!Array.isArray(story.manifestTraits) || story.manifestTraits.length !== 3) {
+      fail("Story: `manifestTraits` muss genau 3 binäre Merkmale definieren.");
+    } else {
+      const traitKeys = new Set<string>();
+      story.manifestTraits.forEach((t: any, i: number) => {
+        const w = `Manifest-Merkmal #${i + 1}`;
+        if (!t || typeof t !== "object" || !t.key || !t.label) {
+          fail(`${w}: braucht \`key\` und \`label\`.`);
+          return;
+        }
+        if (traitKeys.has(t.key)) fail(`${w}: doppelter key \`${t.key}\`.`);
+        traitKeys.add(t.key);
+        if (!Array.isArray(t.values) || t.values.length !== 2 || !t.values[0] || !t.values[1]) {
+          fail(`${w}: \`values\` braucht genau 2 nicht-leere Werte.`);
+        }
+      });
+    }
+  }
+
   const roles: any[] = Array.isArray(story.roles) ? story.roles : [];
   const roleIds = new Set<string>();
   if (roles.length === 0) fail("Story: `roles` fehlt oder ist leer.");
@@ -217,6 +291,15 @@ export function validateGraph(
     if (!r.secretPrompt) fail(`${where}: \`secretPrompt\` fehlt.`);
     if (!ALLEGIANCES.includes(r.allegiance)) {
       fail(`${where}: \`allegiance\` muss eine von ${ALLEGIANCES.join(", ")} sein.`);
+    }
+    if (r.startingClues !== undefined) {
+      if (!Array.isArray(r.startingClues)) {
+        fail(`${where}: \`startingClues\` muss ein Array sein.`);
+      } else {
+        for (const cid of r.startingClues) {
+          if (!clueIds.has(cid)) fail(`${where}: unbekannter Start-Hinweis \`${cid}\`.`);
+        }
+      }
     }
   });
   if (roles.length > 0) {
@@ -276,8 +359,27 @@ export function validateGraph(
   function checkPublicText(where: string, text: unknown) {
     if (typeof text === "string" && PRIVATE_TOKEN.test(text)) {
       fail(
-        `${where}: öffentlicher Text enthält einen privaten Platzhalter ({{rolePlayer}}/{{pactPartner}}).`
+        `${where}: öffentlicher Text enthält einen privaten Platzhalter ({{rolePlayer}}/{{pactPartner}}/{{casePrivate}}).`
       );
+    }
+  }
+
+  for (const r of roles) {
+    if (r && r.personalGoal !== undefined) {
+      const w = `Rolle ${r.id} personalGoal`;
+      if (!r.personalGoal || typeof r.personalGoal !== "object" || !r.personalGoal.label) {
+        fail(`${w}: braucht \`label\`.`);
+      } else {
+        checkConditions(w, r.personalGoal.conditions);
+        if (
+          r.personalGoal.bonusPoints !== undefined &&
+          (!Number.isInteger(r.personalGoal.bonusPoints) ||
+            r.personalGoal.bonusPoints < 0 ||
+            r.personalGoal.bonusPoints > 50)
+        ) {
+          fail(`${w}: \`bonusPoints\` muss eine ganze Zahl 0–50 sein.`);
+        }
+      }
     }
   }
 
@@ -314,6 +416,20 @@ export function validateGraph(
           if (!g || !g.flag) fail(`${where}: grantPlayerFlags[${i}] ohne \`flag\`.`);
           if (!g || !isValidRecipient(g.to, roleIds, choiceIds)) {
             fail(`${where}: grantPlayerFlags[${i}].to = \`${g && g.to}\` ist kein gültiger Empfänger.`);
+          }
+        });
+      }
+    }
+    if (sc.grantClues !== undefined) {
+      if (!Array.isArray(sc.grantClues)) {
+        fail(`${where}: \`grantClues\` muss ein Array sein.`);
+      } else {
+        sc.grantClues.forEach((g: any, i: number) => {
+          if (!g || !g.clueId || !clueIds.has(g.clueId)) {
+            fail(`${where}: grantClues[${i}].clueId = \`${g && g.clueId}\` existiert nicht in story.clues.`);
+          }
+          if (!g || !isValidRecipient(g.to, roleIds, choiceIds)) {
+            fail(`${where}: grantClues[${i}].to = \`${g && g.to}\` ist kein gültiger Empfänger.`);
           }
         });
       }
@@ -410,8 +526,24 @@ export function validateGraph(
       if (hook.privateInstruction !== undefined && typeof hook.privateInstruction !== "string") {
         fail(`${where}: drinkingHook.privateInstruction muss ein String sein.`);
       }
-      if (hook.reward !== undefined && (!hook.reward || (!hook.reward.secretText && !hook.reward.grantFlag))) {
-        fail(`${where}: drinkingHook.reward braucht \`secretText\` oder \`grantFlag\`.`);
+      if (hook.alternativeLabel !== undefined) {
+        if (typeof hook.alternativeLabel !== "string" || !hook.alternativeLabel) {
+          fail(`${where}: drinkingHook.alternativeLabel muss ein nicht-leerer String sein.`);
+        } else {
+          checkPublicText(`${where} drinkingHook.alternativeLabel`, hook.alternativeLabel);
+        }
+      }
+      if (
+        hook.reward !== undefined &&
+        (!hook.reward || (!hook.reward.secretText && !hook.reward.grantFlag && !hook.reward.grantClue))
+      ) {
+        fail(`${where}: drinkingHook.reward braucht \`secretText\`, \`grantFlag\` oder \`grantClue\`.`);
+      }
+      if (hook.reward && hook.reward.grantClue !== undefined) {
+        const gc = hook.reward.grantClue;
+        if (!gc || !gc.clueId || !clueIds.has(gc.clueId)) {
+          fail(`${where}: drinkingHook.reward.grantClue.clueId existiert nicht in story.clues.`);
+        }
       }
       for (const key of ["onComplete", "onSkip"]) {
         if (hook[key] !== undefined) checkStateChanges(`${where} drinkingHook.${key}`, hook[key], null);
@@ -465,6 +597,13 @@ export function validateGraph(
             (!Number.isInteger(c.requiresSipsOrJoker) || c.requiresSipsOrJoker < 1 || c.requiresSipsOrJoker > MAX_SIPS)
           ) {
             fail(`${where}: Wahl \`${c.id}\`: requiresSipsOrJoker muss 1–${MAX_SIPS} sein.`);
+          }
+          if (c.alternativeLabel !== undefined) {
+            if (typeof c.alternativeLabel !== "string" || !c.alternativeLabel) {
+              fail(`${where}: Wahl \`${c.id}\`: alternativeLabel muss ein nicht-leerer String sein.`);
+            } else if (!c.onlyForRole) {
+              checkPublicText(`${where} Wahl ${c.id} alternativeLabel`, c.alternativeLabel);
+            }
           }
           checkConditions(`${where} Wahl ${c.id}`, c.requires);
         }
@@ -542,6 +681,17 @@ export function validateGraph(
       } else {
         checkPublicText(`${w} resolutionText`, b.resolutionText);
         checkLength(w, "resolutionText", b.resolutionText);
+      }
+      if (b.callbackHint !== undefined) {
+        if (typeof b.callbackHint !== "string") fail(`${w}: \`callbackHint\` muss ein String sein.`);
+        else checkPublicText(`${w} callbackHint`, b.callbackHint);
+      }
+      if (b.keyDecision !== undefined) {
+        if (typeof b.keyDecision !== "string") fail(`${w}: \`keyDecision\` muss ein String sein.`);
+        else checkPublicText(`${w} keyDecision`, b.keyDecision);
+      }
+      if (b.impactWeight !== undefined && (typeof b.impactWeight !== "number" || b.impactWeight <= 0)) {
+        fail(`${w}: \`impactWeight\` muss eine positive Zahl sein.`);
       }
       if (b.stateChanges !== undefined) checkStateChanges(w, b.stateChanges, choiceIds);
 
@@ -661,14 +811,185 @@ function templateCtx(gs: any, players: any[], { isPrivate = false } = {}) {
     variables: gs.variables,
     memory: gs.memory,
     suspect: suspect ? suspect.name : null,
+    caseValues: gs.casePublic || {},
   };
   if (isPrivate) {
     ctx.roleHolders = {};
     for (const p of players) {
       if (p.roleId && !ctx.roleHolders[p.roleId]) ctx.roleHolders[p.roleId] = p.name;
     }
+    ctx.casePrivateValues = gs.casePrivate || {};
   }
   return ctx;
+}
+
+function buildCaseSetup(story: any, playersWithRoles: any[], seatOrder: string[], options: any = {}) {
+  const variants: any[] = Array.isArray(story.caseVariants) ? story.caseVariants : [];
+  let chosenVariant: any = null;
+  if (variants.length > 0) {
+    if (options && options.caseVariantId) {
+      chosenVariant = variants.find((v) => v.id === options.caseVariantId) || null;
+    }
+    if (!chosenVariant) {
+      chosenVariant = variants[randomInt(variants.length)];
+    }
+  }
+
+  const casePublic: Record<string, string> = {};
+  const casePrivate: Record<string, string> = {};
+  if (chosenVariant) {
+    casePublic.variantTitle = chosenVariant.title;
+    casePublic.variantSummary = chosenVariant.summary;
+    Object.assign(casePublic, chosenVariant.publicFields || {});
+    Object.assign(casePrivate, chosenVariant.privateFields || {});
+  }
+
+  const manifestTraits: any[] = Array.isArray(story.manifestTraits) ? story.manifestTraits : [];
+  let manifest: { playerId: string; playerName: string; traits: Record<string, string> }[] = [];
+  let killerTraits: Record<string, string> | null = null;
+
+  if (manifestTraits.length === 3 && playersWithRoles.length > 0) {
+    const primaryTraitor =
+      playersWithRoles.find((p) => p.roleId === "murderer") ||
+      playersWithRoles.find((p) => p.allegiance === "traitor") ||
+      playersWithRoles[0];
+    const killerBits: [number, number, number] = [randomInt(2), randomInt(2), randomInt(2)];
+
+    const hamming1: [number, number, number][] = shuffle([
+      [1 - killerBits[0], killerBits[1], killerBits[2]],
+      [killerBits[0], 1 - killerBits[1], killerBits[2]],
+      [killerBits[0], killerBits[1], 1 - killerBits[2]],
+    ]);
+    const restTuples: [number, number, number][] = shuffle([
+      [1 - killerBits[0], 1 - killerBits[1], killerBits[2]],
+      [1 - killerBits[0], killerBits[1], 1 - killerBits[2]],
+      [killerBits[0], 1 - killerBits[1], 1 - killerBits[2]],
+      [1 - killerBits[0], 1 - killerBits[1], 1 - killerBits[2]],
+    ]);
+    const innocentPool = [...hamming1, ...restTuples];
+
+    const bitsByPlayer = new Map<string, [number, number, number]>();
+    bitsByPlayer.set(primaryTraitor.id, killerBits);
+    const others = shuffle(playersWithRoles.filter((p) => p.id !== primaryTraitor.id));
+    others.forEach((p, idx) => {
+      bitsByPlayer.set(p.id, innocentPool[idx % innocentPool.length]);
+    });
+
+    killerTraits = {};
+    manifestTraits.forEach((t, idx) => {
+      const kVal = t.values[killerBits[idx]];
+      const dVal = t.values[1 - killerBits[idx]];
+      killerTraits![t.key] = kVal;
+      casePublic[`killer_${t.key}`] = kVal;
+      casePrivate[`killer_${t.key}`] = kVal;
+      casePrivate[`decoy_${t.key}`] = dVal;
+    });
+
+    const byId = new Map(playersWithRoles.map((p) => [p.id, p]));
+    const orderedIds = seatOrder && seatOrder.length === playersWithRoles.length
+      ? seatOrder
+      : playersWithRoles.map((p) => p.id);
+    manifest = orderedIds
+      .map((id) => byId.get(id))
+      .filter(Boolean)
+      .map((p) => {
+        const bits = bitsByPlayer.get(p.id) || [0, 0, 0];
+        const traits: Record<string, string> = {};
+        manifestTraits.forEach((t, idx) => {
+          traits[t.key] = t.values[bits[idx]];
+        });
+        return { playerId: p.id, playerName: p.name, traits };
+      });
+  }
+
+  return {
+    caseVariantId: chosenVariant ? chosenVariant.id : null,
+    caseVariantTitle: chosenVariant ? chosenVariant.title : null,
+    caseVariantSummary: chosenVariant ? chosenVariant.summary : null,
+    casePublic,
+    casePrivate,
+    manifestTraits,
+    manifest,
+    killerTraits,
+  };
+}
+
+function grantClueToPlayer(
+  story: any,
+  gs: any,
+  players: any[],
+  playerId: string,
+  clueId: string,
+  source = "Ermittlung"
+): void {
+  const def = story.clues && story.clues[clueId];
+  if (!def) return;
+  const list = gs.playerClues[playerId] || (gs.playerClues[playerId] = []);
+  if (list.some((c: any) => c.clueId === clueId && !c.sharedBy)) return;
+  const privateCtx = templateCtx(gs, players, { isPrivate: true });
+  list.push({
+    instanceId: `${clueId}_${gs.round}_${list.length}`,
+    clueId,
+    title: renderTemplate(def.title, privateCtx),
+    category: def.category || "spur",
+    text: renderTemplate(def.text, privateCtx),
+    round: gs.round,
+    source,
+    sharedBy: null,
+    isFake: !!def.isFake,
+  });
+}
+
+function sanitizeClueForClient(clue: any) {
+  return {
+    instanceId: clue.instanceId,
+    clueId: clue.clueId,
+    title: clue.title,
+    category: clue.category,
+    text: clue.text,
+    round: clue.round,
+    source: clue.source,
+    sharedBy: clue.sharedBy || null,
+  };
+}
+
+function buildTensionSummary(gs: any) {
+  const panik = gs.variables.panik || 0;
+  const misstrauen = gs.variables.misstrauen || 0;
+  const hinweise = gs.variables.hinweise || 0;
+
+  const panikStage =
+    panik >= 65
+      ? { level: 4, label: "Kurz vor Eskalation" }
+      : panik >= 40
+        ? { level: 3, label: "Nerven liegen blank" }
+        : panik >= 15
+          ? { level: 2, label: "Unruhig" }
+          : { level: 1, label: "Noch gefasst" };
+
+  const misstrauenStage =
+    misstrauen >= 70
+      ? { level: 4, label: "Keiner traut niemandem" }
+      : misstrauen >= 45
+        ? { level: 3, label: "Offener Argwohn" }
+        : misstrauen >= 20
+          ? { level: 2, label: "Erste Zweifel" }
+          : { level: 1, label: "Vorsichtig" };
+
+  const hinweiseStage =
+    hinweise >= 6
+      ? { level: 4, label: "Beweislast erdrückend" }
+      : hinweise >= 4
+        ? { level: 3, label: "Bild fügt sich" }
+        : hinweise >= 2
+          ? { level: 2, label: "Erste Spuren" }
+          : { level: 1, label: "Kaum Anhaltspunkte" };
+
+  return {
+    panik: panikStage,
+    misstrauen: misstrauenStage,
+    hinweise: hinweiseStage,
+  };
 }
 
 function resolveHookTargets(hookDef: any, gs: any, players: any[]): string[] {
@@ -733,6 +1054,11 @@ function applyStateChanges(story: any, gs: any, players: any[], sc: any): void {
   }
   for (const grant of sc.grantPlayerFlags || []) {
     for (const id of recipientsOf(grant.to, gs, players)) addPlayerFlag(gs, id, grant.flag);
+  }
+  for (const grant of sc.grantClues || []) {
+    for (const id of recipientsOf(grant.to, gs, players)) {
+      grantClueToPlayer(story, gs, players, id, grant.clueId, grant.source || "Ermittlung");
+    }
   }
   if (sc.rememberEvent) {
     gs.memory.push({
@@ -833,10 +1159,13 @@ function pay(gs: any, player: any, method: string, sips: number, jokerAllowed: b
     player.sipsTaken = (player.sipsTaken || 0) + sips;
     return "sips";
   }
+  if (method === "alternative") {
+    return "alternative";
+  }
   throw new Error("PAYMENT_REQUIRED");
 }
 
-export function assignGraphRoles(story: any, players: any[]) {
+export function assignGraphRoles(story: any, players: any[], options: any = {}) {
   const order = shuffle(players);
   const n = order.length;
   const core = story.roles.filter((r: any) => !r.filler && n >= (r.minPlayers || 0));
@@ -847,9 +1176,22 @@ export function assignGraphRoles(story: any, players: any[]) {
   });
 
   const seatOrder = shuffle(players).map((p) => p.id);
-  const withRoles = order.map((p, i) => ({ ...p, roleId: picked[i] ? picked[i].id : null }));
+  const withRoles = order.map((p, i) => ({
+    ...p,
+    roleId: picked[i] ? picked[i].id : null,
+    allegiance: picked[i] ? picked[i].allegiance : null,
+  }));
+  const caseSetup = buildCaseSetup(story, withRoles, seatOrder, options);
+
   const ctxBase = templateCtx(
-    { seatOrder, variables: {}, memory: [], lastSuspectId: null },
+    {
+      seatOrder,
+      variables: {},
+      memory: [],
+      lastSuspectId: null,
+      casePublic: caseSetup.casePublic,
+      casePrivate: caseSetup.casePrivate,
+    },
     withRoles,
     { isPrivate: true }
   );
@@ -864,19 +1206,31 @@ export function assignGraphRoles(story: any, players: any[]) {
       role: def.name,
       allegiance: def.allegiance,
       secretPrompt: renderTemplate(def.secretPrompt, { ...ctxBase, role: def.name }),
+      personalGoalLabel: def.personalGoal ? renderTemplate(def.personalGoal.label, ctxBase) : null,
     });
   });
-  return { assignments, seatOrder };
+  return { assignments, seatOrder, caseSetup };
 }
 
-export function createGraphState(story: any, players: any[], seatOrder?: string[]) {
+export function createGraphState(
+  story: any,
+  players: any[],
+  seatOrder?: string[],
+  caseSetup?: any
+) {
   const jokers: Record<string, number> = {};
   const playerFlags: Record<string, string[]> = {};
+  const playerClues: Record<string, any[]> = {};
   const jokerCount = story.jokersPerPlayer !== undefined ? story.jokersPerPlayer : DEFAULT_JOKERS;
   for (const p of players) {
     jokers[p.id] = jokerCount;
     playerFlags[p.id] = [];
+    playerClues[p.id] = [];
   }
+
+  const effectiveSeatOrder = seatOrder || players.map((p) => p.id);
+  const resolvedCase =
+    caseSetup || buildCaseSetup(story, players, effectiveSeatOrder);
 
   const gs: any = {
     format: "graph",
@@ -885,11 +1239,23 @@ export function createGraphState(story: any, players: any[], seatOrder?: string[
     variables: { ...DEFAULT_VARIABLES, ...(story.variables || {}) },
     flags: [],
     playerFlags,
+    playerClues,
+    sharedThisRound: {},
     jokers,
-    seatOrder: seatOrder || players.map((p) => p.id),
+    seatOrder: effectiveSeatOrder,
+    caseVariantId: resolvedCase.caseVariantId,
+    caseVariantTitle: resolvedCase.caseVariantTitle,
+    caseVariantSummary: resolvedCase.caseVariantSummary,
+    casePublic: resolvedCase.casePublic || {},
+    casePrivate: resolvedCase.casePrivate || {},
+    manifestTraits: resolvedCase.manifestTraits || [],
+    manifest: resolvedCase.manifest || [],
+    killerTraits: resolvedCase.killerTraits || null,
     memory: [],
     history: [],
+    decisionLog: [],
     previousResolution: null,
+    previousCallbackHint: null,
     lastSuspectId: null,
     submissions: {},
     hook: null,
@@ -902,6 +1268,17 @@ export function createGraphState(story: any, players: any[], seatOrder?: string[
     ended: false,
     ending: null,
   };
+
+  // Start-Hinweise je Rolle ins Notizbuch eintragen
+  for (const p of players) {
+    const roleDef = (story.roles || []).find((r: any) => r.id === p.roleId);
+    if (roleDef && Array.isArray(roleDef.startingClues)) {
+      for (const cid of roleDef.startingClues) {
+        grantClueToPlayer(story, gs, players, p.id, cid, "Startwissen");
+      }
+    }
+  }
+
   enterNode(story, gs, players);
   return gs;
 }
@@ -912,6 +1289,7 @@ export function enterNode(story: any, gs: any, players: any[]) {
 
   gs.round = node.round;
   gs.submissions = {};
+  gs.sharedThisRound = {};
   gs.roundDeltas = { panik: 0, hinweise: 0, misstrauen: 0 };
   gs.pendingNextNodeId = null;
   gs.lastResolution = null;
@@ -925,9 +1303,10 @@ export function enterNode(story: any, gs: any, players: any[]) {
     .filter((c: any) => c.onlyForRole)
     .map((c: any) => ({
       id: c.id,
-      label: renderTemplate(c.label, base),
+      label: renderTemplate(c.label, templateCtx(gs, players, { isPrivate: true })),
       onlyForRole: c.onlyForRole,
       requiresSipsOrJoker: c.requiresSipsOrJoker || 0,
+      alternativeLabel: c.alternativeLabel ? renderTemplate(c.alternativeLabel, base) : null,
     }));
 
   const hookDef = node.drinkingHook;
@@ -969,6 +1348,7 @@ export function enterNode(story: any, gs: any, players: any[]) {
     act: node.act,
     title: node.title,
     previousResolution: gs.previousResolution,
+    previousCallbackHint: gs.previousCallbackHint || null,
     publicNarrative: renderTemplate(node.publicNarrative, base),
     interaction: {
       mode: ia.mode,
@@ -980,6 +1360,7 @@ export function enterNode(story: any, gs: any, players: any[]) {
           id: c.id,
           label: renderTemplate(c.label, base),
           requiresSipsOrJoker: c.requiresSipsOrJoker || 0,
+          alternativeLabel: c.alternativeLabel ? renderTemplate(c.alternativeLabel, base) : null,
         })),
     },
     drinkingHook: {
@@ -990,6 +1371,9 @@ export function enterNode(story: any, gs: any, players: any[]) {
       }),
       sips: hookDef.sips,
       jokerAllowed: hookDef.jokerAllowed,
+      alternativeLabel: hookDef.alternativeLabel
+        ? renderTemplate(hookDef.alternativeLabel, base)
+        : null,
       publicTargetIds: isSecretPact ? [] : [...targetIds],
     },
   };
@@ -1042,6 +1426,16 @@ export function confirmHook(story: any, gs: any, players: any[], playerId: strin
 
   if (def.reward) {
     if (def.reward.grantFlag) addPlayerFlag(gs, playerId, def.reward.grantFlag);
+    if (def.reward.grantClue && def.reward.grantClue.clueId) {
+      grantClueToPlayer(
+        story,
+        gs,
+        players,
+        playerId,
+        def.reward.grantClue.clueId,
+        def.reward.grantClue.source || "Mut-Probe"
+      );
+    }
     if (def.reward.secretText) {
       const list = gs.insights[playerId] || (gs.insights[playerId] = []);
       list.push({
@@ -1054,6 +1448,54 @@ export function confirmHook(story: any, gs: any, players: any[], playerId: strin
     }
   }
   return { paidWith: method };
+}
+
+export function shareClue(
+  _story: any,
+  gs: any,
+  players: any[],
+  fromPlayerId: string,
+  payload: any = {}
+) {
+  if (gs.ended) throw new Error("GAME_OVER");
+  const sender = players.find((p) => p.id === fromPlayerId);
+  if (!sender) throw new Error("PLAYER_NOT_IN_ROOM");
+  const target = players.find((p) => p.id === payload.targetPlayerId);
+  if (!target || target.id === sender.id) throw new Error("INVALID_TARGET");
+  if (!gs.sharedThisRound) gs.sharedThisRound = {};
+  if (gs.sharedThisRound[fromPlayerId]) throw new Error("ALREADY_SHARED_THIS_ROUND");
+
+  const ownClues: any[] = (gs.playerClues && gs.playerClues[fromPlayerId]) || [];
+  const clue = ownClues.find(
+    (c) => c.instanceId === payload.clueId || c.clueId === payload.clueId
+  );
+  if (!clue) throw new Error("CLUE_NOT_OWNED");
+
+  const targetList: any[] = gs.playerClues[target.id] || (gs.playerClues[target.id] = []);
+  const alreadyHasSame = targetList.some(
+    (c) => c.clueId === clue.clueId && c.sharedBy === sender.name
+  );
+  if (!alreadyHasSame) {
+    targetList.push({
+      instanceId: `${clue.clueId}_from_${sender.id}_r${gs.round}_${targetList.length}`,
+      clueId: clue.clueId,
+      title: clue.title,
+      category: clue.category,
+      text: clue.text,
+      round: gs.round,
+      source: `Gezeigt von ${sender.name}`,
+      sharedBy: sender.name,
+      isFake: !!clue.isFake,
+    });
+  }
+
+  gs.sharedThisRound[fromPlayerId] = {
+    clueId: clue.clueId,
+    clueTitle: clue.title,
+    targetPlayerId: target.id,
+    targetName: target.name,
+  };
+  return { shared: true, targetName: target.name, clueTitle: clue.title };
 }
 
 export function resolveNode(story: any, gs: any, players: any[]) {
@@ -1076,8 +1518,20 @@ export function resolveNode(story: any, gs: any, players: any[]) {
   const hookCompleted = isHookComplete(hookDef, gs.hook, players);
   applyStateChanges(story, gs, players, hookCompleted ? hookDef.onComplete : hookDef.onSkip);
 
-  const resolutionText = renderTemplate(branch.resolutionText, templateCtx(gs, players));
+  const pubCtx = templateCtx(gs, players);
+  const resolutionText = renderTemplate(branch.resolutionText, pubCtx);
+  const callbackHint = branch.callbackHint ? renderTemplate(branch.callbackHint, pubCtx) : null;
+  if (branch.keyDecision) {
+    if (!Array.isArray(gs.decisionLog)) gs.decisionLog = [];
+    gs.decisionLog.push({
+      round: node.round,
+      nodeTitle: node.title,
+      text: renderTemplate(branch.keyDecision, pubCtx),
+      impactWeight: typeof branch.impactWeight === "number" ? branch.impactWeight : 1,
+    });
+  }
   gs.previousResolution = resolutionText;
+  gs.previousCallbackHint = callbackHint;
   gs.pendingNextNodeId = branch.nextNodeId;
   gs.history.push({
     round: node.round,
@@ -1095,6 +1549,7 @@ export function resolveNode(story: any, gs: any, players: any[]) {
     suspectId: isSuspectVote ? tally.topId : null,
     hookCompleted,
     resolutionText,
+    callbackHint,
   };
   return gs.lastResolution;
 }
@@ -1150,6 +1605,58 @@ export function evaluateEnding(story: any, gs: any, players: any[]) {
     for (const p of resolveWho(rw.who)) p.points = (p.points || 0) + rw.points;
   }
 
+  const manifestByPlayer = new Map(
+    (gs.manifest || []).map((m: any) => [m.playerId, m.traits || {}])
+  );
+  const roleReveals = players.map((p) => {
+    const roleDef = (story.roles || []).find((r: any) => r.id === p.roleId);
+    let personalGoalLabel: string | null = null;
+    let personalGoalMet = false;
+    if (roleDef && roleDef.personalGoal) {
+      personalGoalLabel = renderTemplate(roleDef.personalGoal.label, tctx);
+      const pCtx = {
+        ...ctx,
+        playerFlags: (gs.playerFlags && gs.playerFlags[p.id]) || [],
+        neverSuspected: !(gs.history || []).some((h: any) => h.suspectId === p.id),
+        endingWinnerAllegiance: ending.winnerAllegiance,
+      };
+      personalGoalMet = conditionsHold(roleDef.personalGoal.conditions, pCtx);
+      if (personalGoalMet && roleDef.personalGoal.bonusPoints) {
+        p.points = (p.points || 0) + roleDef.personalGoal.bonusPoints;
+      }
+    }
+    return {
+      playerId: p.id,
+      playerName: p.name,
+      roleId: p.roleId || null,
+      role: p.role || null,
+      allegiance: p.allegiance || null,
+      traits: manifestByPlayer.get(p.id) || null,
+      personalGoalLabel,
+      personalGoalMet,
+      points: p.points || 0,
+    };
+  });
+
+  const decisionLog: any[] = Array.isArray(gs.decisionLog) ? [...gs.decisionLog] : [];
+  decisionLog.sort((a, b) => (b.impactWeight - a.impactWeight) || (a.round - b.round));
+  const keyDecisions = decisionLog
+    .slice(0, 3)
+    .sort((a, b) => a.round - b.round)
+    .map(({ round, nodeTitle, text }) => ({ round, nodeTitle, text }));
+
+  const caseTruth =
+    gs.caseVariantTitle || gs.killerTraits
+      ? {
+          variantId: gs.caseVariantId || null,
+          variantTitle: gs.caseVariantTitle || null,
+          variantSummary: gs.caseVariantSummary
+            ? renderTemplate(gs.caseVariantSummary, tctx)
+            : null,
+          killerTraits: gs.killerTraits || null,
+        }
+      : null;
+
   return {
     outcomeKey: ending.id,
     endingId: ending.id,
@@ -1157,23 +1664,36 @@ export function evaluateEnding(story: any, gs: any, players: any[]) {
     winnerAllegiance: ending.winnerAllegiance,
     title: ending.title,
     summary: renderTemplate(ending.summary, tctx),
+    endingReason: ending.endingReason ? renderTemplate(ending.endingReason, tctx) : null,
     drinkPenalties,
     accusedPlayerId: suspect ? suspect.id : null,
     variables: { ...gs.variables },
+    roleReveals,
+    caseTruth,
+    keyDecisions,
   };
 }
 
-export function publicNodeState(gs: any) {
+export function publicNodeState(gs: any, players?: any[]) {
   if (!gs || !gs.view) return null;
   const isSecretPact = gs.hook && gs.hook.type === "secret_pact";
   const res = gs.lastResolution;
+  const submittedIds = Object.keys(gs.submissions || {});
+  const waitingNames = Array.isArray(players)
+    ? players.filter((p) => !gs.submissions[p.id]).map((p) => p.name)
+    : [];
   return {
     ...gs.view,
+    previousCallbackHint: gs.previousCallbackHint || null,
+    manifestTraits: gs.manifestTraits || [],
+    manifest: gs.manifest || [],
+    tension: buildTensionSummary(gs),
     drinkingHook: {
       ...gs.view.drinkingHook,
       confirmedIds: gs.hook && !isSecretPact ? Object.keys(gs.hook.confirmations) : [],
     },
-    submittedIds: Object.keys(gs.submissions),
+    submittedIds,
+    waitingNames,
     resolution: res
       ? {
           tally: res.tally,
@@ -1181,6 +1701,7 @@ export function publicNodeState(gs: any) {
           suspectId: res.suspectId,
           hookCompleted: isSecretPact ? null : res.hookCompleted,
           resolutionText: res.resolutionText,
+          callbackHint: res.callbackHint || null,
         }
       : null,
   };
@@ -1190,11 +1711,18 @@ export function privateNodeState(gs: any, players: any[], playerId: string) {
   const me = players.find((p) => p.id === playerId);
   if (!gs || !me) return null;
   const hook = gs.hook;
+  const rawClues: any[] = (gs.playerClues && gs.playerClues[playerId]) || [];
+  const manifestEntry = (gs.manifest || []).find((m: any) => m.playerId === playerId);
   return {
     insights: gs.insights[playerId] || [],
     secretChoices: gs.secretChoices
       .filter((c: any) => c.onlyForRole === me.roleId)
-      .map(({ id, label, requiresSipsOrJoker }: any) => ({ id, label, requiresSipsOrJoker })),
+      .map(({ id, label, requiresSipsOrJoker, alternativeLabel }: any) => ({
+        id,
+        label,
+        requiresSipsOrJoker,
+        alternativeLabel: alternativeLabel || null,
+      })),
     hook: hook
       ? {
           isTarget: hook.targetIds.includes(playerId),
@@ -1204,5 +1732,9 @@ export function privateNodeState(gs: any, players: any[], playerId: string) {
       : null,
     myChoice: gs.submissions[playerId] || null,
     jokersLeft: gs.jokers[playerId] || 0,
+    clues: rawClues.map(sanitizeClueForClient),
+    sharedThisRound: (gs.sharedThisRound && gs.sharedThisRound[playerId]) || null,
+    personalGoalLabel: me.personalGoalLabel || null,
+    myTraits: manifestEntry ? manifestEntry.traits : null,
   };
 }

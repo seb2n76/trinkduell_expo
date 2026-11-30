@@ -37,8 +37,8 @@ test("Spiel-Messplan (game_sessions) & Story-Stabilitaet", async (t) => {
   });
 
   await t.test("erfasst Start, Runden, Finale und Abbruchpunkt in game_sessions", async () => {
-    // 1. Vollstaendige Runde mit Story-Wechsel beim Start (court_treason -> murder_express)
-    const created = await acall("POST", "/game-rooms", { gameId: "court_treason" }, admin.token);
+    // 1. Vollstaendige Runde mit Story-Wechsel beim Start (court_treason_v3 -> murder_express_v3)
+    const created = await acall("POST", "/game-rooms", { gameId: "court_treason_v3" }, admin.token);
     assert.equal(created.status, 201);
     const code = created.json.code;
     const hostTok = created.json.playerToken;
@@ -51,11 +51,11 @@ test("Spiel-Messplan (game_sessions) & Story-Stabilitaet", async (t) => {
     const started = await acall(
       "POST",
       `/game-rooms/${code}/start`,
-      { playerToken: hostTok, gameSetupData: { gameId: "murder_express" } },
+      { playerToken: hostTok, gameSetupData: { gameId: "murder_express_v3" } },
       admin.token
     );
     assert.equal(started.status, 200);
-    assert.equal(started.json.room.gameId, "murder_express", "Story-Auswahl beim Start muss greifen");
+    assert.equal(started.json.room.gameId, "murder_express_v3", "Story-Auswahl beim Start muss greifen");
 
     // Doppelklick-Schutz auf /next mit derselben expectedRevision
     const revBefore = started.json.room.revision;
@@ -88,7 +88,7 @@ test("Spiel-Messplan (game_sessions) & Story-Stabilitaet", async (t) => {
     assert.equal(room.status, "finale");
 
     // 2. Zweite Runde starten, Host verlaesst mitten im Spiel -> Host-Uebergabe statt Raum-Tod
-    const r2 = await acall("POST", "/game-rooms", { gameId: "murder_express" }, admin.token);
+    const r2 = await acall("POST", "/game-rooms", { gameId: "murder_express_v3" }, admin.token);
     const code2 = r2.json.code;
     const tok2Host = r2.json.playerToken;
     const r2p2 = await acall("POST", `/game-rooms/${code2}/join`, { playerName: p2.name }, p2.token);
@@ -141,7 +141,7 @@ test("Spiel-Messplan (game_sessions) & Story-Stabilitaet", async (t) => {
     // Raumcodes haben 4 Zeichen und werden nach Ablauf eines Raums neu
     // vergeben. Wir legen deshalb eine "alte", abgeschlossene Sitzung mit
     // genau dem Code an, den der naechste Raum bekommt.
-    const created = await acall("POST", "/game-rooms", { gameId: "murder_express" }, admin.token);
+    const created = await acall("POST", "/game-rooms", { gameId: "murder_express_v3" }, admin.token);
     assert.equal(created.status, 201);
     const code = created.json.code;
     const hostTok = created.json.playerToken;
@@ -149,11 +149,12 @@ test("Spiel-Messplan (game_sessions) & Story-Stabilitaet", async (t) => {
     adminServer.executeD1(
       `INSERT INTO game_sessions (session_id, room_code, game_id, player_count, started_at, ended_at,
          last_activity, rounds_played, last_act, completed, end_reason, jokers_issued, jokers_used)
-       VALUES ('${code}:1000', '${code}', 'court_treason', 5, 1000, 2000, 2000, 10, 3, 1, 'finale', 0, 0)`
+       VALUES ('${code}:1000', '${code}', 'court_treason_v3', 5, 1000, 2000, 2000, 10, 3, 1, 'finale', 0, 0)`
     );
 
     await acall("POST", `/game-rooms/${code}/join`, { playerName: p2.name }, p2.token);
     await acall("POST", `/game-rooms/${code}/join`, { playerName: p3.name }, p3.token);
+    await acall("POST", `/game-rooms/${code}/join`, { playerName: p4.name }, p4.token);
     const started = await acall("POST", `/game-rooms/${code}/start`, { playerToken: hostTok }, admin.token);
     assert.equal(started.status, 200);
     const del = await acall("DELETE", `/admin/rooms/${code}`, undefined, admin.token);
@@ -167,11 +168,11 @@ test("Spiel-Messplan (game_sessions) & Story-Stabilitaet", async (t) => {
     const old = sameCode.find((s) => s.startedAt === 1000);
     assert.ok(old, "Die alte Sitzung muss erhalten bleiben");
     assert.equal(old.completed, true);
-    assert.equal(old.gameId, "court_treason");
+    assert.equal(old.gameId, "court_treason_v3");
 
     const neu = sameCode.find((s) => s.startedAt !== 1000);
     assert.ok(neu, "Die neue Sitzung muss eine eigene Zeile haben");
     assert.equal(neu.completed, false, "Abschluss der Vorrunde darf nicht auf die neue Sitzung abfaerben");
-    assert.equal(neu.gameId, "murder_express");
+    assert.equal(neu.gameId, "murder_express_v3");
   });
 });

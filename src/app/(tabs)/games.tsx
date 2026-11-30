@@ -47,25 +47,25 @@ const GAME_CATALOG: { category: string; games: GameCatalogEntry[] }[] = [
     category: "🎭 Multi-Device Story-RPG (Live mit Raum-Code)",
     games: [
       {
-        id: "story_court_treason",
-        title: "Der Verrat am Königshof",
-        description: "Game of Thrones trifft Social Deduction, geheime Rollen & Giftbecher.",
-        icon: "shield-checkmark-outline",
-        color: "#fbbf24",
-        badge: "Story-RPG",
-      },
-      {
-        id: "story_murder_express",
+        id: "story_murder_express_v3",
         title: "Mord im Mitternachts-Express",
-        description: "1920er Noir-Krimi: Tunnel-Dunkelheit, Alibis & Kreuzverhör.",
+        description: "1920er Noir-Krimi (4–8 Sp., ~35 Min): Bordkarten, Notizbuch-Hinweise & 5 Enden.",
         icon: "search-outline",
         color: "#38bdf8",
         badge: "Story-RPG",
       },
       {
-        id: "story_haunted_manor",
+        id: "story_court_treason_v3",
+        title: "Der Verrat am Königshof",
+        description: "Hof-Intrige (4–8 Sp., ~35 Min): Vergifteter Kelch, Wappen-Matrix & Kronrat.",
+        icon: "shield-checkmark-outline",
+        color: "#fbbf24",
+        badge: "Story-RPG",
+      },
+      {
+        id: "story_haunted_manor_v3",
         title: "Escape the Haunted Manor",
-        description: "Co-Op Horror Survival: Gemeinsame HP, Flüche & Geister-Besessenheit.",
+        description: "Geistervilla (4–8 Sp., ~35 Min): Besessenheit, Trugbilder & Mitternachts-Bann.",
         icon: "skull-outline",
         color: "#c084fc",
         badge: "Story-RPG",
@@ -577,7 +577,7 @@ function GamesScreenContent() {
             <View className="flex-row" style={{ gap: 10 }}>
               <TouchableOpacity
                 activeOpacity={0.85}
-                onPress={() => openStoryLobby("murder_express")}
+                onPress={() => openStoryLobby("murder_express_v3")}
                 className="flex-1 bg-accent py-3 rounded-2xl items-center flex-row justify-center shadow active:scale-95"
               >
                 <Ionicons name="add-circle" size={16} color={c.onAccent} />

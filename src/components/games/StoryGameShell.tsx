@@ -5,18 +5,31 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
 } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { triggerHaptic } from "@/services/haptics";
-import { confirmAction } from "@/services/dialogs";
+import { confirmAction, notify } from "@/services/dialogs";
 import { useThemeColors } from "@/services/theme";
 import { apiService } from "@/services/api";
 import { usePolling } from "@/services/polling";
 import { getStoryGame } from "@/games/stories";
-import { ChapterChoice, PhaseInfo, StoryGameId, StoryRoom } from "@/games/storyEngine/types";
+import {
+  GraphChoice,
+  PhaseInfo,
+  StoryGameId,
+  StoryRoom,
+  TensionStage,
+} from "@/games/storyEngine/types";
+import {
+  Badge,
+  Button,
+  ListRow,
+  SectionHeader,
+  StickerSurface,
+} from "@/components/ui";
 import { ProofPhotoButton } from "./ProofPhotoButton";
+import { StoryNotebookModal } from "./StoryNotebookModal";
 
 interface StoryGameShellProps {
   visible: boolean;
@@ -28,16 +41,50 @@ interface StoryGameShellProps {
   onExit: () => void;
 }
 
+function TensionMeter({
+  label,
+  stage,
+  tone,
+}: {
+  label: string;
+  stage: TensionStage;
+  tone: "danger" | "warning" | "success";
+}) {
+  const c = useThemeColors();
+  const fillColor =
+    tone === "danger" ? c.danger : tone === "warning" ? c.warning : c.success;
+
+  return (
+    <View className="flex-1">
+      <Text className="text-content font-body-bold text-xs mb-1" numberOfLines={1}>
+        {label}
+      </Text>
+      <View className="flex-row gap-1 mb-1">
+        {[1, 2, 3, 4].map((step) => (
+          <View
+            key={step}
+            className="flex-1 h-2 rounded-full"
+            style={{
+              backgroundColor: step <= stage.level ? fillColor : c.line,
+              borderWidth: 1,
+              borderColor: c.ink,
+            }}
+          />
+        ))}
+      </View>
+      <Text className="text-content-muted font-body text-xs" numberOfLines={1}>
+        {stage.label}
+      </Text>
+    </View>
+  );
+}
+
 /**
- * Anzeige einer laufenden Story-Runde.
+ * Anzeige einer laufenden Story-Runde (v3 Erzählgraph & v1/v2 Storylets).
  *
- * Der Server ist die Spielinstanz: er verteilt Rollen, rendert Kapitel,
- * rechnet Punkte und Team-Variablen und wertet das Finale aus. Diese
- * Komponente zeigt an und schickt Absichten zurück — mehr nicht.
- *
- * Bis August 2026 lag die Logik hier: der Client des Hosts baute die Kapitel
- * und berechnete das Finale. Die Punkte einer Auswahl kamen deshalb nie an,
- * die HP-Leiste bewegte sich nie, und wer Host war, bestimmte den Ausgang.
+ * Alle Spiellogik liegt auf dem Server (`api/src/games/`). Diese Komponente
+ * rendert die öffentliche Szene, den klar abgesetzten Privatbereich, das
+ * Hinweis-Notizbuch und das Auflösungs-Dossier im Party-Sticker-Design.
  */
 export function StoryGameShell({
   visible,
@@ -49,22 +96,17 @@ export function StoryGameShell({
 }: StoryGameShellProps) {
   const c = useThemeColors();
   const [room, setRoom] = useState<StoryRoom | null>(initialRoomData);
-  const [showSecretRole, setShowSecretRole] = useState(false);
+  const [showPrivateArea, setShowPrivateArea] = useState(false);
+  const [showNotebook, setShowNotebook] = useState(false);
   const [selectedVoteTarget, setSelectedVoteTarget] = useState<string | null>(null);
-  const [pendingChoice, setPendingChoice] = useState<ChapterChoice | null>(null);
+  const [pendingPaidChoice, setPendingPaidChoice] = useState<GraphChoice | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [roomClosed, setRoomClosed] = useState(false);
   const [claimedPoints, setClaimedPoints] = useState<number | null>(null);
   const [claimReason, setClaimReason] = useState<string | null>(null);
-  // Abrechnen genau einmal pro Runde, auch wenn der Poll das Finale mehrfach
-  // liefert. Der Server ist zwar idempotent, aber ein Request alle 2,5 s wäre
-  // trotzdem Unsinn.
   const claimAttempted = useRef(false);
 
-  // Versatz zwischen dieser Geraeteuhr und der Serveruhr. Die Fristen kommen
-  // als absolute Serverzeit; ohne diesen Abgleich zeigt jedes Handy einen
-  // anderen Countdown, und in einer Gruppe faellt genau das sofort auf.
   const serverOffset = useRef(0);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -73,36 +115,30 @@ export function StoryGameShell({
     return () => clearInterval(tick);
   }, [visible]);
 
-  const gameId = (room?.gameId || "court_treason") as StoryGameId;
+  const gameId = (room?.gameId || "murder_express_v3") as StoryGameId;
   const meta = getStoryGame(gameId);
 
   const me = room?.players?.find((p) => p.id === myPlayerId);
   const isHost = room?.isHost || room?.hostId === myPlayerId;
-  const chapter = room?.gameState?.currentChapter || null;
+  const gPub = room?.gameState?.graphPublic || null;
+  const gPriv = room?.gameState?.graphPrivate || null;
+
   const isFinale = room?.status === "finale";
   const finale = room?.gameState?.finale || null;
-  const myChoice = room?.gameState?.myChoice || null;
-  const healthPoints = room?.gameState?.healthPoints;
   const phase: PhaseInfo | null = room?.gameState?.phase || null;
-  const reveals = room?.gameState?.reveals || null;
 
   const msLeft = phase ? Math.max(0, phase.deadlineAt - (now + serverOffset.current)) : 0;
   const secondsLeft = Math.ceil(msLeft / 1000);
   const phaseProgress = phase ? Math.max(0, Math.min(1, msLeft / (phase.seconds * 1000))) : 0;
-  const isChoicePhase = phase?.kind === "choice";
   const isRevealPhase = phase?.kind === "reveal";
   const isVotePhase = phase?.kind === "vote";
-  const isDiscussionPhase = phase?.kind === "discussion";
 
-  // Rollenszene: nur eine bestimmte Rolle handelt. Wer sie nicht hat, sieht
-  // zu und redet mit — das ist die Asymmetrie, aus der Diskussion entsteht.
-  const forRole = chapter?.prompt?.forRole || null;
-  const isMyScene = !forRole || me?.role === forRole;
-  const sceneOwner = forRole
-    ? room?.players?.find((p) => p.role === forRole) || null
-    : null;
-  const amGhost = !!me?.eliminated;
-  const canAct = isChoicePhase && isMyScene && !amGhost;
+  // Bei Rundenwechsel lokale Auswahlen sauber zuruecksetzen
+  const roundKey = `${gPub?.round ?? 0}_${gPub?.id ?? ""}`;
+  useEffect(() => {
+    setSelectedVoteTarget(null);
+    setPendingPaidChoice(null);
+  }, [roundKey]);
 
   const fetchRoomState = useCallback(async () => {
     if (!roomCode || roomClosed) return;
@@ -125,10 +161,8 @@ export function StoryGameShell({
     }
   }, [roomCode, myPlayerToken, roomClosed]);
 
-  // Siehe MultiplayerLobbyModal: derselbe Takt, dieselbe Vordergrund-Bremse.
   usePolling(fetchRoomState, 2500, { enabled: visible && !!roomCode && !roomClosed });
 
-  // Punkte gutschreiben, sobald das Finale steht.
   useEffect(() => {
     if (!isFinale || claimAttempted.current) return;
     claimAttempted.current = true;
@@ -143,54 +177,93 @@ export function StoryGameShell({
           setClaimReason("daily_cap");
         }
       })
-      .catch(() => {
-        // Gäste ohne Konto bekommen hier eine Absage — das ist kein Fehler,
-        // sie haben nur nichts, wo die Punkte hinkönnten.
-      });
+      .catch(() => {});
   }, [isFinale, roomCode, myPlayerToken]);
 
-  /** Auswahl abschicken. Braucht die Auswahl ein Ziel, kommt erst der Picker. */
-  const chooseOption = async (choice: ChapterChoice, targetId?: string) => {
-    if (choice.targetRequired && !targetId) {
+  // ─── Aktionen ──────────────────────────────────────────────────────────────
+
+  const submitGraphChoice = async (
+    choice: GraphChoice,
+    payWith?: "sips" | "joker" | "alternative"
+  ) => {
+    if (choice.requiresSipsOrJoker > 0 && !payWith) {
       triggerHaptic("light");
-      setPendingChoice(choice);
+      setPendingPaidChoice(choice);
       return;
     }
-
     triggerHaptic("medium");
     setBusy(true);
     setError(null);
     try {
       const res = await apiService.submitGameRoomAction(roomCode, myPlayerToken, "choice", {
         choiceId: choice.id,
-        targetPlayerId: targetId,
+        payWith,
       });
       if (res?.room) setRoom(res.room);
-      setPendingChoice(null);
+      setPendingPaidChoice(null);
     } catch (err: any) {
-      setError(err?.message || "Die Auswahl kam nicht durch.");
+      setError(err?.response?.data?.error || err?.message || "Die Auswahl kam nicht durch.");
     } finally {
       setBusy(false);
     }
   };
 
-  const handleVote = async (targetPlayerId: string) => {
+  const submitGraphVote = async (targetPlayerId: string) => {
     triggerHaptic("heavy");
+    setBusy(true);
+    setError(null);
     setSelectedVoteTarget(targetPlayerId);
     try {
       const res = await apiService.submitGameRoomAction(roomCode, myPlayerToken, "vote", {
         targetPlayerId,
       });
       if (res?.room) setRoom(res.room);
-    } catch (err) {
-      console.warn("Error submitting vote:", err);
+    } catch (err: any) {
+      setError(err?.response?.data?.error || err?.message || "Stimme konnte nicht gesendet werden.");
+    } finally {
+      setBusy(false);
     }
   };
 
-  /**
-   * Der Host löst den Wechsel aus — welches Kapitel folgt und wie das Finale
-   * ausgeht, entscheidet der Server.
-   */
+  const confirmGraphHook = async (payWith?: "sips" | "joker" | "alternative") => {
+    triggerHaptic("medium");
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await apiService.submitGameRoomAction(roomCode, myPlayerToken, "hook", {
+        payWith,
+      });
+      if (res?.room) setRoom(res.room);
+    } catch (err: any) {
+      setError(err?.response?.data?.error || err?.message || "Aktion fehlgeschlagen.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleShareClue = async (clueId: string, targetPlayerId: string) => {
+    triggerHaptic("medium");
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await apiService.submitGameRoomAction(roomCode, myPlayerToken, "share_clue", {
+        clueId,
+        targetPlayerId,
+      });
+      if (res?.room) setRoom(res.room);
+      const targetName =
+        room?.players?.find((p) => p.id === targetPlayerId)?.name || "deinen Mitspieler";
+      notify("Hinweis gezeigt", `Die Karte liegt jetzt im Notizbuch von ${targetName}.`);
+    } catch (err: any) {
+      notify(
+        "Hinweis nicht gezeigt",
+        err?.response?.data?.error || err?.message || "Konnte nicht geteilt werden."
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleNext = async () => {
     if (!isHost || busy) return;
     setBusy(true);
@@ -201,7 +274,7 @@ export function StoryGameShell({
       });
       if (res?.room) setRoom(res.room);
       setSelectedVoteTarget(null);
-      setPendingChoice(null);
+      setPendingPaidChoice(null);
       setError(null);
     } catch (err: any) {
       setError(err?.message || "Der Wechsel hat nicht geklappt.");
@@ -236,545 +309,877 @@ export function StoryGameShell({
   };
 
   const others = (room?.players || []).filter((p) => p.id !== myPlayerId);
-  const chosenCount = room?.gameState?.choiceCount || 0;
-  const totalPlayers = room?.players?.length || 0;
-  // Geister entscheiden nicht mehr mit — sie dürfen den Zähler nicht blockieren.
-  const livingCount = (room?.players || []).filter((p) => !p.eliminated).length;
+  const waitingNames: string[] = gPub?.waitingNames || [];
+
+  const waitingLine = isRevealPhase
+    ? "Gleich geht es weiter in die nächste Runde …"
+    : waitingNames.length === 0
+      ? "Alle haben abgestimmt!"
+      : `Wartet auf: ${waitingNames.join(", ")}`;
+
+  const manifestByPlayer = new Map(
+    (gPub?.manifest || []).map((m) => [m.playerId, m.traits])
+  );
+  const formatTraits = (traits: Record<string, string> | null | undefined) => {
+    if (!traits) return "";
+    if (gPub?.manifestTraits?.length) {
+      return gPub.manifestTraits.map((t) => `${t.label}: ${traits[t.key] || "—"}`).join(" · ");
+    }
+    return Object.values(traits).join(" · ");
+  };
+
+  const allegianceLabel = (a?: string | null) => {
+    if (a === "traitor") return { label: "Verräter", tone: "pink" as const };
+    if (a === "neutral") return { label: "Neutral", tone: "sun" as const };
+    return { label: meta.townLabel, tone: "mint" as const };
+  };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent={false}>
-      <View className="flex-1 bg-bg pt-14 px-5 items-center">
-        <View className="w-full max-w-2xl flex-1">
-          {/* Top Bar */}
-          <View className="flex-row items-center justify-between mb-3">
-            <TouchableOpacity onPress={handleExit} className="flex-row items-center p-1">
-              <Ionicons name="close-circle-outline" size={20} color={c.warning} />
-              <Text className="text-warning text-xs font-black uppercase ml-1">Beenden</Text>
-            </TouchableOpacity>
+    <>
+      <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={handleExit}>
+        <View className="flex-1 bg-bg pt-12 px-5 items-center">
+          <View className="w-full max-w-2xl flex-1">
+            {/* Top Bar */}
+            <View className="flex-row items-center justify-between mb-3 gap-2">
+              <TouchableOpacity
+                onPress={handleExit}
+                accessibilityRole="button"
+                accessibilityLabel="Spiel beenden"
+                className="flex-row items-center px-3 rounded-sticker bg-surface"
+                style={{ minHeight: 44, borderWidth: 2, borderColor: c.ink }}
+              >
+                <Ionicons name="close" size={18} color={c.content} />
+                <Text className="text-content font-body-bold text-xs ml-1">Beenden</Text>
+              </TouchableOpacity>
 
-            <View className="items-center">
-              <Text className="text-content text-xs font-black uppercase tracking-wider">
-                {meta.title}
-              </Text>
-              <Text className="text-content-faint text-[9px] font-bold">Raum: {roomCode}</Text>
+              <View className="flex-1 items-center">
+                <Text className="text-content font-display-bold text-base" numberOfLines={1}>
+                  {meta.title}
+                </Text>
+                <Text className="text-content-muted font-body-medium text-xs">
+                  Raum {roomCode}
+                  {gPub ? ` · Runde ${gPub.round}/${gPub.totalRounds}` : ""}
+                </Text>
+              </View>
+
+              <View className="flex-row items-center gap-2">
+                {gPub && !isFinale ? (
+                  <TouchableOpacity
+                    onPress={() => {
+                      triggerHaptic("light");
+                      setShowNotebook(true);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Notizbuch öffnen"
+                    className="flex-row items-center px-3 rounded-sticker"
+                    style={{
+                      minHeight: 44,
+                      backgroundColor: c.stickerSun,
+                      borderWidth: 2,
+                      borderColor: c.ink,
+                    }}
+                  >
+                    <Ionicons name="book" size={16} color={c.onSticker} />
+                    <Text className="font-body-bold text-xs ml-1.5" style={{ color: c.onSticker }}>
+                      {gPriv?.clues?.length ?? 0}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+                <ProofPhotoButton context={meta.title} />
+              </View>
             </View>
 
-            <View className="items-center mb-1">
-              <ProofPhotoButton context={meta.title} />
-            </View>
-          </View>
-
-          {/* Phasenuhr. Ersetzt das frühere "Warte auf die Entscheidung des
-              Hosts..." — alle entscheiden gleichzeitig, der Server löst
-              gebündelt auf, sobald alle durch sind oder die Frist abläuft. */}
-          {phase && !isFinale && (
-            <View className="mb-3">
-              <View className="flex-row items-center justify-between mb-1.5">
-                <Text className="text-content-faint text-[10px] font-black uppercase tracking-widest">
-                  {isDiscussionPhase
-                    ? "Redet miteinander"
-                    : isChoicePhase
-                      ? forRole
-                        ? `${forRole} ist am Zug`
-                        : "Alle entscheiden gleichzeitig"
+            {/* Phasenuhr & Fortschritt */}
+            {phase && !isFinale && (
+              <View className="mb-3">
+                <View className="flex-row items-center justify-between mb-1.5">
+                  <Text className="text-content font-body-semibold text-xs">
+                    {gPub
+                      ? `Akt ${gPub.act} · ${
+                          isRevealPhase
+                            ? "Auflösung"
+                            : gPub.interaction.mode === "suspect_vote"
+                              ? "Verdächtigung"
+                              : "Entscheidung"
+                        }`
                       : isRevealPhase
                         ? "Auflösung"
-                        : "Abstimmung läuft"}
-                </Text>
-                <Text
-                  className={`text-[10px] font-black ${
-                    secondsLeft <= 5 ? "text-danger" : "text-content-faint"
-                  }`}
+                        : isVotePhase
+                          ? "Abstimmung"
+                          : "Entscheidung"}
+                  </Text>
+                  <Text
+                    className={`font-display-bold text-xs ${
+                      secondsLeft <= 10 ? "text-danger" : "text-content-muted"
+                    }`}
+                  >
+                    {secondsLeft} s
+                  </Text>
+                </View>
+                <View
+                  className="h-2.5 bg-surface rounded-full overflow-hidden"
+                  style={{ borderWidth: 1.5, borderColor: c.ink }}
                 >
-                  {secondsLeft}s
-                </Text>
-              </View>
-              <View className="h-1.5 bg-surface rounded-full overflow-hidden">
-                <View
-                  style={{ width: `${phaseProgress * 100}%` }}
-                  className={`h-full rounded-full ${
-                    secondsLeft <= 5 ? "bg-danger" : "bg-accent"
-                  }`}
-                />
-              </View>
-            </View>
-          )}
-
-          {/* Team-HP — bewegt sich jetzt wirklich, weil der Server rechnet. */}
-          {healthPoints !== undefined && (
-            <View className="bg-surface border border-line rounded-2xl p-2.5 mb-3 flex-row items-center justify-between">
-              <View className="flex-row items-center">
-                <Ionicons name="heart" size={16} color={c.danger} />
-                <Text className="text-content text-xs font-black ml-1.5">Team-HP</Text>
-              </View>
-              <View className="flex-1 mx-3 h-2 bg-bg rounded-full overflow-hidden">
-                <View
-                  style={{ width: `${Math.max(0, Math.min(100, healthPoints))}%` }}
-                  className={`h-full rounded-full ${
-                    healthPoints > 40 ? "bg-success" : "bg-danger"
-                  }`}
-                />
-              </View>
-              <Text className="text-content text-xs font-black">{healthPoints}%</Text>
-            </View>
-          )}
-
-          <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-            {/* Geheime Rolle */}
-            {me?.role && (
-              <TouchableOpacity
-                activeOpacity={0.9}
-                onPress={() => {
-                  triggerHaptic("light");
-                  setShowSecretRole(!showSecretRole);
-                }}
-                className="bg-surface border border-accent/40 rounded-2xl p-3.5 mb-4 shadow-md"
-              >
-                <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center flex-1 mr-2">
-                    <Ionicons
-                      name={showSecretRole ? "eye-outline" : "eye-off-outline"}
-                      size={18}
-                      color={c.accent}
-                    />
-                    <Text className="text-accent text-xs font-black uppercase tracking-wider ml-2 flex-1">
-                      {showSecretRole ? "Geheime Rolle: " + me.role : "Geheime Rolle ansehen (Tippen)"}
-                    </Text>
-                  </View>
-                  <Ionicons
-                    name={showSecretRole ? "chevron-up" : "chevron-down"}
-                    size={14}
-                    color={c.contentFaint}
+                  <View
+                    style={{ width: `${phaseProgress * 100}%` }}
+                    className={`h-full ${secondsLeft <= 10 ? "bg-danger" : "bg-accent"}`}
                   />
                 </View>
-
-                {showSecretRole && (
-                  <View className="mt-2.5 pt-2.5 border-t border-line">
-                    {me.secretPrompt && (
-                      <Text className="text-content text-xs font-medium leading-relaxed">
-                        {me.secretPrompt}
-                      </Text>
-                    )}
-                    {/* Die eigene Beobachtung. Jede Person sieht einen anderen
-                        Ausschnitt — genau eine hat wirklich etwas gesehen. */}
-                    {me.observation && (
-                      <View className="mt-3 pt-3 border-t border-line">
-                        <View className="flex-row items-center mb-1.5">
-                          <Ionicons name="eye-outline" size={13} color={c.warning} />
-                          <Text className="text-warning text-[9px] font-black uppercase tracking-widest ml-1.5">
-                            Was du gesehen hast
-                          </Text>
-                        </View>
-                        <Text className="text-content text-xs font-medium leading-relaxed">
-                          {me.observation}
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-                )}
-              </TouchableOpacity>
-            )}
-
-            {/* Geisterstatus. Wer raus ist, legt sonst das Handy weg — und
-                zieht die halbe Runde mit. */}
-            {amGhost && !isFinale && (
-              <View className="bg-surface border border-warning/40 rounded-2xl p-3.5 mb-4">
-                <View className="flex-row items-center mb-1">
-                  <Ionicons name="skull-outline" size={16} color={c.warning} />
-                  <Text className="text-warning text-xs font-black uppercase tracking-wider ml-2">
-                    Du bist raus — aber nicht weg
-                  </Text>
-                </View>
-                <Text className="text-content-faint text-[11px] font-medium leading-relaxed">
-                  Du handelst nicht mehr mit, redest aber weiter mit und stimmst
-                  am Ende ab. Deine Stimme zählt halb.
-                </Text>
               </View>
             )}
 
-            {isFinale && finale ? (
-              /* ── FINALE ─────────────────────────────────────────────── */
-              <View className="bg-surface border-2 border-accent rounded-3xl p-6 shadow-2xl mb-6 items-center">
-                <View className="w-14 h-14 rounded-full bg-accent/20 border border-accent items-center justify-center mb-3">
-                  <Ionicons name="trophy" size={28} color={c.accent} />
+            {/* Spannungsanzeige (v3) — ohne geheime Rohzahlen */}
+            {gPub?.tension && !isFinale && (
+              <StickerSurface tone="surface" radius="sticker" shadow={2} className="p-3 mb-3">
+                <View className="flex-row gap-3">
+                  <TensionMeter label="Panik" stage={gPub.tension.panik} tone="danger" />
+                  <TensionMeter label="Misstrauen" stage={gPub.tension.misstrauen} tone="warning" />
+                  <TensionMeter label="Beweislage" stage={gPub.tension.hinweise} tone="success" />
                 </View>
-                <Text className="text-accent text-[10px] font-black uppercase tracking-widest mb-1">
-                  {finale.title}
-                </Text>
-                <Text className="text-content text-xl font-black text-center mb-2">
-                  {finale.winnerTeam}
-                </Text>
-                <Text className="text-content-faint text-xs font-medium text-center leading-relaxed mb-5">
-                  {finale.summary}
-                </Text>
+              </StickerSurface>
+            )}
 
-                {claimedPoints !== null && (
-                  <View className="w-full bg-success/10 border border-success/30 rounded-2xl p-3 mb-4 items-center justify-center">
-                    <View className="flex-row items-center justify-center">
-                      <Ionicons name="star" size={16} color={c.success} />
-                      <Text className="text-success text-xs font-black ml-2">
-                        {claimedPoints > 0
-                          ? `+${claimedPoints} XP für dein Profil`
-                          : "Tageslimit erreicht"}
-                      </Text>
-                    </View>
-                    {claimReason === "daily_cap" && (
-                      <Text className="text-content-faint text-[10px] font-medium text-center mt-1">
-                        Tageslimit von 300 Spiel-XP erreicht — morgen gibt es wieder neue XP!
-                      </Text>
-                    )}
-                    {claimReason === "daily_cap_partial" && (
-                      <Text className="text-content-faint text-[10px] font-medium text-center mt-1">
-                        Tageslimit von 300 Spiel-XP erreicht (Rest gutgeschrieben).
-                      </Text>
-                    )}
-                  </View>
-                )}
-
-                <View className="w-full bg-bg border border-line rounded-2xl p-4">
-                  <Text className="text-content-faint text-[10px] font-black uppercase tracking-wider mb-2.5">
-                    Trink-Urteile 🍻
-                  </Text>
-                  {finale.drinkPenalties.map((penalty, idx) => (
+            <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+              {/* ── FINALE / AUFLÖSUNG ─────────────────────────────────────── */}
+              {isFinale && finale ? (
+                <View className="pb-8 gap-4">
+                  {/* Sieger-Karte */}
+                  <StickerSurface tone="sun" radius="sheet" className="p-5 items-center">
                     <View
-                      key={idx}
-                      className="flex-row items-center justify-between py-1.5 border-b border-line last:border-0"
+                      className="w-14 h-14 rounded-full items-center justify-center mb-3"
+                      style={{
+                        backgroundColor: c.surface,
+                        borderWidth: 2,
+                        borderColor: c.ink,
+                      }}
                     >
-                      <View className="flex-1 mr-2">
-                        <Text className="text-content text-xs font-bold">{penalty.playerName}</Text>
-                        <Text className="text-content-faint text-[9px]">{penalty.reason}</Text>
-                      </View>
-                      <View className="bg-danger/20 px-2 py-0.5 rounded-md">
-                        <Text className="text-danger text-xs font-black">
-                          {penalty.sips}x Schluck
-                        </Text>
-                      </View>
+                      <Ionicons name="trophy" size={28} color={c.accent} />
                     </View>
-                  ))}
-                  <Text className="text-content-faint text-[9px] font-medium mt-3 leading-relaxed">
-                    Wasser zählt genauso. Wer aussetzen will, setzt aus.
-                  </Text>
-                </View>
-              </View>
-            ) : (
-              /* ── KAPITEL ────────────────────────────────────────────── */
-              <View>
-                {chapter && (
-                  <View className="bg-surface border border-line rounded-3xl p-6 shadow-xl mb-4">
-                    <View className="flex-row items-center justify-between mb-2">
-                      <Text className="text-accent text-[10px] font-black uppercase tracking-wider flex-1 mr-2">
-                        {chapter.title}
+                    <Badge label={finale.winnerTeam} tone="accent" />
+                    <Text
+                      className="font-display-bold text-2xl text-center mt-2 mb-1.5"
+                      style={{ color: c.onSticker }}
+                    >
+                      {finale.title}
+                    </Text>
+                    {finale.endingReason ? (
+                      <Text
+                        className="font-body-semibold text-sm text-center mb-2"
+                        style={{ color: c.onSticker }}
+                      >
+                        {finale.endingReason}
                       </Text>
-                      <View className="bg-bg px-2 py-0.5 rounded-full border border-line">
-                        <Text className="text-content-faint text-[9px] font-bold">
-                          Akt {chapter.act}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <Text className="text-content text-base font-bold leading-relaxed mb-3">
-                      {chapter.text}
+                    ) : null}
+                    <Text
+                      className="font-body text-sm text-center leading-6"
+                      style={{ color: c.onSticker }}
+                    >
+                      {finale.summary}
                     </Text>
+                  </StickerSurface>
 
-                    {chapter.atmosphereHint && (
-                      <Text className="text-content-faint text-[11px] italic font-medium">
-                        &quot;{chapter.atmosphereHint}&quot;
-                      </Text>
-                    )}
-                  </View>
-                )}
-
-                {error && (
-                  <View className="bg-danger/10 border border-danger/30 p-3.5 rounded-2xl mb-4 flex-row items-center">
-                    <Ionicons name="alert-circle" size={18} color={c.danger} />
-                    <Text className="text-danger text-xs font-bold ml-2 flex-1">{error}</Text>
-                  </View>
-                )}
-
-                {/* Ergebnis der eigenen Auswahl — kommt vom Server und
-                    ueberlebt damit auch einen Reconnect. */}
-                {myChoice && (
-                  <View className="bg-success/10 border border-success/30 p-3.5 rounded-2xl mb-4 flex-row items-center">
-                    <Ionicons name="checkmark-circle" size={18} color={c.success} />
-                    <Text className="text-success text-xs font-bold ml-2 flex-1">
-                      {myChoice.outcomeText}
-                    </Text>
-                  </View>
-                )}
-
-                {/* Ziel-Auswahl fuer Optionen, die jemanden bestimmen */}
-                {pendingChoice && (
-                  <View className="bg-surface border-2 border-accent/50 rounded-3xl p-5 mb-4 shadow-lg">
-                    <Text className="text-content text-xs font-black uppercase tracking-wide mb-1">
-                      Wen trifft es?
-                    </Text>
-                    <Text className="text-content-faint text-[11px] font-medium mb-3">
-                      {pendingChoice.label}
-                    </Text>
-                    <View className="gap-2">
-                      {others.map((p) => (
-                        <TouchableOpacity
-                          key={p.id}
-                          activeOpacity={0.85}
-                          disabled={busy}
-                          onPress={() => chooseOption(pendingChoice, p.id)}
-                          className="bg-bg border border-line p-3 rounded-xl flex-row items-center justify-between"
+                  {/* XP-Claim */}
+                  {claimedPoints !== null && (
+                    <StickerSurface tone="mint" radius="sticker" shadow={2} className="p-3.5 items-center">
+                      <View className="flex-row items-center">
+                        <Ionicons name="star" size={18} color={c.onSticker} />
+                        <Text
+                          className="font-display text-base ml-2"
+                          style={{ color: c.onSticker }}
                         >
-                          <Text className="text-content text-xs font-bold">{p.name}</Text>
-                          <Ionicons name="arrow-forward" size={14} color={c.accent} />
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                    <TouchableOpacity onPress={() => setPendingChoice(null)} className="mt-3 py-2">
-                      <Text className="text-content-faint text-[11px] font-bold text-center">
-                        Doch etwas anderes wählen
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
+                          {claimedPoints > 0
+                            ? `+${claimedPoints} XP für dein Profil`
+                            : "Tageslimit für Spiel-XP erreicht"}
+                        </Text>
+                      </View>
+                      {claimReason === "daily_cap" || claimReason === "daily_cap_partial" ? (
+                        <Text
+                          className="font-body text-xs text-center mt-1"
+                          style={{ color: c.onSticker }}
+                        >
+                          Maximal 300 Spiel-XP pro Tag — morgen geht es weiter!
+                        </Text>
+                      ) : null}
+                    </StickerSurface>
+                  )}
 
-                {/* Auflösung: alle Entscheidungen auf einmal. Der Moment, auf
-                    den die Runde wartet — vorher gab es ihn gar nicht, weil
-                    jeder seine Wahl nur für sich sah. */}
-                {isRevealPhase && reveals && (
-                  <View className="bg-surface border-2 border-accent/50 rounded-3xl p-5 mb-4 shadow-lg">
-                    <Text className="text-accent text-[10px] font-black uppercase tracking-widest mb-3">
-                      So hat die Runde entschieden
-                    </Text>
-                    <View className="gap-2.5">
-                      {reveals.map((r) => (
-                        <View key={r.playerId} className="bg-bg border border-line rounded-2xl p-3">
-                          <View className="flex-row items-center justify-between mb-1">
-                            <Text className="text-content text-xs font-black">{r.playerName}</Text>
-                            {r.targetName && (
-                              <View className="bg-warning/20 px-2 py-0.5 rounded-md">
-                                <Text className="text-warning text-[9px] font-black">
-                                  → {r.targetName}
-                                </Text>
-                              </View>
-                            )}
-                          </View>
-                          {r.choiceId ? (
-                            <>
-                              <Text className="text-content-muted text-[11px] font-bold mb-1">
-                                {r.label}
-                              </Text>
-                              <Text className="text-content-faint text-[11px] font-medium leading-relaxed">
-                                {r.outcomeText}
-                              </Text>
-                            </>
-                          ) : (
-                            <Text className="text-content-faint text-[11px] italic font-medium">
-                              Hat sich nicht entschieden.
-                            </Text>
-                          )}
+                  {/* Wahre Fallvariante (v3) */}
+                  {finale.caseTruth && (
+                    <StickerSurface tone="surface" radius="sheet" className="p-4">
+                      <SectionHeader title="Die wahre Fallvariante" />
+                      {finale.caseTruth.variantTitle ? (
+                        <Text className="text-accent-ink font-display-bold text-lg mb-1">
+                          {finale.caseTruth.variantTitle}
+                        </Text>
+                      ) : null}
+                      {finale.caseTruth.variantSummary ? (
+                        <Text className="text-content font-body text-sm leading-6 mb-3">
+                          {finale.caseTruth.variantSummary}
+                        </Text>
+                      ) : null}
+                      {finale.caseTruth.killerTraits ? (
+                        <View className="flex-row flex-wrap gap-2">
+                          {Object.entries(finale.caseTruth.killerTraits).map(([k, v]) => (
+                            <Badge key={k} label={`Täter-Spur: ${v}`} tone="pink" icon="key" />
+                          ))}
                         </View>
+                      ) : null}
+                    </StickerSurface>
+                  )}
+
+                  {/* Top 3 folgenreichste Entscheidungen (v3) */}
+                  {finale.keyDecisions && finale.keyDecisions.length > 0 && (
+                    <StickerSurface tone="surface" radius="sheet" className="p-4">
+                      <SectionHeader title="Die 3 folgenreichsten Entscheidungen" />
+                      {finale.keyDecisions.map((dec, idx) => (
+                        <ListRow
+                          key={`${dec.round}_${idx}`}
+                          title={`Runde ${dec.round}: ${dec.nodeTitle}`}
+                          subtitle={dec.text}
+                          icon="git-branch"
+                          iconBg={c.stickerSky}
+                          iconColor={c.onSticker}
+                          isLast={idx === finale.keyDecisions!.length - 1}
+                        />
                       ))}
-                    </View>
-                  </View>
-                )}
+                    </StickerSurface>
+                  )}
 
-                {/* Diskussionsphase: keine Eingabe, nur Redezeit mit Frist.
-                    Ohne die versandet die Runde oder redet gar nicht erst. */}
-                {isDiscussionPhase && chapter?.discussion && (
-                  <View className="bg-surface border-2 border-accent/40 rounded-3xl p-5 mb-4 shadow-lg">
-                    <View className="flex-row items-center mb-2">
-                      <Ionicons name="chatbubbles-outline" size={16} color={c.accent} />
-                      <Text className="text-accent text-[10px] font-black uppercase tracking-widest ml-2">
-                        Redezeit
-                      </Text>
-                    </View>
-                    <Text className="text-content text-sm font-bold leading-relaxed">
-                      {chapter.discussion.prompt}
-                    </Text>
-                  </View>
-                )}
-
-                {/* Rollenszene, aber nicht deine: zusehen und mitreden. */}
-                {isChoicePhase && forRole && !isMyScene && (
-                  <View className="bg-surface border border-line rounded-3xl p-5 mb-4">
-                    <View className="flex-row items-center mb-1.5">
-                      <Ionicons name="hourglass-outline" size={15} color={c.contentFaint} />
-                      <Text className="text-content-faint text-[10px] font-black uppercase tracking-widest ml-2">
-                        Nicht deine Szene
-                      </Text>
-                    </View>
-                    <Text className="text-content text-sm font-bold leading-relaxed mb-1">
-                      {sceneOwner ? `${sceneOwner.name} entscheidet als ${forRole}.` : `${forRole} entscheidet.`}
-                    </Text>
-                    <Text className="text-content-faint text-[11px] font-medium leading-relaxed">
-                      Hör genau zu. Was hier gesagt wird, kannst du später gegen
-                      jemanden verwenden.
-                    </Text>
-                  </View>
-                )}
-
-                {/* Auswahl des Kapitels */}
-                {canAct && chapter?.prompt && !myChoice && !pendingChoice && (
-                  <View className="bg-surface border border-line rounded-3xl p-5 mb-4 shadow-lg">
-                    <Text className="text-content text-xs font-black uppercase tracking-wide mb-1">
-                      {chapter.prompt.title}
-                    </Text>
-                    <Text className="text-content-faint text-[11px] font-medium mb-3">
-                      {chapter.prompt.description}
-                    </Text>
-
-                    <View className="gap-2">
-                      {chapter.prompt.choices.map((choice) => (
-                        <TouchableOpacity
-                          key={choice.id}
-                          activeOpacity={0.85}
-                          disabled={busy}
-                          onPress={() => chooseOption(choice)}
-                          className="bg-bg border border-line p-3 rounded-xl flex-row items-center justify-between active:border-accent"
-                        >
-                          <Text className="text-content text-xs font-bold flex-1 mr-2">
-                            {choice.label}
-                          </Text>
-                          <Ionicons
-                            name={choice.targetRequired ? "person-add-outline" : "arrow-forward"}
-                            size={14}
-                            color={c.accent}
-                          />
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                  </View>
-                )}
-
-                {/* Wer ist schon durch? Ohne zu verraten, womit. */}
-                {isChoicePhase && chapter?.prompt && !forRole && (
-                  <Text className="text-content-faint text-[10px] font-black uppercase tracking-widest text-center mb-4">
-                    {chosenCount} von {livingCount} haben entschieden
-                  </Text>
-                )}
-
-                {/* Abstimmung */}
-                {isVotePhase && chapter?.voting && (
-                  <View className="bg-surface border-2 border-warning/40 rounded-3xl p-5 mb-4 shadow-xl">
-                    <View className="flex-row items-center mb-1">
-                      <Ionicons name="finger-print" size={16} color={c.warning} />
-                      <Text className="text-warning text-xs font-black uppercase tracking-wider ml-1.5">
-                        Abstimmung
-                      </Text>
-                    </View>
-                    <Text className="text-content text-sm font-black mb-3">
-                      {chapter.voting.prompt}
-                    </Text>
-
-                    <View className="gap-2">
-                      {others.map((candidate) => {
-                        const isSelected = selectedVoteTarget === candidate.id;
+                  {/* Wer wer war & persönliche Ziele (v3) */}
+                  {finale.roleReveals && finale.roleReveals.length > 0 && (
+                    <StickerSurface tone="surface" radius="sheet" className="p-4">
+                      <SectionHeader title="Wer wer war" />
+                      {finale.roleReveals.map((rev, idx) => {
+                        const team = allegianceLabel(rev.allegiance);
                         return (
-                          <TouchableOpacity
-                            key={candidate.id}
-                            activeOpacity={0.85}
-                            onPress={() => handleVote(candidate.id)}
-                            className={`flex-row items-center justify-between p-3 rounded-xl border ${
-                              isSelected ? "bg-warning/20 border-warning" : "bg-bg border-line"
+                          <View
+                            key={rev.playerId}
+                            className={`py-3 ${
+                              idx < finale.roleReveals!.length - 1 ? "border-b border-line" : ""
                             }`}
                           >
-                            <View className="flex-row items-center">
-                              <View className="w-7 h-7 rounded-full bg-surface border border-line items-center justify-center mr-2.5 overflow-hidden">
-                                {candidate.avatar ? (
-                                  <Image
-                                    source={{ uri: candidate.avatar }}
-                                    style={{ width: "100%", height: "100%" }}
-                                    contentFit="cover"
-                                  />
-                                ) : (
-                                  <Ionicons name="person" size={14} color={c.contentFaint} />
-                                )}
-                              </View>
-                              <Text
-                                className={`text-xs font-bold ${
-                                  candidate.eliminated ? "text-content-faint" : "text-content"
-                                }`}
-                              >
-                                {candidate.eliminated ? `💀 ${candidate.name}` : candidate.name}
+                            <View className="flex-row items-center justify-between gap-2 mb-1">
+                              <Text className="text-content font-display text-base">
+                                {rev.playerName} — {rev.role || "Gast"}
                               </Text>
+                              <Badge label={team.label} tone={team.tone} />
                             </View>
-                            {isSelected ? (
-                              <Ionicons name="checkmark-circle" size={18} color={c.warning} />
-                            ) : (
-                              <Ionicons name="radio-button-off" size={18} color={c.contentFaint} />
-                            )}
-                          </TouchableOpacity>
+                            {rev.traits ? (
+                              <Text className="text-content-muted font-body text-xs mb-1">
+                                {formatTraits(rev.traits)}
+                              </Text>
+                            ) : null}
+                            {rev.personalGoalLabel ? (
+                              <View className="flex-row items-center justify-between gap-2 mt-1">
+                                <Text className="text-content-muted font-body text-xs flex-1">
+                                  Ziel: {rev.personalGoalLabel}
+                                </Text>
+                                <Badge
+                                  label={rev.personalGoalMet ? "Erreicht" : "Verfehlt"}
+                                  tone={rev.personalGoalMet ? "mint" : "neutral"}
+                                />
+                              </View>
+                            ) : null}
+                          </View>
                         );
                       })}
+                    </StickerSurface>
+                  )}
+
+                  {/* Freiwillige Einsatz-Runde (Apple 1.4.3) */}
+                  {finale.drinkPenalties && finale.drinkPenalties.length > 0 && (
+                    <StickerSurface tone="surfaceAlt" radius="sheet" className="p-4">
+                      <SectionHeader title="Abschluss-Runde" />
+                      <Text className="text-content-muted font-body text-xs -mt-1.5 mb-2">
+                        Wasser zählt genauso — wer aussetzen will, setzt aus.
+                      </Text>
+                      {finale.drinkPenalties.map((penalty, idx) => (
+                        <ListRow
+                          key={idx}
+                          title={penalty.playerName}
+                          subtitle={penalty.reason}
+                          isLast={idx === finale.drinkPenalties.length - 1}
+                          right={
+                            <Badge
+                              label={`${penalty.sips}× Schluck / Wasser`}
+                              tone="sun"
+                            />
+                          }
+                        />
+                      ))}
+                    </StickerSurface>
+                  )}
+                </View>
+              ) : gPub ? (
+                /* ── V3 ERZÄHLGRAPH-RUNDE ──────────────────────────────────── */
+                <View className="pb-6 gap-4">
+                  {/* Rückbezug-Banner („Weil ihr in Runde X …“) */}
+                  {(isRevealPhase
+                    ? gPub.resolution?.callbackHint
+                    : gPub.previousCallbackHint) ? (
+                    <StickerSurface tone="sun" radius="sticker" shadow={2} className="p-3.5">
+                      <View className="flex-row items-start">
+                        <Ionicons
+                          name="git-branch"
+                          size={18}
+                          color={c.onSticker}
+                          style={{ marginTop: 2 }}
+                        />
+                        <View className="ml-2.5 flex-1">
+                          <Text
+                            className="font-display text-xs mb-0.5"
+                            style={{ color: c.onSticker }}
+                          >
+                            Folge einer früheren Entscheidung
+                          </Text>
+                          <Text
+                            className="font-body-semibold text-sm leading-5"
+                            style={{ color: c.onSticker }}
+                          >
+                            {isRevealPhase
+                              ? gPub.resolution?.callbackHint
+                              : gPub.previousCallbackHint}
+                          </Text>
+                        </View>
+                      </View>
+                    </StickerSurface>
+                  ) : null}
+
+                  {/* Öffentliche Erzählung oben */}
+                  <StickerSurface tone="surface" radius="sheet" className="p-5">
+                    <View className="flex-row items-center justify-between mb-2 gap-2">
+                      <Badge label={`Akt ${gPub.act} · Runde ${gPub.round}`} tone="sky" />
+                      {gPub.interaction.mode === "suspect_vote" ? (
+                        <Badge label="Verdächtigung" tone="accent" icon="finger-print" />
+                      ) : null}
                     </View>
 
-                    <Text className="text-content-faint text-[10px] font-bold text-center mt-3">
-                      {room?.gameState?.voteCount || 0} von {totalPlayers} haben abgestimmt
+                    <Text className="text-content font-display-bold text-2xl mb-2">
+                      {gPub.title}
                     </Text>
-                  </View>
-                )}
-              </View>
-            )}
-          </ScrollView>
 
-          {/* Fußleiste.
-              Der Host taktet die Runde nicht mehr — das macht die Frist. Sein
-              Knopf ist nur noch die Notbremse, wenn die Gruppe schneller fertig
-              ist als die Uhr oder jemand weggegangen ist und blockiert. */}
-          <View className="py-4 border-t border-line">
-            {roomClosed ? (
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={onExit}
-                className="w-full bg-accent py-4 rounded-2xl items-center justify-center flex-row shadow-lg"
-              >
-                <Ionicons name="arrow-back" size={18} color={c.onAccent} />
-                <Text className="text-on-accent font-black text-xs uppercase tracking-wider ml-2">
-                  Zurück zur Übersicht
-                </Text>
-              </TouchableOpacity>
-            ) : isFinale ? (
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={handleExit}
-                className="w-full bg-accent py-4 rounded-2xl items-center justify-center flex-row shadow-lg"
-              >
-                <Ionicons name="checkmark-done" size={18} color={c.onAccent} />
-                <Text className="text-on-accent font-black text-xs uppercase tracking-wider ml-2">
-                  {isHost ? "Spiel beenden" : "Zurück zur Übersicht"}
-                </Text>
-              </TouchableOpacity>
-            ) : (
-              <View className="items-center">
-                <Text className="text-content-faint text-[11px] font-bold text-center">
-                  {isDiscussionPhase
-                    ? "Redet. Weiter geht es, wenn die Zeit um ist."
-                    : myChoice && isChoicePhase
-                      ? "Entschieden. Es geht weiter, sobald alle durch sind."
-                      : isRevealPhase
-                        ? "Gleich geht es weiter …"
-                        : "Es läuft — alle spielen gleichzeitig."}
-                </Text>
-                {isHost && (
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={handleNext}
-                    disabled={busy}
-                    className="mt-2 px-4 py-2 rounded-xl border border-line flex-row items-center disabled:opacity-40"
-                  >
-                    {busy ? (
-                      <ActivityIndicator size="small" color={c.contentFaint} />
-                    ) : (
-                      <>
-                        <Ionicons name="play-skip-forward" size={14} color={c.contentFaint} />
-                        <Text className="text-content-faint font-black text-[10px] uppercase tracking-wider ml-1.5">
-                          Phase überspringen
+                    {gPub.previousResolution && !isRevealPhase ? (
+                      <View className="bg-surface-alt rounded-sticker p-3 mb-3 border border-line">
+                        <Text className="text-content-muted font-body-semibold text-xs mb-1">
+                          Zuletzt passiert:
                         </Text>
-                      </>
+                        <Text className="text-content font-body text-sm leading-5">
+                          {gPub.previousResolution}
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    <Text className="text-content font-body text-base leading-6">
+                      {gPub.publicNarrative}
+                    </Text>
+                  </StickerSurface>
+
+                  {error ? (
+                    <StickerSurface tone="pink" radius="sticker" shadow={2} className="p-3.5">
+                      <View className="flex-row items-center">
+                        <Ionicons name="alert-circle" size={18} color={c.onSticker} />
+                        <Text
+                          className="font-body-semibold text-sm ml-2 flex-1"
+                          style={{ color: c.onSticker }}
+                        >
+                          {error}
+                        </Text>
+                      </View>
+                    </StickerSurface>
+                  ) : null}
+
+                  {/* Auflösungs-Phase */}
+                  {isRevealPhase && gPub.resolution ? (
+                    <StickerSurface tone="surfaceAlt" radius="sheet" className="p-5">
+                      <View className="flex-row items-center mb-2">
+                        <Ionicons name="sparkles" size={18} color={c.accentInk} />
+                        <Text className="text-accent-ink font-display-bold text-lg ml-2">
+                          Ausgang der Runde
+                        </Text>
+                      </View>
+                      <Text className="text-content font-body-medium text-base leading-6 mb-3">
+                        {gPub.resolution.resolutionText}
+                      </Text>
+                      <Text className="text-content-muted font-body-semibold text-xs">
+                        {gPub.resolution.submitted} von {room?.players?.length || 0} Stimmen
+                        eingegangen
+                        {gPub.resolution.suspectId
+                          ? ` · Hauptverdacht: ${
+                              room?.players?.find((p) => p.id === gPub.resolution?.suspectId)
+                                ?.name || "Unbekannt"
+                            }`
+                          : ""}
+                      </Text>
+                    </StickerSurface>
+                  ) : null}
+
+                  {/* Privater Bereich — klar abgesetzt, nur für diesen Spieler */}
+                  <StickerSurface tone="surfaceAlt" radius="sheet" className="p-4">
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        triggerHaptic("light");
+                        setShowPrivateArea(!showPrivateArea);
+                      }}
+                      className="flex-row items-center justify-between"
+                      style={{ minHeight: 44 }}
+                    >
+                      <View className="flex-row items-center flex-1 mr-2">
+                        <Ionicons
+                          name={showPrivateArea ? "lock-open" : "lock-closed"}
+                          size={18}
+                          color={c.accentInk}
+                        />
+                        <View className="ml-2.5 flex-1">
+                          <Text className="text-content font-display text-base">
+                            {showPrivateArea
+                              ? `Privat: ${me?.role || "Deine Rolle"}`
+                              : "Privatbereich ansehen (nur für dich)"}
+                          </Text>
+                          <Text className="text-content-muted font-body text-xs">
+                            {showPrivateArea
+                              ? "Tippen zum Verbergen"
+                              : `${gPriv?.clues?.length || 0} Hinweise · ${
+                                  gPriv?.insights?.length || 0
+                                } Einblicke · ${gPriv?.jokersLeft ?? 0} Joker`}
+                          </Text>
+                        </View>
+                      </View>
+                      <Ionicons
+                        name={showPrivateArea ? "chevron-up" : "chevron-down"}
+                        size={18}
+                        color={c.contentMuted}
+                      />
+                    </TouchableOpacity>
+
+                    {showPrivateArea && (
+                      <View className="mt-3 pt-3 border-t border-line gap-3">
+                        <View className="flex-row flex-wrap items-center gap-2">
+                          <Badge
+                            label={allegianceLabel(me?.allegiance).label}
+                            tone={allegianceLabel(me?.allegiance).tone}
+                          />
+                          <Badge
+                            label={`${gPriv?.jokersLeft ?? 0} Joker übrig`}
+                            tone="sun"
+                            icon="shield-checkmark"
+                          />
+                        </View>
+
+                        {gPriv?.myTraits ? (
+                          <Text className="text-content-muted font-body-semibold text-xs">
+                            Deine Bordkarte: {formatTraits(gPriv.myTraits)}
+                          </Text>
+                        ) : null}
+
+                        {gPriv?.personalGoalLabel ? (
+                          <View className="bg-surface rounded-sticker p-3 border border-line">
+                            <Text className="text-accent-ink font-body-bold text-xs mb-0.5">
+                              Dein geheimes Ziel
+                            </Text>
+                            <Text className="text-content font-body text-sm leading-5">
+                              {gPriv.personalGoalLabel}
+                            </Text>
+                          </View>
+                        ) : null}
+
+                        {me?.secretPrompt ? (
+                          <Text className="text-content font-body text-sm leading-5">
+                            {me.secretPrompt}
+                          </Text>
+                        ) : null}
+
+                        {gPriv?.insights && gPriv.insights.length > 0 ? (
+                          <View className="gap-2">
+                            <Text className="text-accent-ink font-body-bold text-xs">
+                              Geheimer Einblick dieser Runde
+                            </Text>
+                            {gPriv.insights.map((ins, i) => (
+                              <View
+                                key={i}
+                                className="bg-surface rounded-sticker p-3"
+                                style={{ borderWidth: 1.5, borderColor: c.ink }}
+                              >
+                                <Text className="text-content font-body-medium text-sm leading-5">
+                                  {ins.text}
+                                </Text>
+                              </View>
+                            ))}
+                          </View>
+                        ) : null}
+
+                        <Button
+                          label={`Notizbuch & Bordkarten öffnen (${gPriv?.clues?.length || 0} Hinweise)`}
+                          variant="secondary"
+                          size="md"
+                          icon="book"
+                          onPress={() => {
+                            triggerHaptic("light");
+                            setShowNotebook(true);
+                          }}
+                        />
+                      </View>
                     )}
-                  </TouchableOpacity>
-                )}
-              </View>
-            )}
+                  </StickerSurface>
+
+                  {/* Trink-Hook (immer mit gleichwertiger Alternative, Apple 1.4.3) */}
+                  {!isRevealPhase &&
+                    gPub.drinkingHook &&
+                    (gPub.drinkingHook.type !== "secret_pact" || gPriv?.hook?.isTarget) && (
+                      <StickerSurface
+                        tone={gPub.drinkingHook.type === "secret_pact" ? "pink" : "sky"}
+                        radius="sheet"
+                        className="p-4"
+                      >
+                        <View className="flex-row items-center justify-between mb-1.5 gap-2">
+                          <Badge
+                            label={
+                              gPub.drinkingHook.type === "secret_pact"
+                                ? "Geheimer Pakt (nur für euch zwei)"
+                                : gPub.drinkingHook.type === "nerve_check"
+                                  ? "Nervenprobe"
+                                  : gPub.drinkingHook.type === "interrogation_bailout"
+                                    ? "Verhör-Einsatz"
+                                    : "Tisch-Aktion"
+                            }
+                            tone="neutral"
+                          />
+                          {gPriv?.hook?.confirmed ? (
+                            <Badge label="Bestätigt" tone="mint" icon="checkmark-circle" />
+                          ) : null}
+                        </View>
+
+                        <Text
+                          className="font-body-medium text-sm leading-5 mb-3"
+                          style={{ color: c.onSticker }}
+                        >
+                          {gPub.drinkingHook.type === "secret_pact" &&
+                          gPriv?.hook?.privateInstruction
+                            ? gPriv.hook.privateInstruction
+                            : gPub.drinkingHook.publicInstruction}
+                        </Text>
+
+                        {gPriv?.hook?.isTarget && !gPriv?.hook?.confirmed ? (
+                          gPub.drinkingHook.sips === 0 ? (
+                            <Button
+                              label={gPub.drinkingHook.alternativeLabel || "Bestätigen"}
+                              variant="neutral"
+                              size="md"
+                              icon="checkmark-circle"
+                              disabled={busy}
+                              onPress={() => confirmGraphHook("alternative")}
+                            />
+                          ) : (
+                            <View className="gap-2">
+                              <Button
+                                label={`${gPub.drinkingHook.sips} Schluck (Wasser zählt genauso)`}
+                                variant="neutral"
+                                size="md"
+                                icon="water"
+                                disabled={busy}
+                                onPress={() => confirmGraphHook("sips")}
+                              />
+                              {gPub.drinkingHook.jokerAllowed && (gPriv?.jokersLeft || 0) > 0 ? (
+                                <Button
+                                  label={`Joker einsetzen (noch ${gPriv?.jokersLeft})`}
+                                  variant="secondary"
+                                  size="md"
+                                  icon="shield-checkmark"
+                                  disabled={busy}
+                                  onPress={() => confirmGraphHook("joker")}
+                                />
+                              ) : null}
+                              <Button
+                                label={
+                                  gPub.drinkingHook.alternativeLabel ||
+                                  "Gleichwertige Alternative am Tisch"
+                                }
+                                variant="primary"
+                                size="md"
+                                icon="chatbubbles"
+                                disabled={busy}
+                                onPress={() => confirmGraphHook("alternative")}
+                              />
+                            </View>
+                          )
+                        ) : !gPriv?.hook?.isTarget ? (
+                          <Text className="font-body text-xs" style={{ color: c.onSticker }}>
+                            Betrifft in dieser Runde jemand anderen.
+                          </Text>
+                        ) : null}
+                      </StickerSurface>
+                    )}
+
+                  {/* Kostenpflichtige Wahl: Einsatz wählen (immer 3 gleichwertige Wege) */}
+                  {!isRevealPhase && pendingPaidChoice && (
+                    <StickerSurface tone="sun" radius="sheet" className="p-4">
+                      <Text
+                        className="font-display-bold text-lg mb-1"
+                        style={{ color: c.onSticker }}
+                      >
+                        Einsatz für diese Aktion
+                      </Text>
+                      <Text
+                        className="font-body-medium text-sm mb-3"
+                        style={{ color: c.onSticker }}
+                      >
+                        {pendingPaidChoice.label}
+                      </Text>
+                      <View className="gap-2">
+                        <Button
+                          label={`${pendingPaidChoice.requiresSipsOrJoker} Schluck (auch Wasser)`}
+                          variant="neutral"
+                          size="md"
+                          icon="water"
+                          disabled={busy}
+                          onPress={() => submitGraphChoice(pendingPaidChoice, "sips")}
+                        />
+                        {(gPriv?.jokersLeft || 0) > 0 ? (
+                          <Button
+                            label={`Joker einsetzen (noch ${gPriv?.jokersLeft})`}
+                            variant="secondary"
+                            size="md"
+                            icon="shield-checkmark"
+                            disabled={busy}
+                            onPress={() => submitGraphChoice(pendingPaidChoice, "joker")}
+                          />
+                        ) : null}
+                        <Button
+                          label={
+                            pendingPaidChoice.alternativeLabel ||
+                            "Gleichwertige Alternative am Tisch"
+                          }
+                          variant="primary"
+                          size="md"
+                          icon="chatbubbles"
+                          disabled={busy}
+                          onPress={() => submitGraphChoice(pendingPaidChoice, "alternative")}
+                        />
+                        <Button
+                          label="Andere Option wählen"
+                          variant="ghost"
+                          size="md"
+                          onPress={() => setPendingPaidChoice(null)}
+                        />
+                      </View>
+                    </StickerSurface>
+                  )}
+
+                  {/* Interaktion: Entscheidungen oder Verdächtigung */}
+                  {!isRevealPhase && !pendingPaidChoice && (
+                    <StickerSurface tone="surface" radius="sheet" className="p-5">
+                      <Text className="text-content font-display-bold text-lg mb-1">
+                        {gPub.interaction.mode === "suspect_vote"
+                          ? "Wen verdächtigst du?"
+                          : "Wie entscheidet ihr?"}
+                      </Text>
+                      <Text className="text-content-muted font-body text-sm leading-5 mb-4">
+                        {gPub.interaction.discussionPrompt}
+                      </Text>
+
+                      {gPriv?.myChoice ? (
+                        <StickerSurface tone="mint" radius="sticker" shadow={0} className="p-3.5">
+                          <View className="flex-row items-center">
+                            <Ionicons name="checkmark-circle" size={20} color={c.onSticker} />
+                            <Text
+                              className="font-body-bold text-sm ml-2 flex-1"
+                              style={{ color: c.onSticker }}
+                            >
+                              Deine Wahl ist gespeichert. {waitingLine}
+                            </Text>
+                          </View>
+                        </StickerSurface>
+                      ) : gPub.interaction.mode === "suspect_vote" ? (
+                        <View className="gap-2.5">
+                          {(room?.players || []).map((candidate) => {
+                            const isSelected = selectedVoteTarget === candidate.id;
+                            const traits = manifestByPlayer.get(candidate.id);
+                            return (
+                              <TouchableOpacity
+                                key={candidate.id}
+                                activeOpacity={0.82}
+                                disabled={busy}
+                                onPress={() => submitGraphVote(candidate.id)}
+                                className="flex-row items-center justify-between p-3.5 rounded-sticker"
+                                style={{
+                                  minHeight: 56,
+                                  backgroundColor: isSelected ? c.stickerSun : c.bg,
+                                  borderWidth: 2,
+                                  borderColor: c.ink,
+                                }}
+                              >
+                                <View className="flex-row items-center flex-1 mr-2">
+                                  <View
+                                    className="w-9 h-9 rounded-full bg-surface items-center justify-center mr-3 overflow-hidden"
+                                    style={{ borderWidth: 1.5, borderColor: c.ink }}
+                                  >
+                                    {candidate.avatar ? (
+                                      <Image
+                                        source={{ uri: candidate.avatar }}
+                                        style={{ width: "100%", height: "100%" }}
+                                        contentFit="cover"
+                                      />
+                                    ) : (
+                                      <Ionicons name="person" size={16} color={c.contentMuted} />
+                                    )}
+                                  </View>
+                                  <View className="flex-1">
+                                    <Text
+                                      className="font-body-bold text-base"
+                                      style={{ color: isSelected ? c.onSticker : c.content }}
+                                    >
+                                      {candidate.name}
+                                      {candidate.id === myPlayerId ? " (Du)" : ""}
+                                    </Text>
+                                    {traits ? (
+                                      <Text
+                                        className="font-body text-xs mt-0.5"
+                                        style={{
+                                          color: isSelected ? c.onSticker : c.contentMuted,
+                                        }}
+                                      >
+                                        {formatTraits(traits)}
+                                      </Text>
+                                    ) : null}
+                                  </View>
+                                </View>
+                                <Ionicons
+                                  name={isSelected ? "checkmark-circle" : "chevron-forward"}
+                                  size={20}
+                                  color={isSelected ? c.onSticker : c.accentInk}
+                                />
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </View>
+                      ) : (
+                        <View className="gap-2.5">
+                          {gPub.interaction.choices.map((choice) => (
+                            <TouchableOpacity
+                              key={choice.id}
+                              activeOpacity={0.82}
+                              disabled={busy}
+                              onPress={() => submitGraphChoice(choice)}
+                              className="p-3.5 rounded-sticker bg-bg flex-row items-center justify-between"
+                              style={{
+                                minHeight: 52,
+                                borderWidth: 2,
+                                borderColor: c.ink,
+                              }}
+                            >
+                              <View className="flex-1 mr-2">
+                                <Text className="text-content font-body-semibold text-sm leading-5">
+                                  {choice.label}
+                                </Text>
+                                {choice.requiresSipsOrJoker > 0 ? (
+                                  <Text className="text-accent-ink font-body-semibold text-xs mt-1">
+                                    Einsatz: {choice.requiresSipsOrJoker} Schluck, Joker oder
+                                    Alternative
+                                  </Text>
+                                ) : null}
+                              </View>
+                              <Ionicons name="arrow-forward" size={18} color={c.accentInk} />
+                            </TouchableOpacity>
+                          ))}
+
+                          {/* Geheime Rollen-Aktionen (nur für berechtigte Rolle sichtbar!) */}
+                          {gPriv?.secretChoices && gPriv.secretChoices.length > 0 ? (
+                            <View className="mt-2 pt-3 border-t border-line gap-2.5">
+                              <Badge
+                                label="Geheime Rollen-Aktion (zählt unauffällig mit)"
+                                tone="pink"
+                                icon="eye-off"
+                              />
+                              {gPriv.secretChoices.map((choice) => (
+                                <TouchableOpacity
+                                  key={choice.id}
+                                  activeOpacity={0.82}
+                                  disabled={busy}
+                                  onPress={() => submitGraphChoice(choice)}
+                                  className="p-3.5 rounded-sticker flex-row items-center justify-between"
+                                  style={{
+                                    minHeight: 52,
+                                    backgroundColor: c.stickerPink,
+                                    borderWidth: 2,
+                                    borderColor: c.ink,
+                                  }}
+                                >
+                                  <Text
+                                    className="font-body-bold text-sm leading-5 flex-1 mr-2"
+                                    style={{ color: c.onSticker }}
+                                  >
+                                    {choice.label}
+                                  </Text>
+                                  <Ionicons name="flash" size={18} color={c.onSticker} />
+                                </TouchableOpacity>
+                              ))}
+                            </View>
+                          ) : null}
+                        </View>
+                      )}
+                    </StickerSurface>
+                  )}
+                </View>
+              ) : null}
+            </ScrollView>
+
+            {/* Fußzeile */}
+            <View className="py-4 border-t border-line">
+              {roomClosed ? (
+                <Button
+                  label="Zurück zur Übersicht"
+                  variant="primary"
+                  size="lg"
+                  icon="arrow-back"
+                  onPress={onExit}
+                />
+              ) : isFinale ? (
+                <Button
+                  label={isHost ? "Spiel beenden" : "Zurück zur Übersicht"}
+                  variant="primary"
+                  size="lg"
+                  icon="checkmark-done"
+                  onPress={handleExit}
+                />
+              ) : (
+                <View className="items-center gap-2.5">
+                  <Text className="text-content-muted font-body-semibold text-xs text-center">
+                    {waitingLine}
+                  </Text>
+                  {isHost && (
+                    <Button
+                      label={isRevealPhase ? "Weiter zur nächsten Runde" : "Phase überspringen"}
+                      variant={isRevealPhase ? "secondary" : "neutral"}
+                      size="md"
+                      icon="play-skip-forward"
+                      fullWidth={false}
+                      loading={busy}
+                      onPress={handleNext}
+                    />
+                  )}
+                </View>
+              )}
+            </View>
           </View>
         </View>
-      </View>
-    </Modal>
+      </Modal>
+
+      {/* Nachgelagertes Modal fuer RN-Web-Stacking (Falle 3.5) */}
+      {gPub && gPriv ? (
+        <StoryNotebookModal
+          visible={visible && showNotebook}
+          onClose={() => setShowNotebook(false)}
+          clues={gPriv.clues || []}
+          manifest={gPub.manifest || []}
+          manifestTraits={gPub.manifestTraits || []}
+          manifestLabel={meta.manifestLabel}
+          others={others}
+          myPlayerId={myPlayerId}
+          sharedThisRound={gPriv.sharedThisRound || null}
+          busy={busy}
+          onShareClue={handleShareClue}
+        />
+      ) : null}
+    </>
   );
 }
