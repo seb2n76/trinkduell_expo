@@ -127,10 +127,10 @@ test("Story-Engine v3: Entscheidungen haben Folgen (B1)", async (t) => {
     const res = await call("POST", `/game-rooms/${code}/action`, {
       playerToken: host.token,
       actionType: "choice",
-      payload: { choiceId: "spiegelsaal_rennen" },
+      payload: { choiceId: "riegel_pruefen" },
     });
     assert.equal(res.status, 200);
-    assert.equal(res.json.room.gameState.graphPrivate.myChoice.choiceId, "spiegelsaal_rennen");
+    assert.equal(res.json.room.gameState.graphPrivate.myChoice.choiceId, "riegel_pruefen");
 
     const fremd = await call("GET", `/game-rooms/${code}?playerToken=${bea.token}`);
     assert.equal(fremd.json.room.gameState.graphPrivate.myChoice, null, "Bea sieht nicht fremde Wahl");
@@ -143,7 +143,7 @@ test("Story-Engine v3: Entscheidungen haben Folgen (B1)", async (t) => {
     const res = await call("POST", `/game-rooms/${code}/action`, {
       playerToken: host.token,
       actionType: "choice",
-      payload: { choiceId: "schutzkreis_ziehen" },
+      payload: { choiceId: "kerzen_verteilen" },
     });
     assert.equal(res.status, 409);
   });
@@ -157,12 +157,12 @@ test("Story-Engine v3: Entscheidungen haben Folgen (B1)", async (t) => {
     assert.equal(res.status, 400);
   });
 
-  await t.test("Mehrheitswahl bestimmt den nächsten Knoten und verändert die Spannung", async () => {
+  await t.test("Mehrheitswahl bestimmt den nächsten Knoten und verändert die Ressourcen", async () => {
     for (const p of [bea, cem, dora]) {
       const r = await call("POST", `/game-rooms/${code}/action`, {
         playerToken: p.token,
         actionType: "choice",
-        payload: { choiceId: "spiegelsaal_rennen" },
+        payload: { choiceId: "riegel_pruefen" },
       });
       assert.equal(r.status, 200);
     }
@@ -170,12 +170,12 @@ test("Story-Engine v3: Entscheidungen haben Folgen (B1)", async (t) => {
     const rev = await call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
     assert.equal(rev.json.room.gameState.phase.kind, "reveal");
     assert.ok(rev.json.room.gameState.graphPublic.resolution.resolutionText.length > 20);
-    // Spiegelsaal-Flucht hebt Panik (+15 -> Stufe 2) und verzweigt nach r2_spiegelsaal
-    assert.ok(rev.json.room.gameState.graphPublic.tension.panik.level >= 2);
+    // riegel_pruefen: +1 Siegel, -5 Licht -> resources.siegel === 1
+    assert.equal(rev.json.room.gameState.graphPublic.resources.siegel, 1);
 
     const next = await call("POST", `/game-rooms/${code}/next`, { playerToken: host.token });
     assert.equal(next.status, 200);
-    assert.equal(next.json.room.gameState.graphPublic.id, "r2_spiegelsaal");
+    assert.equal(next.json.room.gameState.graphPublic.id, "r2_erdgeschoss_split");
     assert.equal(next.json.room.gameState.choiceCount, 0, "In Runde 2 darf jeder wieder wählen");
   });
 });
@@ -256,7 +256,7 @@ test("Simultane Auflösung: niemand wartet auf den Host (P1)", async (t) => {
       const r = await call("POST", `/game-rooms/${code}/action`, {
         playerToken: p.token,
         actionType: "choice",
-        payload: { choiceId: "schutzkreis_ziehen" },
+        payload: { choiceId: "kerzen_verteilen" },
       });
       assert.equal(r.status, 200);
       assert.equal(r.json.room.gameState.phase.kind, "choice");
@@ -265,7 +265,7 @@ test("Simultane Auflösung: niemand wartet auf den Host (P1)", async (t) => {
     const letzte = await call("POST", `/game-rooms/${code}/action`, {
       playerToken: dora.token,
       actionType: "choice",
-      payload: { choiceId: "schutzkreis_ziehen" },
+      payload: { choiceId: "kerzen_verteilen" },
     });
     assert.equal(letzte.status, 200);
     assert.equal(letzte.json.room.gameState.phase.kind, "reveal");
@@ -275,7 +275,7 @@ test("Simultane Auflösung: niemand wartet auf den Host (P1)", async (t) => {
     const res = await call("POST", `/game-rooms/${code}/action`, {
       playerToken: host.token,
       actionType: "choice",
-      payload: { choiceId: "spiegelsaal_rennen" },
+      payload: { choiceId: "riegel_pruefen" },
     });
     assert.equal(res.status, 409);
   });
@@ -332,7 +332,7 @@ test("Spielräume überleben einen Serverneustart (B2)", async (t) => {
   await ersterLauf.call("POST", `/game-rooms/${code}/action`, {
     playerToken: host.token,
     actionType: "choice",
-    payload: { choiceId: "schutzkreis_ziehen" },
+    payload: { choiceId: "kerzen_verteilen" },
   });
 
   await ersterLauf.stop({ keepPersistDir: true });
@@ -351,7 +351,7 @@ test("Spielräume überleben einen Serverneustart (B2)", async (t) => {
     const sicht = await zweiterLauf.call("GET", `/game-rooms/${code}?playerToken=${host.token}`);
     const gp = sicht.json.room.gameState.graphPrivate;
     assert.equal(gp.jokersLeft, 1, "Der eingesetzte Joker bleibt verbraucht");
-    assert.equal(gp.myChoice.choiceId, "schutzkreis_ziehen");
+    assert.equal(gp.myChoice.choiceId, "kerzen_verteilen");
     const ich = sicht.json.room.players.find((p) => p.id === host.id);
     assert.ok(ich.role, "Die eigene Rolle ist weiterhin lesbar");
   });

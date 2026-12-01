@@ -15,7 +15,7 @@ test("Multi-Device Game Rooms & Story Engine", async (t) => {
 
   await t.test("erstellt einen Spielraum mit 4-stelligem Code", async () => {
     const res = await call("POST", "/game-rooms", {
-      gameId: "court_treason_v3",
+      gameId: "murder_express_v3",
       hostName: "König Host",
     });
 
@@ -123,8 +123,8 @@ test("Multi-Device Game Rooms & Story Engine", async (t) => {
       return s.json.room.players.find((p) => p.id === meineId);
     });
     const verraeter = alleRollen.filter((p) => p.allegiance === "traitor");
-    assert.equal(verraeter.length, 1, "Genau ein Attentäter pro Runde");
-    assert.equal(verraeter[0].role, "Der Attentäter");
+    assert.equal(verraeter.length, 1, "Genau ein Mörder pro Runde");
+    assert.equal(verraeter[0].role, "Der Mörder");
 
     const hostSync = sichten[0];
     const hostPlayers = hostSync.json.room.players;

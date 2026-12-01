@@ -741,28 +741,77 @@ test("Apple 1.4.3 Alternative, Callback, Top-3-Entscheidungen und persönliches 
   assert.equal(det.points, 70, "50 Siegpunkte + 20 persönliches Ziel");
 });
 
-// ─── Alle 3 Produktiv-Stories v3: strictText, Apple 1.4.3 & Durchläufe ──────
+// ─── Alle 3 Produktiv-Stories v3: strictText, Apple 1.4.3, paarweise verschieden & Durchläufe ──
 
 const V3_STORIES = [
   {
     file: "murder_express_v3.json",
-    traitorRole: "murderer",
+    mode: "deduction",
+    totalRounds: 10,
     variants: ["patent_gift", "erbschaft_schuerhaken", "kurier_briefoeffner"],
-    townEndings: ["meisterdetektiv_triumph", "glueckstreffer"],
   },
   {
     file: "court_treason_v3.json",
-    traitorRole: "assassin",
-    variants: ["nachtschatten_pakt", "goldminen_betrug", "geraubtes_erbe"],
-    townEndings: ["kronrat_triumph", "knappes_urteil"],
+    mode: "intrigue",
+    totalRounds: 10,
+    variants: ["leere_kasse", "heer_vor_toren", "streit_konzil"],
   },
   {
     file: "haunted_manor_v3.json",
-    traitorRole: "possessed",
-    variants: ["spiegel_pakt", "mitternachts_glocke", "versiegeltes_gewaechshaus"],
-    townEndings: ["bann_vollendet", "knapper_exorzismus"],
+    mode: "escape",
+    totalRounds: 8,
+    variants: ["glockenschlaege", "familienportraet", "wintergarten_uhr"],
   },
 ];
+
+function graphStructureSignature(story) {
+  const total = graph.totalRoundsOf(story);
+  const perRound = Array.from({ length: total }, () => 0);
+  const edges = [];
+  for (const node of Object.values(story.nodes)) {
+    perRound[node.round - 1] += 1;
+    const targets = [...new Set(node.branches.map((b) => (b.nextNodeId === graph.END_NODE ? "END" : `R${story.nodes[b.nextNodeId].round}`)))].sort();
+    edges.push(`R${node.round}:${node.interaction.mode}->${targets.join(",")}`);
+  }
+  edges.sort();
+  return {
+    totalRounds: total,
+    mode: graph.storyModeOf(story),
+    nodesPerRound: perRound,
+    edgeKey: `${total}|${perRound.join(",")}|${edges.join(";")}`,
+  };
+}
+
+test("Anti-Reskin: Graph-Struktur aller drei Stories unterscheidet sich paarweise", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const sigs = V3_STORIES.map((cfg) => {
+    const story = JSON.parse(
+      fs.readFileSync(path.join(__dirname, "../api/src/games/stories", cfg.file), "utf8")
+    );
+    return { file: cfg.file, ...graphStructureSignature(story) };
+  });
+
+  for (let i = 0; i < sigs.length; i++) {
+    for (let j = i + 1; j < sigs.length; j++) {
+      assert.notEqual(
+        sigs[i].mode,
+        sigs[j].mode,
+        `${sigs[i].file} und ${sigs[j].file} müssen unterschiedliche Kern-Modi haben`
+      );
+      assert.notDeepEqual(
+        sigs[i].nodesPerRound,
+        sigs[j].nodesPerRound,
+        `${sigs[i].file} und ${sigs[j].file} dürfen nicht dieselben Knoten pro Runde haben`
+      );
+      assert.notEqual(
+        sigs[i].edgeKey,
+        sigs[j].edgeKey,
+        `${sigs[i].file} und ${sigs[j].file} dürfen nicht denselben Graphen haben`
+      );
+    }
+  }
+});
 
 test("Alle 3 v3-Stories: strictText = 0 Fehler & 0 Warnungen, Apple 1.4.3 überall", () => {
   const fs = require("node:fs");
@@ -775,6 +824,15 @@ test("Alle 3 v3-Stories: strictText = 0 Fehler & 0 Warnungen, Apple 1.4.3 übera
     const res = graph.validateGraph(story, { strictText: true });
     assert.deepEqual(res.errors, [], `${cfg.file}:\n${res.errors.join("\n")}`);
     assert.deepEqual(res.warnings, [], `${cfg.file}:\n${res.warnings.join("\n")}`);
+
+    if (cfg.mode === "escape") {
+      // Freigabe 01.12.2026: Haunted Manor ist 100 % reines Co-Op (0 Verräter bei allen Spielerzahlen)
+      assert.equal(
+        story.roles.some((r) => r.allegiance === "traitor"),
+        false,
+        "haunted_manor_v3 darf keine Verräter-Rolle enthalten"
+      );
+    }
 
     // Apple 1.4.3: Jeder Hook und jede kostenpflichtige Option braucht Joker + gleichwertige Alternative
     for (const [id, node] of Object.entries(story.nodes)) {
@@ -821,11 +879,9 @@ test("Alle 3 v3-Stories: 4-, 6- und 8-Spieler-Durchläufe über alle 3 Fallvaria
       const gs = graph.createGraphState(story, players, seatOrder, caseSetup);
 
       assert.equal(gs.caseVariantId, cfg.variants[idx]);
-      const traitor = players.find((p) => p.roleId === cfg.traitorRole);
-      assert.ok(traitor, `${cfg.file}: Primär-Verräter (${cfg.traitorRole}) muss vergeben sein`);
-
-      // 10 Runden sauber durchspielen (mit echten Wahlen und finaler Anklage)
+      const expectedRounds = Array.from({ length: cfg.totalRounds }, (_, i) => i + 1);
       const visitedRounds = [];
+
       while (!gs.ended) {
         visitedRounds.push(gs.round);
         const node = story.nodes[gs.nodeId];
@@ -833,28 +889,57 @@ test("Alle 3 v3-Stories: 4-, 6- und 8-Spieler-Durchläufe über alle 3 Fallvaria
           !gs.view.publicNarrative.includes("{{"),
           `${cfg.file}: Unaufgelöster Platzhalter in ${gs.nodeId}`
         );
-        if (node.interaction.mode === "suspect_vote") {
+
+        if (cfg.mode === "intrigue" && gs.round === 2) {
+          const pact = graph.offerPact(story, gs, players, players[0].id, {
+            targetPlayerId: players[1].id,
+            type: "alliance",
+          });
+          graph.respondPact(story, gs, players, players[1].id, { pactId: pact.id, accept: true });
+        }
+
+        const ia = node.interaction;
+        if (ia.mode === "suspect_vote") {
+          const murderer = players.find((p) => p.roleId === "murderer");
           for (const p of players) {
-            graph.submitChoice(story, gs, players, p.id, { targetPlayerId: traitor.id });
+            graph.submitChoice(story, gs, players, p.id, { targetPlayerId: murderer.id });
           }
-        } else {
-          const firstPub = gs.view.interaction.choices.find((c) => !c.requiresSipsOrJoker);
+        } else if (ia.mode === "council_vote" && ia.voteTarget === "player") {
           for (const p of players) {
-            graph.submitChoice(story, gs, players, p.id, { choiceId: firstPub.id });
+            const target = p.id === players[0].id ? players[1].id : players[0].id;
+            graph.submitChoice(story, gs, players, p.id, { targetPlayerId: target, spendInfluence: 0 });
+          }
+        } else if (ia.mode === "room_split") {
+          const rooms = gs.view.interaction.choices;
+          players.forEach((p, pi) => {
+            graph.submitChoice(story, gs, players, p.id, { choiceId: rooms[pi % rooms.length].id });
+          });
+        } else {
+          const right =
+            gs.view.interaction.choices.find((c) => c.id.includes("right") || c.id.includes("bann")) ||
+            gs.view.interaction.choices.find((c) => !c.requiresSipsOrJoker) ||
+            gs.view.interaction.choices[0];
+          for (const p of players) {
+            graph.submitChoice(story, gs, players, p.id, { choiceId: right.id });
           }
         }
         graph.resolveNode(story, gs, players);
         graph.advanceGraph(story, gs, players);
       }
 
-      assert.deepEqual(visitedRounds, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      assert.deepEqual(visitedRounds, expectedRounds, `${cfg.file}: falsche Rundenfolge`);
       assert.ok(gs.ending, `${cfg.file}: Finale erzeugt`);
-      assert.ok(
-        cfg.townEndings.includes(gs.ending.endingId),
-        `${cfg.file}: Erwartetes Town-Ende, bekommen: ${gs.ending.endingId}`
-      );
       assert.ok(gs.ending.caseTruth && gs.ending.caseTruth.variantId === cfg.variants[idx]);
       assert.equal(gs.ending.roleReveals.length, n);
+      if (cfg.mode === "deduction") {
+        assert.ok(["meisterdetektiv_triumph", "glueckstreffer"].includes(gs.ending.endingId));
+      } else if (cfg.mode === "intrigue") {
+        assert.equal(gs.ending.endingId, "doppelkrone");
+        assert.ok(gs.ending.pactChronicle.length >= 1);
+      } else if (cfg.mode === "escape") {
+        assert.ok(["fluch_gebrochen", "knapp_entkommen"].includes(gs.ending.endingId));
+        assert.equal(gs.ending.escapeReport.escapedNames.length, n);
+      }
     }
   }
 });
