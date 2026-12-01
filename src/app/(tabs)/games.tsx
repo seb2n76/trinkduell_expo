@@ -57,7 +57,7 @@ const GAME_CATALOG: { category: string; games: GameCatalogEntry[] }[] = [
       {
         id: "story_court_treason_v3",
         title: "Der Verrat am Königshof",
-        description: "Hof-Intrige (4–8 Sp., ~35 Min): Vergifteter Kelch, Wappen-Matrix & Kronrat.",
+        description: "Machtspiel (4–8 Sp., ~32 Min): Geheim-Pakte, Einfluss-Stimmen & Kronrats-Krönung.",
         icon: "shield-checkmark-outline",
         color: "#fbbf24",
         badge: "Story-RPG",
@@ -65,7 +65,7 @@ const GAME_CATALOG: { category: string; games: GameCatalogEntry[] }[] = [
       {
         id: "story_haunted_manor_v3",
         title: "Escape the Haunted Manor",
-        description: "Geistervilla (4–8 Sp., ~35 Min): Besessenheit, Trugbilder & Mitternachts-Bann.",
+        description: "Reines Co-Op (4–8 Sp., ~26 Min): 8 Runden, getrennte Räume, Licht & Siegel-Rätsel.",
         icon: "skull-outline",
         color: "#c084fc",
         badge: "Story-RPG",
