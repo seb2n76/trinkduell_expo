@@ -117,3 +117,54 @@ Geprüft am 30.11.2026 gegen echte lokale Cloudflare-Worker-Instanzen (`startTes
 | Abschlussquote (%) | *(historisch)* | Ziel: > 60 % | — |
 | Häufigste Abbruch-Szene | *(historisch)* | *(nach Live-Gang)* | — |
 | Joker-Nutzung (%) | n/a (v2 hatte keine Joker) | Ziel: 20–50 % | — |
+
+---
+
+## 7. Playtest-Protokoll Eigenständigkeit (`feature/story-eigenstaendig`, 01.12.2026)
+
+Geprüft am **01.12.2026** auf Branch `feature/story-eigenstaendig` nach vollständiger Neugestaltung von **Der Verrat am Königshof** (`court_treason_v3`, Modus `intrigue`, 10 Runden) und **Escape the Haunted Manor** (`haunted_manor_v3`, Modus `escape`, 8 Runden, 100 % Co-Op).
+
+**Umgebung:**
+- **6 vollständige E2E-Durchläufe** gegen echte lokale Cloudflare-Worker-Instanzen (`startTestServer()` / Durable Object `GameRoom` + D1, isolierte Session-Datenbanken).
+- **Live-Browser-UI-Playtests** im echten Browser gegen den lokalen Cloudflare Worker (`wrangler dev` auf `http://127.0.0.1:8787`) und die lokale Expo-Web-App (`http://localhost:8081`) für beide Stories mit 4 Spielern (`storytest1` im Browser + `Ben`, `Clara`, `David`).
+
+### 7.1 Überblick der 6 vollständigen E2E-Durchläufe (gemessene Laufzeiten)
+
+| Durchlauf | Story & Modus | Spieler | Strategie / Szenario | Gemessene API/E2E-Dauer | Ergebnis / Ende | Rückbezüge | Geheimnis-Leaks |
+|---|---|---|---|---|---|---|---|
+| **K1** | `court_treason_v3` (`intrigue`, 10 R.) | **4** | Treues Thron-Bündnis (`Anna↔Ben` R2) + Stimm-Pakt (`Clara↔David` R4), R10 Krönung mit Stimmgewicht | **1.320 ms** | **Die Doppelkrone — Triumph des Bündnisses!** (`doppelkrone`, 2 Sieger: `Anna & Ben`) | **3** | **0** |
+| **K2** | `court_treason_v3` (`intrigue`, 10 R.) | **4** | **Dauer-Verrat-Test:** Anna schließt in R2, R4, R7 Pakte und bricht jeden einzelnen | **1.311 ms** | **Alleinherrschaft** (`Clara` gewinnt, Anna verliert mit Einfluss 4 & Ziel ❌; bei beidseitiger Eskalation im Kontrolllauf: **Bürgerkrieg**, Unruhe 85, Niemand gewinnt) | **4** | **0** |
+| **K3** | `court_treason_v3` (`intrigue`, 10 R.) | **6** | Gemischte Hofrunde (6 Häuser inkl. Schatzmeister & Marschall), **offene Kündigung** (`cancel_pact`) in R7 ohne Verrat | **2.298 ms** | **Alleinherrschaft auf dem Eisenthron!** (`alleinherrschaft`, Sieger: `Eva`, Unruhe 0) | **3** | **0** |
+| **M1** | `haunted_manor_v3` (`escape`, 8 R.) | **4** | Saubere Co-Op-Flucht: R2 2-Raum-Split, R3 2-Raum-Rätsel, R4 3-Raum-Split, R5 3-Raum-Rätsel, R7 Altar, R8 Bann | **1.296 ms** | **Der Fluch ist gebrochen — Alle frei!** (`fluch_gebrochen`, Licht 100, Siegel 6, 0 Eingeschlossene) | **6** | **0** |
+| **M2** | `haunted_manor_v3` (`escape`, 8 R.) | **4** | **Falle & Selbst-Ausbruch:** R6 Gewalt-Falle sperrt 1 Spieler ein; Eingeschlossener liest Wand-Einblick und nutzt aktiven Ausbruch (`eigener_ausbruch`) in R7 | **1.281 ms** | **Knapp entkommen — Alle im Regen!** (`knapp_entkommen`, Licht 100, Siegel 6, alle 4 entkommen) | **6** | **0** |
+| **M3** | `haunted_manor_v3` (`escape`, 8 R.) | **6** | **Große Expedition (0 Verräter):** 6 Team-Rollen inkl. neuer **Botanikerin** (`botanist`) mit Wintergarten-Bonus, 12 geteilte Raum-Funde | **1.948 ms** | **Der Fluch ist gebrochen — Alle frei!** (`fluch_gebrochen`, Licht 100, Siegel 6, alle 6 Ziele ✅) | **6** | **0** |
+
+### 7.2 Balance-Prüfung: Gewinnt „immer verraten“ im Königshof?
+
+**Klare Antwort: Nein.** Im Dauer-Verrat-Lauf **K2** (und dem zusätzlichen Chaos-Kontrolllauf) scheiterte die Dauer-Verrat-Strategie aus drei ineinandergreifenden Gründen:
+1. **Gegenkoalition in Runde 10 (`noSelfVote: true`):** Wer wiederholt bricht, darf sich in der Krönung nicht selbst wählen und verliert jede Chance auf die Doppelkrone — die geschädigten Häuser bündeln ihre Stimmen gegen den Verräter (in K2 gewinnt Clara mit 120 Punkten, Anna landet bei 25 Punkten und verfehlt ihr Hausziel).
+2. **Bürgerkriegs-Schwelle (`unruhe >= 80`):** Jeder Paktbruch hebt `unruhe` um +10. Eskalieren mehrere Häuser gleichzeitig, stürzt das Reich bei `unruhe >= 80` in den **Bürgerkrieg** — dann verliert auch der Verräter selbst!
+3. **Treue zahlt sich kumulativ aus:** Gehaltene Stimm-Pakte (+2 Einfluss) und ein intaktes Thron-Bündnis sichern in K1 beiden Partnern (`Anna & Ben`) den vollen Sieg (`doppelkrone`, je 115 Punkte) bei minimaler Unruhe.
+
+### 7.3 Realistische Live-Browser-UI-Prüfung (01.12.2026)
+
+Gemessen im echten Browser gegen `http://localhost:8081` + `http://127.0.0.1:8787`:
+- **Gesamtdauer Live-Browser-Durchgang Königshof (Raum `JQXS`, Lobby → R1 → R2 Pakt → R3 gewichtete Abstimmung):** ~2 Min 42 s aktive Interaktionszeit (entspricht bei realer Tisch-Diskussion über 10 Runden inkl. 3 Pakt-Runden der Ziel-Tischdauer von **~30–35 Min**).
+  - Bestätigt: Status-HUD (`Reichsstabilität`, `Hof-Unruhe`, `Einfluss: 3`, `0/2 Pakte`, `Pakt-Runden: 2, 4, 7`), Privatbereich (`Haus Nordwall`, `Geheimes Hausziel`), R2-Statuswechsel (`Pakt-Runde offen →`), modal-gestapeltes **Hof-Dossier & Geheim-Pakte** mit erfolgreichem **Thron-Bündnis**-Angebot an Ben, R3 **Einfluss-Einsatz** (`−1 (+1 St.)` → `Stimmgewicht: 2×`, Einfluss sinkt direkt von 3 auf 2). **0 Console-Errors.**
+- **Gesamtdauer Live-Browser-Durchgang Haunted Manor (Raum `QWTV`, Lobby → R1 → Raumkarte → R2 Raum-Aufteilung → Funde):** ~1 Min 29 s aktive Interaktionszeit (entspricht bei 8 Runden + 2 Raum-Splits + 2 Gruppenrätseln der Ziel-Tischdauer von **~24–28 Min**).
+  - Bestätigt: Top-Bar (`Runde 1/8 · 23:10 Uhr`, `Karte`), Status-HUD (`23:10 Uhr · bis Mitternacht`, `Alle frei`, `Kerzenlicht 80 / 100`, `Bann-Siegel 0 / 6`), reiner Co-Op-Privatbereich (`Der Kartograf`, `Expedition`, `Eingangshalle`), modal-gestapelte **Raumkarte (7)** mit allen 4 Spielern, R2 **Raum-Aufteilung** mit 3 Raumkarten inkl. Risiko-Badges, private Raum-Beobachtung und exklusiver Raum-Fund (`Spiegelsaal — Schutznotiz`) im Tab `Funde (1)` mit Teilen-Button. **0 Console-Errors.**
+
+### 7.4 Gefundene & direkt behobene Fehler aus den Playtests
+
+1. **Pakt-Typ-Mismatch (`offer_pact`) — kritischer Fund in E2E-Lauf #1:** Der Server las `payload.type`, während der Client `payload.pactType` sendete — dadurch wurden `Thron-Bündnis`-Angebote still als `Stimm-Pakt` gespeichert. **Behoben** in `api/src/games/storyGraph.ts` (akzeptiert `payload.type ?? payload.pactType`) und `src/components/games/StoryGameShell.tsx` (sendet `type`). Im anschließenden Live-Browser- und E2E-Nachtest funktionierte `Thron-Bündnis` + `doppelkrone` tadellos (`7f99fa7`).
+2. **Stray Markdown-Sternchen in `haunted_manor_v3.json` (Live-Browser-Fund):** Drei `publicNarrative`-Texte enthielten rohe `**...**`-Hervorhebungen, die in React Native als literale Sternchen sichtbar waren. **Behoben** (Klartext ohne Markdown-Steuerzeichen).
+3. **Etagen-Gruppierung in der Raumkarte & Singular/Plural-Label (Live-Browser-Fund):** Himmelsrichtungs-Zusätze wie `Erdgeschoss (Ost)` erzeugten einzelne Abschnitte statt sauberer 3-Etagen-Gruppierung; Button zeigte `(1 Funde)`. **Behoben** in `StoryNotebookModal.tsx` und `StoryGameShell.tsx`.
+
+### 7.5 Eigenständigkeits-Urteil (Ehrlichkeits-Check)
+
+- **Wo diskutiert die Gruppe statt nur zu klicken?**
+  - *Königshof:* Vor allem in R2, R4, R7 (offene Tisch-Diplomatie, wer mit wem paktiert und wem man trauen kann), in R3/R6/R8 (Stimmgewicht & Verratsrisiko) und in R10 (Krönungs-Koalition unter `noSelfVote`).
+  - *Haunted Manor:* In R2 & R4 (wer geht in welchen Raum, damit kein Pflicht-Raum leer bleibt?), in R3 & R5 (Abgleich der privaten Raum-Funde im Logbuch gegen 3 plausible Ablenker) und in R7 (Rettungs-Dilemma vs. Licht-Budget).
+- **Fühlt sich jedes Spiel wirklich anders an als der Express?**
+  - **Ja.** *Mord im Mitternachts-Express* bleibt klassische 10-Runden-Deduktion mit Bordkarten-Matrix und Mörder-Entlarvung. *Der Verrat am Königshof* hat keinen Mörder, sondern politisches Aushandeln, Einfluss-Ökonomie, Geheim-Pakte und Mehrfach-Sieger (`doppelkrone`). *Escape the Haunted Manor* ist ein schnelleres 8-Runden-Co-Op-Rennen gegen Mitternacht mit getrennten Räumen, sichtbaren Ressourcen (`licht`/`siegel`), aktiven Eingeschlossenen und null Verrätern.
+

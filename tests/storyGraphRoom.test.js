@@ -194,57 +194,141 @@ test("GameRoom v3 (4 Spieler): Geheimhaltung, Notizbuch-Teilen, 10 Runden bis Fi
   }
 });
 
-test("GameRoom v3: court_treason_v3 & haunted_manor_v3 laufen komplett bis zum Finale", async () => {
+test("GameRoom v3: court_treason_v3 (Intrige) & haunted_manor_v3 (8-Runden-Co-Op) komplett bis Finale", async () => {
   const srv = await startTestServer();
   try {
     const reg = await srv.register("v3allhost", "v3allhost@example.com", "Geheim123!");
-    const cases = [
-      { gameId: "court_treason_v3", variantId: "nachtschatten_pakt", traitorRole: "assassin" },
-      { gameId: "haunted_manor_v3", variantId: "spiegel_pakt", traitorRole: "possessed" },
-    ];
 
-    for (const tc of cases) {
-      const { code, players } = await createRoomWithPlayers(srv.call, tc.gameId, 4, reg.token);
+    // 1. Königshof: Intrige, Pakt-Geheimhaltung, Einfluss-Wahl & Doppelkrone
+    {
+      const { code, players } = await createRoomWithPlayers(srv.call, "court_treason_v3", 4, reg.token);
       const started = await srv.call("POST", `/game-rooms/${code}/start`, {
         playerToken: players[0].token,
-        gameSetupData: { gameId: tc.gameId, caseVariantId: tc.variantId },
+        gameSetupData: { gameId: "court_treason_v3", caseVariantId: "leere_kasse" },
       });
       assert.equal(started.status, 200);
-      assert.equal(started.json.room.gameState.format, "graph");
+      assert.equal(started.json.room.gameState.graphPublic.mode, "intrigue");
 
-      let traitor = null;
-      let othersVisibleRoles = 0;
-      for (const p of players) {
-        const view = await srv.call("GET", `/game-rooms/${code}?playerToken=${p.token}`);
-        for (const other of view.json.room.players) {
-          if (other.id !== p.id) {
-            if (other.role !== null || other.roleId !== null || other.secretPrompt !== null) {
-              othersVisibleRoles += 1;
-            }
-          } else if (other.roleId === tc.traitorRole) {
-            traitor = p;
-          }
-        }
-      }
-      assert.equal(othersVisibleRoles, 0, `${tc.gameId}: keine Rollenleaks`);
-      assert.ok(traitor, `${tc.gameId}: Primär-Verräter vorhanden`);
+      // Pakt in Runde 1 ist gesperrt (409)
+      const earlyPact = await srv.call("POST", `/game-rooms/${code}/action`, {
+        playerToken: players[0].token,
+        actionType: "offer_pact",
+        payload: { targetPlayerId: players[1].id, type: "alliance" },
+      });
+      assert.equal(earlyPact.status, 409);
 
       for (let round = 1; round <= 10; round++) {
         const stateRes = await srv.call("GET", `/game-rooms/${code}?playerToken=${players[0].token}`);
         const room = stateRes.json.room;
         assert.equal(room.gameState.graphPublic.round, round);
-        const ia = room.gameState.graphPublic.interaction;
 
-        for (const p of players) {
-          if (ia.mode === "suspect_vote") {
+        // In Pakt-Runde 2 schließen Spieler 0 und 1 ein geheimes Thron-Bündnis
+        if (round === 2) {
+          const offer = await srv.call("POST", `/game-rooms/${code}/action`, {
+            playerToken: players[0].token,
+            actionType: "offer_pact",
+            payload: { targetPlayerId: players[1].id, type: "alliance" },
+          });
+          assert.equal(offer.status, 200);
+          const p1State = await srv.call("GET", `/game-rooms/${code}?playerToken=${players[1].token}`);
+          const p2State = await srv.call("GET", `/game-rooms/${code}?playerToken=${players[2].token}`);
+          assert.equal(p1State.json.room.gameState.graphPrivate.pacts.length, 1);
+          assert.equal(p2State.json.room.gameState.graphPrivate.pacts.length, 0, "Dritte sehen keine fremden Pakte");
+          const accept = await srv.call("POST", `/game-rooms/${code}/action`, {
+            playerToken: players[1].token,
+            actionType: "respond_pact",
+            payload: { pactId: p1State.json.room.gameState.graphPrivate.pacts[0].id, accept: true },
+          });
+          assert.equal(accept.status, 200);
+        }
+
+        const ia = room.gameState.graphPublic.interaction;
+        if (ia.mode === "council_vote" && ia.voteTarget === "player") {
+          // Selbstwahl in R10 wird abgewiesen (400)
+          const selfVote = await srv.call("POST", `/game-rooms/${code}/action`, {
+            playerToken: players[0].token,
+            actionType: "vote",
+            payload: { targetPlayerId: players[0].id, spendInfluence: 0 },
+          });
+          assert.equal(selfVote.status, 400);
+
+          for (const p of players) {
+            const target = p.id === players[0].id ? players[1].id : players[0].id;
             const vRes = await srv.call("POST", `/game-rooms/${code}/action`, {
               playerToken: p.token,
               actionType: "vote",
-              payload: { targetPlayerId: traitor.id },
+              payload: { targetPlayerId: target, spendInfluence: 0 },
             });
             assert.equal(vRes.status, 200);
-          } else {
-            const choice = ia.choices.find((c) => !c.requiresSipsOrJoker) || ia.choices[0];
+          }
+        } else {
+          const choice = ia.choices.find((c) => !c.requiresSipsOrJoker) || ia.choices[0];
+          for (const p of players) {
+            const cRes = await srv.call("POST", `/game-rooms/${code}/action`, {
+              playerToken: p.token,
+              actionType: "choice",
+              payload: { choiceId: choice.id, spendInfluence: 0 },
+            });
+            assert.equal(cRes.status, 200);
+          }
+        }
+
+        const revState = await srv.call("GET", `/game-rooms/${code}?playerToken=${players[0].token}`);
+        assert.equal(revState.json.room.gameState.phase.kind, "reveal");
+        const adv = await srv.call("POST", `/game-rooms/${code}/next`, {
+          playerToken: players[0].token,
+          expectedRevision: revState.json.room.revision,
+        });
+        assert.equal(adv.status, 200);
+      }
+
+      const finRes = await srv.call("GET", `/game-rooms/${code}?playerToken=${players[0].token}`);
+      assert.equal(finRes.json.room.status, "finale");
+      assert.equal(finRes.json.room.gameState.finale.endingId, "doppelkrone");
+      assert.equal(finRes.json.room.gameState.finale.pactChronicle.length, 1);
+    }
+
+    // 2. Haunted Manor: 8 Runden, reines Co-Op, Raum-Aufteilung & strikte Raum-Geheimhaltung
+    {
+      const { code, players } = await createRoomWithPlayers(srv.call, "haunted_manor_v3", 4, reg.token);
+      const started = await srv.call("POST", `/game-rooms/${code}/start`, {
+        playerToken: players[0].token,
+        gameSetupData: { gameId: "haunted_manor_v3", caseVariantId: "glockenschlaege" },
+      });
+      assert.equal(started.status, 200);
+      assert.equal(started.json.room.gameState.graphPublic.mode, "escape");
+      assert.equal(started.json.room.gameState.graphPublic.totalRounds, 8);
+      assert.equal(started.json.room.gameState.graphPublic.resources.licht, 80);
+
+      for (let round = 1; round <= 8; round++) {
+        const stateRes = await srv.call("GET", `/game-rooms/${code}?playerToken=${players[0].token}`);
+        const room = stateRes.json.room;
+        assert.equal(room.gameState.graphPublic.round, round);
+        const ia = room.gameState.graphPublic.interaction;
+
+        if (ia.mode === "room_split") {
+          for (let i = 0; i < players.length; i++) {
+            const cRes = await srv.call("POST", `/game-rooms/${code}/action`, {
+              playerToken: players[i].token,
+              actionType: "choice",
+              payload: { choiceId: ia.choices[i % ia.choices.length].id },
+            });
+            assert.equal(cRes.status, 200);
+          }
+          // Raum-Geheimhaltung pruefen: Spieler 0 (Bibliothek/Turm) sieht nicht den Hinweis aus Wintergarten/Kapelle
+          if (round === 2) {
+            const v0 = await srv.call("GET", `/game-rooms/${code}?playerToken=${players[0].token}`);
+            const v1 = await srv.call("GET", `/game-rooms/${code}?playerToken=${players[1].token}`);
+            assert.ok(v0.json.room.gameState.graphPrivate.clues.some((c) => c.clueId === "clue_bib_frag"));
+            assert.equal(v0.json.room.gameState.graphPrivate.clues.some((c) => c.clueId === "clue_garden_frag"), false);
+            assert.ok(v1.json.room.gameState.graphPrivate.clues.some((c) => c.clueId === "clue_garden_frag"));
+          }
+        } else {
+          const choice =
+            ia.choices.find((c) => c.id.includes("right") || c.id.includes("bann") || c.id === "tor_siegel_bergen") ||
+            ia.choices.find((c) => !c.requiresSipsOrJoker) ||
+            ia.choices[0];
+          for (const p of players) {
             const cRes = await srv.call("POST", `/game-rooms/${code}/action`, {
               playerToken: p.token,
               actionType: "choice",
@@ -265,8 +349,8 @@ test("GameRoom v3: court_treason_v3 & haunted_manor_v3 laufen komplett bis zum F
 
       const finRes = await srv.call("GET", `/game-rooms/${code}?playerToken=${players[0].token}`);
       assert.equal(finRes.json.room.status, "finale");
-      assert.equal(finRes.json.room.gameState.finale.caseTruth.variantId, tc.variantId);
-      assert.equal(finRes.json.room.gameState.finale.roleReveals.length, 4);
+      assert.equal(finRes.json.room.gameState.finale.endingId, "fluch_gebrochen");
+      assert.equal(finRes.json.room.gameState.finale.escapeReport.escapedNames.length, 4);
     }
   } finally {
     await srv.stop();

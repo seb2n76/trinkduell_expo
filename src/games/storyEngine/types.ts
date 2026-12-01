@@ -10,6 +10,10 @@ export type StoryGameId =
   | "court_treason_v3"
   | "haunted_manor_v3";
 
+export type StoryMode = "deduction" | "intrigue" | "escape";
+
+export type StoryAllegiance = "town" | "traitor" | "neutral" | "house" | "team";
+
 /** Anzeigedaten für Katalog und Lobby. Kein Spielinhalt. */
 export interface StoryGameMeta {
   id: StoryGameId;
@@ -48,7 +52,7 @@ export interface RoomPlayer {
   /** Nur die eigene Rolle, oder alle im Finale. */
   roleId?: string | null;
   role: string | null;
-  allegiance: "town" | "traitor" | "neutral" | null;
+  allegiance: StoryAllegiance | null;
   secretPrompt: string | null;
   personalGoalLabel?: string | null;
   eliminated: boolean;
@@ -84,6 +88,73 @@ export interface TensionSummary {
   panik: TensionStage;
   misstrauen: TensionStage;
   hinweise: TensionStage;
+  stabilitaet?: TensionStage;
+  unruhe?: TensionStage;
+  licht?: TensionStage;
+  siegel?: TensionStage;
+}
+
+export interface InfluenceTierEntry {
+  playerId: string;
+  playerName: string;
+  tier: 1 | 2 | 3 | 4;
+  label: string;
+}
+
+export interface StoryRoomDef {
+  id: string;
+  name: string;
+  floor: string;
+  description: string;
+}
+
+export interface PlayerLocationEntry {
+  playerId: string;
+  playerName: string;
+  roomId: string | null;
+  trapped: boolean;
+}
+
+export interface RoomMapState {
+  rooms: StoryRoomDef[];
+  playerLocations: PlayerLocationEntry[];
+  trappedIds: string[];
+}
+
+export interface PactItem {
+  id: string;
+  type: "vote_pact" | "alliance";
+  direction: "incoming" | "outgoing";
+  partnerId: string;
+  partnerName: string;
+  offeredRound: number;
+  status: "pending" | "active" | "kept" | "broken" | "cancelled" | "declined" | "expired";
+  brokenByMe: boolean;
+  resolvedRound: number | null;
+}
+
+export interface PactAlert {
+  round: number;
+  kind: string;
+  text: string;
+}
+
+export interface PactChronicleEntry {
+  id: string;
+  type: "vote_pact" | "alliance";
+  fromName: string;
+  toName: string;
+  offeredRound: number;
+  status: string;
+  brokenByName: string | null;
+  resolvedRound: number | null;
+}
+
+export interface EscapeReport {
+  escapedNames: string[];
+  trappedNames: string[];
+  finalLight: number;
+  finalSeals: number;
 }
 
 export interface GraphChoice {
@@ -91,23 +162,42 @@ export interface GraphChoice {
   label: string;
   requiresSipsOrJoker: number;
   alternativeLabel?: string | null;
+  roomId?: string | null;
+  roomDescription?: string | null;
+  riskHint?: string | null;
+  breaksAlliance?: boolean;
 }
 
 export interface GraphPublicState {
   format: "graph";
+  mode?: StoryMode;
   id: string;
   round: number;
   totalRounds: number;
   act: number;
   title: string;
+  clockTime?: string | null;
   previousResolution: string | null;
   previousCallbackHint: string | null;
   publicNarrative: string;
   manifestTraits: ManifestTraitDef[];
   manifest: ManifestEntry[];
   tension: TensionSummary;
+  resources?: Record<string, number> | null;
+  pactRoundOpen?: boolean;
+  pactRounds?: number[] | null;
+  influenceTiers?: InfluenceTierEntry[] | null;
+  roomMap?: RoomMapState | null;
   interaction: {
-    mode: "majority_branch" | "role_sabotage_check" | "suspect_vote";
+    mode:
+      | "majority_branch"
+      | "role_sabotage_check"
+      | "suspect_vote"
+      | "council_vote"
+      | "room_split";
+    voteTarget?: "choice" | "player" | null;
+    noSelfVote?: boolean;
+    maxInfluenceSpend?: number;
     deadlineSec: number;
     discussionPrompt: string;
     choices: GraphChoice[];
@@ -152,7 +242,13 @@ export interface GraphPrivateState {
     privateInstruction: string | null;
     confirmed: string | null;
   } | null;
-  myChoice: { choiceId?: string; targetPlayerId?: string; paidWith?: string | null } | null;
+  myChoice: {
+    choiceId?: string;
+    targetPlayerId?: string;
+    paidWith?: string | null;
+    spendInfluence?: number;
+    weight?: number;
+  } | null;
   jokersLeft: number;
   clues: ClueItem[];
   sharedThisRound: {
@@ -163,6 +259,12 @@ export interface GraphPrivateState {
   } | null;
   personalGoalLabel: string | null;
   myTraits: Record<string, string> | null;
+  myInfluence?: number | null;
+  pacts?: PactItem[] | null;
+  pactOfferedThisRound?: boolean;
+  pactAlerts?: PactAlert[];
+  myRoomId?: string | null;
+  isTrapped?: boolean;
 }
 
 export interface RoleReveal {
@@ -170,8 +272,10 @@ export interface RoleReveal {
   playerName: string;
   roleId: string | null;
   role: string | null;
-  allegiance: "town" | "traitor" | "neutral" | null;
+  allegiance: StoryAllegiance | null;
   traits: Record<string, string> | null;
+  influence?: number | null;
+  escaped?: boolean | null;
   personalGoalLabel: string | null;
   personalGoalMet: boolean;
   points: number;
@@ -195,6 +299,8 @@ export interface FinaleResult {
   endingId?: string;
   winnerTeam: string;
   winnerAllegiance?: string;
+  winnerPlayerIds?: string[];
+  winnerNames?: string[];
   title: string;
   summary: string;
   endingReason?: string | null;
@@ -203,6 +309,8 @@ export interface FinaleResult {
   caseTruth?: CaseTruth | null;
   keyDecisions?: KeyDecision[];
   variables?: Record<string, number>;
+  pactChronicle?: PactChronicleEntry[] | null;
+  escapeReport?: EscapeReport | null;
 }
 
 export interface StoryRoom {

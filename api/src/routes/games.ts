@@ -275,6 +275,20 @@ gameRoutes.post("/:code/action", async (c) => {
         return c.json({ error: "Du hast in dieser Runde schon einen Hinweis gezeigt." }, 409);
       case "INVALID_TARGET":
         return c.json({ error: "Bitte wähle einen gültigen Mitspieler." }, 400);
+      case "NO_SELF_VOTE":
+        return c.json({ error: "Du darfst bei der Krönung nicht für dich selbst stimmen." }, 400);
+      case "NOT_ENOUGH_INFLUENCE":
+        return c.json({ error: "Dafür hast du nicht genug Einfluss." }, 400);
+      case "INVALID_INFLUENCE_SPEND":
+        return c.json({ error: "Ungültiger Einfluss-Einsatz (erlaubt: 0, 1 oder 2)." }, 400);
+      case "PACT_ROUND_CLOSED":
+        return c.json({ error: "Pakte können nur in den Verhandlungsrunden geschlossen werden." }, 409);
+      case "ALREADY_OFFERED_PACT":
+        return c.json({ error: "Du hast in dieser Runde schon einen Pakt angeboten." }, 409);
+      case "PACT_LIMIT_REACHED":
+        return c.json({ error: "Pakt-Limit erreicht (max. 2 aktive Pakte / 1 Thron-Bündnis)." }, 409);
+      case "PACT_NOT_FOUND":
+        return c.json({ error: "Dieser Pakt ist nicht mehr verfügbar." }, 400);
       case "GAME_OVER":
         return c.json({ error: "Die Runde ist bereits beendet." }, 409);
       default:
