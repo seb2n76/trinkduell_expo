@@ -280,7 +280,7 @@ export function StoryGameShell({
     try {
       const res = await apiService.submitGameRoomAction(roomCode, myPlayerToken, "offer_pact", {
         targetPlayerId,
-        pactType,
+        type: pactType,
       });
       if (res?.room) setRoom(res.room);
       const targetName =

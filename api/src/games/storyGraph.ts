@@ -1925,7 +1925,8 @@ export function offerPact(
   if (!from) throw new Error("PLAYER_NOT_IN_ROOM");
   if (!to || to.id === from.id) throw new Error("INVALID_TARGET");
 
-  const pactType = payload.type === "alliance" ? "alliance" : "vote_pact";
+  const rawType = payload.type ?? payload.pactType;
+  const pactType = rawType === "alliance" ? "alliance" : "vote_pact";
   if (gs.pactOfferedThisRound && gs.pactOfferedThisRound[from.id]) {
     throw new Error("ALREADY_OFFERED_PACT");
   }
