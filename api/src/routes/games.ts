@@ -291,7 +291,17 @@ gameRoutes.post("/:code/action", async (c) => {
         return c.json({ error: "Dieser Pakt ist nicht mehr verfügbar." }, 400);
       case "GAME_OVER":
         return c.json({ error: "Die Runde ist bereits beendet." }, 409);
+      case "UNKNOWN_ACTION":
+        return c.json({ error: "Diese Aktion gibt es in diesem Spiel nicht." }, 400);
       default:
+        // Ein vom Raum abgelehnter Request (4xx) bleibt ein Client-Fehler,
+        // auch wenn sein Code hier (noch) keinen eigenen Text hat.
+        if (doRes.status >= 400 && doRes.status < 500) {
+          return c.json(
+            { error: "Diese Aktion ist gerade nicht möglich." },
+            doRes.status as 400 | 403 | 404 | 409
+          );
+        }
         return c.json(
           { error: "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut." },
           500
