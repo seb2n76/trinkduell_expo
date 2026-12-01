@@ -181,7 +181,8 @@ export function StoryNotebookModal({
     const rooms = roomMap?.rooms || [];
     const grouped = new Map<string, typeof rooms>();
     for (const r of rooms) {
-      const floor = r.floor || "Villa";
+      const rawFloor = r.floor || "Villa";
+      const floor = rawFloor.replace(/\s*\([^)]*\)\s*$/, "").trim() || rawFloor;
       const list = grouped.get(floor) || [];
       list.push(r);
       grouped.set(floor, list);

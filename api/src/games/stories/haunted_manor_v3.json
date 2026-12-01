@@ -447,7 +447,7 @@
       "act": 1,
       "title": "Aufteilen im Erdgeschoss",
       "clockTime": "23:18 Uhr",
-      "publicNarrative": "Drei Türen gehen von der Eingangshalle ab, doch die Standuhr tickt unerbittlich! Teilt euch jetzt auf der **Raumkarte** auf: Jeder wählt privat einen Raum und sieht dort ausschließlich die eigenen Funde. Bibliothek und Wintergarten bergen die beiden Hälften für das erste Riegel-Rätsel; der Spiegelsaal lockt mit Kerzen, aber Vorsicht vor dem Glas!",
+      "publicNarrative": "Drei Türen gehen von der Eingangshalle ab, doch die Standuhr tickt unerbittlich! Teilt euch jetzt auf der Raumkarte auf: Jeder wählt privat einen Raum und sieht dort ausschließlich die eigenen Funde. Bibliothek und Wintergarten bergen die beiden Hälften für das erste Riegel-Rätsel; der Spiegelsaal lockt mit Kerzen, aber Vorsicht vor dem Glas!",
       "privateInsights": [
         {
           "forRole": "botanist",
@@ -1732,7 +1732,7 @@
       "act": 3,
       "title": "Rettung oder Flucht — Gefährte eingeschlossen!",
       "clockTime": "23:54 Uhr",
-      "publicNarrative": "Das härteste Dilemma der Nacht! Noch sechs Minuten bis Mitternacht — einer eurer Gefährten sitzt hinter der blockierten Tür fest. Geht ihr gemeinsam zurück, um ihn zu befreien (kostet **−15 Kerzenlicht**, rettet aber alle!), oder rennt ihr direkt zum Ausgang und riskiert, dass **jemand zurückbleibt**? *(Der Eingeschlossene hat zudem eine eigene Ausbruchs-Option!)*",
+      "publicNarrative": "Das härteste Dilemma der Nacht! Noch sechs Minuten bis Mitternacht — einer eurer Gefährten sitzt hinter der blockierten Tür fest. Geht ihr gemeinsam zurück, um ihn zu befreien (kostet −15 Kerzenlicht, rettet aber alle!), oder rennt ihr direkt zum Ausgang und riskiert, dass jemand zurückbleibt? Der Eingeschlossene hat zudem eine eigene Ausbruchs-Option!",
       "privateInsights": [
         {
           "onlyForTrapped": true,
@@ -1853,7 +1853,7 @@
       "act": 3,
       "title": "Der goldene Fluch-Altar am Kamin",
       "clockTime": "23:54 Uhr",
-      "publicNarrative": "Sechs Minuten vor Mitternacht! Weil ihr vollzählig seid und bereits so viele Siegel gesammelt habt, leuchtet mitten am Kamin der uralte **Fluch-Altar** auf! Wagt ihr in Runde 8 das große Mitternachts-Ritual, um den Fluch für immer zu brechen (kostet Licht, höchster Triumph!), oder nehmt ihr jetzt den sicheren Weg hinaus in den Regen?",
+      "publicNarrative": "Sechs Minuten vor Mitternacht! Weil ihr vollzählig seid und bereits so viele Siegel gesammelt habt, leuchtet mitten am Kamin der uralte Fluch-Altar auf! Wagt ihr in Runde 8 das große Mitternachts-Ritual, um den Fluch für immer zu brechen (kostet Licht, höchster Triumph!), oder nehmt ihr jetzt den sicheren Weg hinaus in den Regen?",
       "privateInsights": [
         {
           "forRole": "archivist",

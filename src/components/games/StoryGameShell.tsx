@@ -1347,8 +1347,12 @@ export function StoryGameShell({
                             storyMode === "intrigue"
                               ? `Hof-Dossier & Pakte öffnen (${activePacts.length} aktiv)`
                               : storyMode === "escape"
-                                ? `Logbuch & Raumkarte öffnen (${gPriv?.clues?.length || 0} Funde)`
-                                : `Notizbuch & Bordkarten öffnen (${gPriv?.clues?.length || 0} Hinweise)`
+                                ? `Logbuch & Raumkarte öffnen (${gPriv?.clues?.length || 0} ${
+                                    (gPriv?.clues?.length || 0) === 1 ? "Fund" : "Funde"
+                                  })`
+                                : `Notizbuch & Bordkarten öffnen (${gPriv?.clues?.length || 0} ${
+                                    (gPriv?.clues?.length || 0) === 1 ? "Hinweis" : "Hinweise"
+                                  })`
                           }
                           variant="secondary"
                           size="md"
