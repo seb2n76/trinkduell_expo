@@ -127,6 +127,11 @@ function everyoneSubmitted(room: RoomState, kind: string): boolean {
   return room.players.every((p) => Boolean(subs[p.id]));
 }
 
+function isPlayerVoteView(view: any): boolean {
+  const ia = view?.interaction;
+  return !!ia && (ia.mode === "suspect_vote" || (ia.mode === "council_vote" && ia.voteTarget === "player"));
+}
+
 function sanitizeRoomForPlayer(room: RoomState, requestingPlayerId: string | null) {
   const isHost = room.hostId === requestingPlayerId;
   const isFinale = room.status === "finale";
@@ -154,7 +159,7 @@ function sanitizeRoomForPlayer(room: RoomState, requestingPlayerId: string | nul
   });
 
   const subCount = gs ? Object.keys(gs.submissions || {}).length : 0;
-  const isVoteNode = gs?.view?.interaction?.mode === "suspect_vote";
+  const isVoteNode = isPlayerVoteView(gs?.view);
 
   return {
     code: room.code,
@@ -245,7 +250,7 @@ export class GameRoom {
     room.currentChapterIndex = Math.max(0, (gs.round || 1) - 1);
     room.gameState.act = step.view.act;
     room.gameState.storyLog.push(step.view.title);
-    const nextKind = step.view.interaction.mode === "suspect_vote" ? "vote" : "choice";
+    const nextKind = isPlayerVoteView(step.view) ? "vote" : "choice";
     this.openPhase(room, nextKind, step.view.interaction.deadlineSec);
     return true;
   }
@@ -289,12 +294,13 @@ export class GameRoom {
     if (!room.startedAt) return;
     const completed = room.status === "finale";
     const gs = room.gameState.graph;
+    const totalRounds = gs?.totalRounds || storyGraph.TOTAL_ROUNDS;
     const roundsPlayed = gs
-      ? Math.min(storyGraph.TOTAL_ROUNDS, (gs.history?.length || 0) + (gs.ended ? 0 : 1))
+      ? Math.min(totalRounds, (gs.history?.length || 0) + (gs.ended ? 0 : 1))
       : Math.max(room.currentChapterIndex + 1, room.gameState.storyLog.length);
     const lastSceneId = gs?.nodeId || `round_${gs?.round || 1}`;
     const lastSceneTitle = gs?.view?.title || null;
-    const lastAct = Number(gs?.view?.act || storyGraph.actOfRound(gs?.round || 1));
+    const lastAct = Number(gs?.view?.act || storyGraph.actOfRound(gs?.round || 1, totalRounds));
     const endReason = completed ? "finale" : overrideEndReason || room.endReason || null;
     const endedAt = completed
       ? room.endedAt || Date.now()
@@ -586,7 +592,7 @@ export class GameRoom {
         room.gameState.act = gs.view.act;
         room.gameState.storyLog.push(gs.view.title);
         room.status = "story_chapter";
-        const openingKind = gs.view.interaction.mode === "suspect_vote" ? "vote" : "choice";
+        const openingKind = isPlayerVoteView(gs.view) ? "vote" : "choice";
         this.openPhase(room, openingKind, gs.view.interaction.deadlineSec);
 
         await this.persistRoom(room);
@@ -653,6 +659,9 @@ export class GameRoom {
               "PHASE_CLOSED",
               "ALREADY_CONFIRMED",
               "ALREADY_SHARED_THIS_ROUND",
+              "PACT_ROUND_CLOSED",
+              "ALREADY_OFFERED_PACT",
+              "PACT_LIMIT_REACHED",
               "GAME_OVER",
             ].includes(code)
           ) {
@@ -691,6 +700,12 @@ export class GameRoom {
             }
           } else if (body.actionType === "share_clue") {
             storyGraph.shareClue(story, gs, room.players, playerId, body.payload || {});
+          } else if (body.actionType === "offer_pact") {
+            storyGraph.offerPact(story, gs, room.players, playerId, body.payload || {});
+          } else if (body.actionType === "respond_pact") {
+            storyGraph.respondPact(story, gs, room.players, playerId, body.payload || {});
+          } else if (body.actionType === "cancel_pact") {
+            storyGraph.cancelPact(story, gs, room.players, playerId, body.payload || {});
           } else if (body.actionType === "drink") {
             player.sipsTaken = (player.sipsTaken || 0) + (body.payload?.count || 1);
           } else {

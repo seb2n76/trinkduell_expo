@@ -9,32 +9,40 @@ Eine Story im Format `"format": "graph"` wird beim Modulstart von
 Textlängen sind beim Laden nur Warnungen; der Content-Test prüft sie mit
 `{ strictText: true }` als Pflicht.
 
-## Die drei Gesetze
+## Die drei Gesetze (erweitert nach Freigabe vom 01.12.2026)
 
-1. **Immer 10 Runden.** Akt I = Runde 1–3, Akt II = 4–7, Akt III = 8–10.
-   Jeder Ast zeigt auf einen Knoten der Runde *N+1*. Nur Runde-10-Äste zeigen auf
-   `EVALUATE_ENDING`. Variablen beenden das Spiel nie — sie schalten Optionen
-   und Äste frei und entscheiden das Ende.
+1. **Feste Rundenanzahl pro Story (`totalRounds`, Standard 10, zulässig 8–10).**
+   - 10 Runden (Express, Königshof): Akt I = R1–3, Akt II = R4–7, Akt III = R8–10.
+   - 8 Runden (Haunted Manor): Akt I = R1–2, Akt II = R3–5, Akt III = R6–8.
+   Jeder Ast zeigt streng auf Runde *N+1*. Nur Äste der letzten Runde zeigen auf
+   `EVALUATE_ENDING`. Variablen beenden das Spiel nie vorzeitig.
 2. **Ein Ast pro Runde.** Die Äste werden von oben nach unten geprüft, der
-   erste passende gewinnt, der letzte ist immer `fallback`. Die Reihenfolge
-   *ist* die resolutionRule (Sabotage-Ast nach oben = „Sabotage schlägt Mehrheit“).
-3. **Rundenbudget.** Ast + Trink-Hook einer Runde teilen sich:
+   erste passende gewinnt, der letzte ist immer `fallback`.
+3. **Rundenbudget je Variable.** Ast + Trink-Hook (+ Raum-Effekt) einer Runde teilen sich:
 
-   | Variable | pro Runde | Wertebereich |
-   |---|---|---|
-   | `panik` | −15 … +20 | 0–100 |
-   | `hinweise` | −1 … +1 | 0–10 |
-   | `misstrauen` | −15 … +20 | 0–100 |
+   | Variable | Modus | pro Runde | Wertebereich |
+   |---|---|---|---|
+   | `panik` / `misstrauen` | Deduktion (Express) | −15 … +20 | 0–100 |
+   | `hinweise` | Deduktion (Express) | −1 … +1 | 0–10 |
+   | `stabilitaet` / `unruhe` | Intrige (Königshof) | −15 … +20 | 0–100 |
+   | `licht` | Flucht (Manor) | −20 … +15 | 0–100 |
+   | `siegel` | Flucht (Manor) | −1 … +2 | 0–6 |
 
    Ein einzelnes Delta außerhalb des Budgets ist ein Validierungsfehler.
 
 ## Textlängen (handytauglich, `strictText: true`)
 
-| Feld | Soll-Bereich (Wörter) |
-|---|---|
-| `publicNarrative` | **70–130** |
-| `resolutionText` | **35–75** |
-| `secretText` (`privateInsights`) | **20–55** |
+| Feld | Deduktion (Express) | Intrige / Flucht (`COMPACT_TEXT_LIMITS`) |
+|---|---|---|
+| `publicNarrative` | **70–130** | **50–90** |
+| `resolutionText` | **35–75** | **28–65** |
+| `secretText` (`privateInsights` / `roomInsight`) | **20–55** | **15–45** |
+
+## Eigenständige Spielmodi (`story.mechanics`)
+
+- **`mode: "deduction"`** *(Standard, Mitternachts-Express)*: 3-Merkmals-Matrix, Mörder-Suche, `suspect_vote`, geheime Variablen.
+- **`mode: "intrigue"`** *(Königshof)*: persönlicher Einfluss (`playerInfluence`, 0–12, Start 3), feste `pactRounds` (`offer_pact`, `respond_pact`, `cancel_pact`), Ratsabstimmungen `council_vote` mit Einfluss-Gewicht (`0/+1/+2` Stimmen, `noSelfVote` in R10) und Multi-Gewinner-Enden (`pactChronicle`).
+- **`mode: "escape"`** *(Haunted Manor)*: 100 % Co-Op, Grundriss `story.rooms`, Raum-Aufteilung `room_split` mit raum-exklusiven Beobachtungen & Hinweisen, `room_visited_*` / `room_empty_*` Flags, sichtbare Ressourcen (`visibleResources: ["licht", "siegel"]`), Uhrzeit `clockTime` und aktive Eingeschlossene (`trappedPlayerIds`, `onlyForTrapped`, `escapeSelf`, `escapeReport`).
 
 ## Story
 

@@ -74,7 +74,7 @@ export function listStories() {
     icon: s.icon,
     tagline: s.tagline,
     description: s.description,
-    chapterCount: storyGraph.TOTAL_ROUNDS,
+    chapterCount: storyGraph.totalRoundsOf(s),
   }));
 }
 

@@ -5,10 +5,13 @@
 import { randomInt, renderTemplate, shuffle } from "./template.ts";
 
 export const TOTAL_ROUNDS = 10;
+export const MIN_ROUNDS = 8;
+export const MAX_ROUNDS = 10;
 export const END_NODE = "EVALUATE_ENDING";
 
-const ALLEGIANCES = ["town", "traitor", "neutral"];
-const MODES = ["majority_branch", "role_sabotage_check", "suspect_vote"];
+const ALLEGIANCES = ["town", "traitor", "neutral", "house", "team"];
+const STORY_MODES = ["deduction", "intrigue", "escape"];
+const MODES = ["majority_branch", "role_sabotage_check", "suspect_vote", "council_vote", "room_split"];
 const HOOK_TYPES = ["alibi_toast", "nerve_check", "interrogation_bailout", "secret_pact"];
 const TRIGGER_TYPES = [
   "choice_majority",
@@ -26,16 +29,24 @@ const DEFAULT_HOOK_TARGETS: Record<string, string> = {
   secret_pact: "pair_random",
 };
 
-const DELTA_FIELDS: Record<string, "panik" | "hinweise" | "misstrauen"> = {
+const DELTA_FIELDS: Record<string, string> = {
   panikDelta: "panik",
   hinweiseDelta: "hinweise",
   misstrauenDelta: "misstrauen",
+  stabilitaetDelta: "stabilitaet",
+  unruheDelta: "unruhe",
+  lichtDelta: "licht",
+  siegelDelta: "siegel",
 };
 
 export const ROUND_CAPS: Record<string, [number, number]> = {
   panik: [-15, 20],
   hinweise: [-1, 1],
   misstrauen: [-15, 20],
+  stabilitaet: [-15, 20],
+  unruhe: [-15, 20],
+  licht: [-20, 15],
+  siegel: [-1, 2],
 };
 
 const DEFAULT_VARIABLES: Record<string, number> = { panik: 0, hinweise: 0, misstrauen: 0 };
@@ -43,8 +54,15 @@ const DEFAULT_BOUNDS: Record<string, [number, number]> = {
   panik: [0, 100],
   hinweise: [0, 10],
   misstrauen: [0, 100],
+  stabilitaet: [0, 100],
+  unruhe: [0, 100],
+  licht: [0, 100],
+  siegel: [0, 6],
 };
 const DEFAULT_JOKERS = 2;
+const DEFAULT_INFLUENCE = 3;
+const MIN_INFLUENCE = 0;
+const MAX_INFLUENCE = 12;
 const MAX_SIPS = 5;
 const MAX_ENDING_SIPS = 10;
 const MAX_ENDING_POINTS = 150;
@@ -55,12 +73,21 @@ export const TEXT_LIMITS: Record<string, [number, number]> = {
   secretText: [20, 55],
 };
 
+export const COMPACT_TEXT_LIMITS: Record<string, [number, number]> = {
+  publicNarrative: [50, 90],
+  resolutionText: [28, 65],
+  secretText: [15, 45],
+};
+
 const STATE_CHANGE_KEYS = new Set([
   ...Object.keys(DELTA_FIELDS),
   "setFlags",
   "clearFlags",
   "grantPlayerFlags",
   "grantClues",
+  "grantInfluence",
+  "trapPlayer",
+  "rescueAll",
   "rememberEvent",
 ]);
 
@@ -76,11 +103,54 @@ const CONDITION_KEYS = new Set([
   "minPlayers",
   "neverSuspected",
   "endingNotAllegiance",
+  // Intrigue (Königshof)
+  "topVotedHasIntactAlliance",
+  "shadowHouseWins",
+  "hasUniqueTopVoted",
+  "anyPactBroken",
+  "minInfluence",
+  "noBrokenPacts",
+  "keptPact",
+  "brokePact",
+  "isWinner",
+  "roleNotSoleWinner",
+  "endingIdIn",
+  // Escape (Haunted Manor)
+  "trappedCountAtLeast",
+  "trappedCountAtMost",
+  "playerEscaped",
+  "visitedRoomsAtLeast",
 ]);
 
 const PRIVATE_TOKEN = /\{\{\s*(rolePlayer|pactPartner|casePrivate)\b/;
 
-export function actOfRound(round: number): number {
+export function storyModeOf(story: any): "deduction" | "intrigue" | "escape" {
+  const m = story?.mechanics?.mode;
+  return m === "intrigue" || m === "escape" ? m : "deduction";
+}
+
+export function totalRoundsOf(story: any): number {
+  const r = story?.totalRounds;
+  return Number.isInteger(r) && r >= MIN_ROUNDS && r <= MAX_ROUNDS ? r : TOTAL_ROUNDS;
+}
+
+export function textLimitsOf(story: any): Record<string, [number, number]> {
+  const custom = story?.mechanics?.textLimits;
+  const base = storyModeOf(story) === "deduction" ? TEXT_LIMITS : COMPACT_TEXT_LIMITS;
+  if (!custom || typeof custom !== "object") return base;
+  return {
+    publicNarrative: Array.isArray(custom.publicNarrative) ? custom.publicNarrative : base.publicNarrative,
+    resolutionText: Array.isArray(custom.resolutionText) ? custom.resolutionText : base.resolutionText,
+    secretText: Array.isArray(custom.secretText) ? custom.secretText : base.secretText,
+  };
+}
+
+export function actOfRound(round: number, totalRounds = TOTAL_ROUNDS): number {
+  if (totalRounds <= 8) {
+    if (round <= 2) return 1;
+    if (round <= 5) return 2;
+    return 3;
+  }
   if (round <= 3) return 1;
   if (round <= 7) return 2;
   return 3;
@@ -131,6 +201,39 @@ function conditionHolds(cond: any, ctx: any): boolean {
   ) {
     return false;
   }
+  if (cond.topVotedHasIntactAlliance === true && !ctx.topVotedHasIntactAlliance) return false;
+  if (cond.shadowHouseWins === true && !ctx.shadowHouseWins) return false;
+  if (cond.hasUniqueTopVoted === true && !ctx.topVotedId) return false;
+  if (cond.anyPactBroken === true && !ctx.anyPactBroken) return false;
+  if (cond.anyPactBroken === false && ctx.anyPactBroken) return false;
+  if (cond.minInfluence !== undefined && (ctx.playerInfluence ?? 0) < cond.minInfluence) return false;
+  if (cond.noBrokenPacts === true && (ctx.playerBrokenPactsGiven ?? 0) > 0) return false;
+  if (cond.keptPact === true && (ctx.playerKeptPacts ?? 0) < 1) return false;
+  if (cond.brokePact === true && (ctx.playerBrokenPactsGiven ?? 0) < 1) return false;
+  if (cond.isWinner === true && !ctx.playerIsWinner) return false;
+  if (cond.roleNotSoleWinner !== undefined && ctx.soleWinnerRoleId === cond.roleNotSoleWinner) {
+    return false;
+  }
+  if (Array.isArray(cond.endingIdIn) && !cond.endingIdIn.includes(ctx.endingId)) return false;
+  if (
+    cond.trappedCountAtLeast !== undefined &&
+    (ctx.trappedCount ?? 0) < cond.trappedCountAtLeast
+  ) {
+    return false;
+  }
+  if (
+    cond.trappedCountAtMost !== undefined &&
+    (ctx.trappedCount ?? 0) > cond.trappedCountAtMost
+  ) {
+    return false;
+  }
+  if (cond.playerEscaped === true && !ctx.playerEscaped) return false;
+  if (
+    cond.visitedRoomsAtLeast !== undefined &&
+    (ctx.playerVisitedRoomsCount ?? 0) < cond.visitedRoomsAtLeast
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -140,6 +243,24 @@ function conditionsHold(list: any, ctx: any): boolean {
 
 function collectProducedFlags(story: any): Set<string> {
   const out = new Set<string>();
+  const mode = storyModeOf(story);
+  if (mode === "intrigue") {
+    out.add("pakt_gebrochen");
+    out.add("pakt_gebrochen_runde");
+    out.add("pakt_gehalten");
+    out.add("hat_pakt_gebrochen");
+    out.add("hat_pakt_gehalten");
+  }
+  if (mode === "escape") {
+    out.add("ist_eingeschlossen");
+    out.add("jemand_eingeschlossen");
+    for (const r of Array.isArray(story.rooms) ? story.rooms : []) {
+      if (r && r.id) {
+        out.add(`room_visited_${r.id}`);
+        out.add(`room_empty_${r.id}`);
+      }
+    }
+  }
   const fromChanges = (sc: any) => {
     if (!sc || typeof sc !== "object") return;
     for (const f of Array.isArray(sc.setFlags) ? sc.setFlags : []) out.add(f);
@@ -156,6 +277,15 @@ function collectProducedFlags(story: any): Set<string> {
       fromChanges(hook.onSkip);
       if (hook.reward && hook.reward.grantFlag) out.add(hook.reward.grantFlag);
     }
+    const ia = node.interaction;
+    if (ia && ia.mode === "room_split" && Array.isArray(ia.choices)) {
+      for (const c of ia.choices) {
+        if (c && c.roomId) {
+          out.add(`room_visited_${c.roomId}`);
+          out.add(`room_empty_${c.roomId}`);
+        }
+      }
+    }
   }
   return out;
 }
@@ -166,7 +296,7 @@ function isValidHookTarget(spec: any, roleIds: Set<string>): boolean {
 }
 
 function isValidRecipient(spec: any, roleIds: Set<string>, choiceIds: Set<string> | null): boolean {
-  if (["all", "suspect", "hookTargets"].includes(spec)) return true;
+  if (["all", "suspect", "hookTargets", "trapped", "free"].includes(spec)) return true;
   if (typeof spec !== "string") return false;
   if (spec.startsWith("role:")) return roleIds.has(spec.slice(5));
   if (spec.startsWith("choosers:")) return !!choiceIds && choiceIds.has(spec.slice(9));
@@ -174,7 +304,22 @@ function isValidRecipient(spec: any, roleIds: Set<string>, choiceIds: Set<string
 }
 
 function isValidWho(spec: any, roleIds: Set<string>): boolean {
-  if (["all", "winners", "losers", "suspect"].includes(spec)) return true;
+  if (
+    [
+      "all",
+      "winners",
+      "losers",
+      "suspect",
+      "topVoted",
+      "topVotedAndPartner",
+      "shadowHouse",
+      "cleanHouses",
+      "escaped",
+      "trapped",
+    ].includes(spec)
+  ) {
+    return true;
+  }
   if (typeof spec !== "string") return false;
   if (spec.startsWith("role:")) return roleIds.has(spec.slice(5));
   if (spec.startsWith("allegiance:")) return ALLEGIANCES.includes(spec.slice(11));
@@ -208,9 +353,56 @@ export function validateGraph(
   ) {
     fail("Story: `jokersPerPlayer` muss eine ganze Zahl ≥ 0 sein.");
   }
+  if (
+    story.totalRounds !== undefined &&
+    (!Number.isInteger(story.totalRounds) ||
+      story.totalRounds < MIN_ROUNDS ||
+      story.totalRounds > MAX_ROUNDS)
+  ) {
+    fail(`Story: \`totalRounds\` muss eine ganze Zahl ${MIN_ROUNDS}–${MAX_ROUNDS} sein.`);
+  }
+  const totalRounds = totalRoundsOf(story);
+  const storyMode = storyModeOf(story);
+  if (story.mechanics !== undefined) {
+    if (!story.mechanics || typeof story.mechanics !== "object" || Array.isArray(story.mechanics)) {
+      fail("Story: `mechanics` muss ein Objekt sein.");
+    } else {
+      if (story.mechanics.mode !== undefined && !STORY_MODES.includes(story.mechanics.mode)) {
+        fail(`Story: mechanics.mode muss eine von ${STORY_MODES.join(", ")} sein.`);
+      }
+      if (story.mechanics.pactRounds !== undefined) {
+        if (
+          !Array.isArray(story.mechanics.pactRounds) ||
+          !story.mechanics.pactRounds.every(
+            (r: unknown) => Number.isInteger(r) && (r as number) >= 1 && (r as number) <= totalRounds
+          )
+        ) {
+          fail("Story: mechanics.pactRounds muss eine Liste gültiger Rundenzahlen sein.");
+        }
+      }
+    }
+  }
+
+  const roomIds = new Set<string>();
+  if (story.rooms !== undefined) {
+    if (!Array.isArray(story.rooms) || story.rooms.length === 0) {
+      fail("Story: `rooms` muss ein nicht-leeres Array sein.");
+    } else {
+      story.rooms.forEach((rm: any, i: number) => {
+        const w = `Raum #${i + 1}${rm && rm.id ? ` (${rm.id})` : ""}`;
+        if (!rm || !rm.id || !rm.name) {
+          fail(`${w}: braucht \`id\` und \`name\`.`);
+          return;
+        }
+        if (roomIds.has(rm.id)) fail(`${w}: doppelte Raum-id.`);
+        roomIds.add(rm.id);
+      });
+    }
+  }
 
   const knownVars = new Set([
     ...Object.keys(DEFAULT_VARIABLES),
+    ...Object.keys(ROUND_CAPS),
     ...Object.keys(story.variables || {}),
   ]);
 
@@ -303,11 +495,13 @@ export function validateGraph(
     }
   });
   if (roles.length > 0) {
-    const coreTraitor = roles.some(
-      (r) => r && r.allegiance === "traitor" && !r.filler && !((r.minPlayers || 0) > story.minPlayers)
-    );
-    if (!coreTraitor) {
-      fail("Story: Es braucht eine Verräter-Rolle, die schon bei minPlayers vergeben wird.");
+    if (storyMode === "deduction") {
+      const coreTraitor = roles.some(
+        (r) => r && r.allegiance === "traitor" && !r.filler && !((r.minPlayers || 0) > story.minPlayers)
+      );
+      if (!coreTraitor) {
+        fail("Story: Es braucht eine Verräter-Rolle, die schon bei minPlayers vergeben wird.");
+      }
     }
     const hasFiller = roles.some((r) => r && r.filler);
     const coreCount = roles.filter((r) => r && !r.filler).length;
@@ -434,6 +628,31 @@ export function validateGraph(
         });
       }
     }
+    if (sc.grantInfluence !== undefined) {
+      if (!Array.isArray(sc.grantInfluence)) {
+        fail(`${where}: \`grantInfluence\` muss ein Array sein.`);
+      } else {
+        sc.grantInfluence.forEach((g: any, i: number) => {
+          if (!g || typeof g.delta !== "number" || g.delta < -3 || g.delta > 3) {
+            fail(`${where}: grantInfluence[${i}].delta muss zwischen -3 und +3 liegen.`);
+          }
+          if (!g || !isValidRecipient(g.to, roleIds, choiceIds)) {
+            fail(`${where}: grantInfluence[${i}].to = \`${g && g.to}\` ist kein gültiger Empfänger.`);
+          }
+        });
+      }
+    }
+    if (sc.trapPlayer !== undefined) {
+      const ok =
+        sc.trapPlayer === "random_any" ||
+        (typeof sc.trapPlayer === "string" &&
+          sc.trapPlayer.startsWith("random_in_room:") &&
+          roomIds.has(sc.trapPlayer.slice(15)));
+      if (!ok) fail(`${where}: \`trapPlayer\` = \`${sc.trapPlayer}\` ist ungültig.`);
+    }
+    if (sc.rescueAll !== undefined && typeof sc.rescueAll !== "boolean") {
+      fail(`${where}: \`rescueAll\` muss boolean sein.`);
+    }
     if (sc.rememberEvent !== undefined) {
       const ev = sc.rememberEvent;
       if (!ev || typeof ev.kind !== "string" || !ev.kind || typeof ev.text !== "string" || !ev.text) {
@@ -444,8 +663,9 @@ export function validateGraph(
     }
   };
 
+  const activeTextLimits = textLimitsOf(story);
   const checkLength = (where: string, field: string, text: string) => {
-    const [min, max] = TEXT_LIMITS[field];
+    const [min, max] = activeTextLimits[field] || TEXT_LIMITS[field];
     const n = countWords(text);
     if (n < min || n > max) textIssue(`${where}: ${field} hat ${n} Wörter (Soll ${min}–${max}).`);
   };
@@ -465,12 +685,14 @@ export function validateGraph(
       continue;
     }
     if (node.id !== id) fail(`${where}: \`id\` stimmt nicht mit dem Schlüssel überein.`);
-    if (!Number.isInteger(node.round) || node.round < 1 || node.round > TOTAL_ROUNDS) {
-      fail(`${where}: \`round\` muss eine ganze Zahl von 1 bis ${TOTAL_ROUNDS} sein.`);
+    if (!Number.isInteger(node.round) || node.round < 1 || node.round > totalRounds) {
+      fail(`${where}: \`round\` muss eine ganze Zahl von 1 bis ${totalRounds} sein.`);
       continue;
     }
-    if (node.act !== actOfRound(node.round)) {
-      fail(`${where}: Runde ${node.round} gehört zu Akt ${actOfRound(node.round)}, nicht zu Akt ${node.act}.`);
+    if (node.act !== actOfRound(node.round, totalRounds)) {
+      fail(
+        `${where}: Runde ${node.round} gehört zu Akt ${actOfRound(node.round, totalRounds)}, nicht zu Akt ${node.act}.`
+      );
     }
     if (!node.title) fail(`${where}: \`title\` fehlt.`);
     if (!node.publicNarrative) {
@@ -490,8 +712,8 @@ export function validateGraph(
           return;
         }
         checkLength(w, "secretText", ins.secretText);
-        if (!ins.forRole && !ins.requiresFlag) {
-          fail(`${w}: braucht \`forRole\` oder \`requiresFlag\` — sonst ist es kein Geheimwissen.`);
+        if (!ins.forRole && !ins.requiresFlag && !ins.onlyForTrapped) {
+          fail(`${w}: braucht \`forRole\`, \`requiresFlag\` oder \`onlyForTrapped\` — sonst ist es kein Geheimwissen.`);
         }
         if (ins.forRole && !roleIds.has(ins.forRole)) fail(`${w}: unbekannte Rolle \`${ins.forRole}\`.`);
         if (ins.requiresFlag && !producedFlags.has(ins.requiresFlag)) {
@@ -535,9 +757,15 @@ export function validateGraph(
       }
       if (
         hook.reward !== undefined &&
-        (!hook.reward || (!hook.reward.secretText && !hook.reward.grantFlag && !hook.reward.grantClue))
+        (!hook.reward ||
+          (!hook.reward.secretText &&
+            !hook.reward.grantFlag &&
+            !hook.reward.grantClue &&
+            !hook.reward.grantInfluence))
       ) {
-        fail(`${where}: drinkingHook.reward braucht \`secretText\`, \`grantFlag\` oder \`grantClue\`.`);
+        fail(
+          `${where}: drinkingHook.reward braucht \`secretText\`, \`grantFlag\`, \`grantClue\` oder \`grantInfluence\`.`
+        );
       }
       if (hook.reward && hook.reward.grantClue !== undefined) {
         const gc = hook.reward.grantClue;
@@ -566,10 +794,16 @@ export function validateGraph(
         checkPublicText(`${where} discussionPrompt`, ia.discussionPrompt);
       }
 
+      const isPlayerVote =
+        ia.mode === "suspect_vote" ||
+        (ia.mode === "council_vote" && ia.voteTarget === "player");
+
       if (!Array.isArray(ia.choices)) {
         fail(`${where}: interaction.choices muss ein Array sein.`);
-      } else if (ia.mode === "suspect_vote") {
-        if (ia.choices.length > 0) fail(`${where}: suspect_vote stimmt über Spieler ab und hat keine choices.`);
+      } else if (isPlayerVote) {
+        if (ia.choices.length > 0) {
+          fail(`${where}: ${ia.mode} (Spielerwahl) stimmt über Spieler ab und hat keine choices.`);
+        }
       } else {
         let secretCount = 0;
         let unconditionalPublic = 0;
@@ -587,10 +821,27 @@ export function validateGraph(
             if (!c.coverAs) {
               fail(`${where}: Geheime Wahl \`${c.id}\` braucht \`coverAs\` — sonst verrät die Auszählung sie.`);
             }
+          } else if (c.onlyForTrapped) {
+            if (!c.coverAs) {
+              fail(`${where}: Eingeschlossenen-Wahl \`${c.id}\` braucht \`coverAs\`.`);
+            }
           } else {
             publicIds.add(c.id);
             checkPublicText(`${where} Wahl ${c.id}`, c.label);
             if (!c.requires) unconditionalPublic += 1;
+          }
+          if (ia.mode === "room_split" && !c.onlyForRole && !c.onlyForTrapped) {
+            if (!c.roomId || !roomIds.has(c.roomId)) {
+              fail(`${where}: room_split Wahl \`${c.id}\` braucht gültige \`roomId\` aus story.rooms.`);
+            }
+            if (!c.roomInsight || typeof c.roomInsight !== "string") {
+              fail(`${where}: room_split Wahl \`${c.id}\` braucht \`roomInsight\`.`);
+            } else {
+              checkLength(`${where} Wahl ${c.id} roomInsight`, "secretText", c.roomInsight);
+            }
+            if (c.roomClueId && !clueIds.has(c.roomClueId)) {
+              fail(`${where}: room_split Wahl \`${c.id}\` kennt roomClueId \`${c.roomClueId}\` nicht.`);
+            }
           }
           if (
             c.requiresSipsOrJoker !== undefined &&
@@ -608,7 +859,7 @@ export function validateGraph(
           checkConditions(`${where} Wahl ${c.id}`, c.requires);
         }
         for (const c of ia.choices) {
-          if (c && c.onlyForRole && c.coverAs && !publicIds.has(c.coverAs)) {
+          if (c && (c.onlyForRole || c.onlyForTrapped) && c.coverAs && !publicIds.has(c.coverAs)) {
             fail(`${where}: Wahl \`${c.id}\`: coverAs \`${c.coverAs}\` ist keine öffentliche Wahl.`);
           }
         }
@@ -627,6 +878,8 @@ export function validateGraph(
       continue;
     }
     const mode = ia && ia.mode;
+    const isPlayerVoteBranch =
+      mode === "suspect_vote" || (mode === "council_vote" && ia && ia.voteTarget === "player");
     const branchIds = new Set<string>();
     branches.forEach((b: any, i: number) => {
       const w = `${where} Ast ${(b && b.id) || `#${i + 1}`}`;
@@ -645,7 +898,7 @@ export function validateGraph(
         switch (t.type) {
           case "choice_majority":
           case "choice_threshold":
-            if (mode === "suspect_vote") fail(`${w}: ${t.type} passt nicht zu suspect_vote.`);
+            if (isPlayerVoteBranch) fail(`${w}: ${t.type} passt nicht zu Spielerwahl.`);
             else if (!publicIds.has(t.choiceId)) fail(`${w}: kennt keine öffentliche Wahl \`${t.choiceId}\`.`);
             if (
               t.type === "choice_threshold" &&
@@ -655,15 +908,15 @@ export function validateGraph(
             }
             break;
           case "choice_selected_by_any":
-            if (mode === "suspect_vote") fail(`${w}: ${t.type} passt nicht zu suspect_vote.`);
+            if (isPlayerVoteBranch) fail(`${w}: ${t.type} passt nicht zu Spielerwahl.`);
             else if (!choiceIds.has(t.choiceId)) fail(`${w}: kennt keine Wahl \`${t.choiceId}\`.`);
             break;
           case "suspect_has_role":
-            if (mode !== "suspect_vote") fail(`${w}: ${t.type} geht nur mit suspect_vote.`);
+            if (!isPlayerVoteBranch) fail(`${w}: ${t.type} geht nur mit Spielerwahl.`);
             if (!roleIds.has(t.roleId)) fail(`${w}: unbekannte Rolle \`${t.roleId}\`.`);
             break;
           case "suspect_has_allegiance":
-            if (mode !== "suspect_vote") fail(`${w}: ${t.type} geht nur mit suspect_vote.`);
+            if (!isPlayerVoteBranch) fail(`${w}: ${t.type} geht nur mit Spielerwahl.`);
             if (!ALLEGIANCES.includes(t.allegiance)) fail(`${w}: unbekannte Gesinnung \`${t.allegiance}\`.`);
             break;
           case "fallback":
@@ -695,10 +948,10 @@ export function validateGraph(
       }
       if (b.stateChanges !== undefined) checkStateChanges(w, b.stateChanges, choiceIds);
 
-      if (node.round === TOTAL_ROUNDS) {
-        if (b.nextNodeId !== END_NODE) fail(`${w}: Runde ${TOTAL_ROUNDS} muss auf ${END_NODE} zeigen.`);
+      if (node.round === totalRounds) {
+        if (b.nextNodeId !== END_NODE) fail(`${w}: Runde ${totalRounds} muss auf ${END_NODE} zeigen.`);
       } else if (b.nextNodeId === END_NODE) {
-        fail(`${w}: Vor Runde ${TOTAL_ROUNDS} darf kein Ast das Spiel beenden.`);
+        fail(`${w}: Vor Runde ${totalRounds} darf kein Ast das Spiel beenden.`);
       } else {
         const next = nodes[b.nextNodeId];
         if (!next) {
@@ -712,9 +965,13 @@ export function validateGraph(
     if (!last || !last.trigger || last.trigger.type !== "fallback") {
       fail(`${where}: Der letzte Ast muss \`fallback\` sein — sonst kann eine Runde ohne Folge enden.`);
     }
-    for (const cid of publicIds) {
-      const referenced = branches.some((b: any) => b && b.trigger && b.trigger.choiceId === cid);
-      if (!referenced) warnings.push(`${where}: Wahl \`${cid}\` hat keinen eigenen Ast und landet immer im Fallback.`);
+    if (mode !== "room_split") {
+      for (const cid of publicIds) {
+        const referenced = branches.some((b: any) => b && b.trigger && b.trigger.choiceId === cid);
+        if (!referenced) {
+          warnings.push(`${where}: Wahl \`${cid}\` hat keinen eigenen Ast und landet immer im Fallback.`);
+        }
+      }
     }
   }
 
@@ -793,12 +1050,65 @@ function addPlayerFlag(gs: any, playerId: string, flag: string): void {
   if (!list.includes(flag)) list.push(flag);
 }
 
+function influenceTier(value: number): { tier: 1 | 2 | 3 | 4; label: string } {
+  if (value >= 9) return { tier: 4, label: "Dominierend" };
+  if (value >= 6) return { tier: 3, label: "Mächtig" };
+  if (value >= 3) return { tier: 2, label: "Etabliert" };
+  return { tier: 1, label: "Schwach" };
+}
+
+function getIntactAlliancePartner(gs: any, playerId: string | null): string | null {
+  if (!playerId || !Array.isArray(gs.pacts)) return null;
+  const pact = gs.pacts.find(
+    (p: any) =>
+      p.type === "alliance" &&
+      (p.status === "active" || p.status === "kept") &&
+      (p.fromId === playerId || p.toId === playerId)
+  );
+  if (!pact) return null;
+  return pact.fromId === playerId ? pact.toId : pact.fromId;
+}
+
+function getShadowHouseWinner(gs: any, players: any[], topVotedId: string | null): string | null {
+  if (!gs.playerInfluence || !gs.brokenPactsGiven) return null;
+  const topInf = topVotedId ? gs.playerInfluence[topVotedId] ?? 0 : -1;
+  let bestId: string | null = null;
+  let bestInf = -1;
+  for (const p of players) {
+    const broken = gs.brokenPactsGiven[p.id] || 0;
+    const inf = gs.playerInfluence[p.id] ?? 0;
+    if (broken >= 1 && inf >= 7 && inf > topInf && inf > bestInf) {
+      bestInf = inf;
+      bestId = p.id;
+    }
+  }
+  return bestId;
+}
+
 function conditionCtx(gs: any, players: any[]) {
+  const topVotedId = gs.lastTopVotedId || gs.lastSuspectId || null;
+  const partnerId = getIntactAlliancePartner(gs, topVotedId);
+  const lastSubs = gs.lastVoteSubmissions || gs.submissions || {};
+  const partnerVotedForTop =
+    !!partnerId &&
+    !!topVotedId &&
+    lastSubs[partnerId] &&
+    lastSubs[partnerId].targetPlayerId === topVotedId;
+  const shadowWinnerId = getShadowHouseWinner(gs, players, topVotedId);
+  const anyPactBroken = Array.isArray(gs.pacts) && gs.pacts.some((p: any) => p.status === "broken");
+  const trappedCount = Array.isArray(gs.trappedPlayerIds) ? gs.trappedPlayerIds.length : 0;
+
   return {
     variables: gs.variables,
     flags: gs.flags,
     suspect: players.find((p) => p.id === gs.lastSuspectId) || null,
     playerCount: players.length,
+    topVotedId,
+    topVotedHasIntactAlliance: Boolean(topVotedId && partnerId && partnerVotedForTop),
+    shadowHouseWins: Boolean(shadowWinnerId),
+    shadowWinnerId,
+    anyPactBroken,
+    trappedCount,
   };
 }
 
@@ -954,6 +1264,62 @@ function sanitizeClueForClient(clue: any) {
 }
 
 function buildTensionSummary(gs: any) {
+  const mode = gs.mode || "deduction";
+  if (mode === "intrigue") {
+    const stab = gs.variables.stabilitaet ?? 60;
+    const unruhe = gs.variables.unruhe ?? 15;
+    const stabilitaetStage =
+      stab >= 70
+        ? { level: 4, label: "Fester Kronrat" }
+        : stab >= 45
+          ? { level: 3, label: "Fragiles Gleichgewicht" }
+          : stab >= 25
+            ? { level: 2, label: "Risse im Reich" }
+            : { level: 1, label: "Kurz vor dem Zerfall" };
+    const unruheStage =
+      unruhe >= 70
+        ? { level: 4, label: "Aufstand vor den Toren" }
+        : unruhe >= 45
+          ? { level: 3, label: "Klingen locker" }
+          : unruhe >= 20
+            ? { level: 2, label: "Gespannte Stimmung" }
+            : { level: 1, label: "Höfische Ruhe" };
+    return {
+      panik: unruheStage,
+      misstrauen: unruheStage,
+      hinweise: stabilitaetStage,
+      stabilitaet: stabilitaetStage,
+      unruhe: unruheStage,
+    };
+  }
+  if (mode === "escape") {
+    const licht = gs.variables.licht ?? 80;
+    const siegel = gs.variables.siegel ?? 0;
+    const lichtStage =
+      licht >= 65
+        ? { level: 4, label: "Helle Flammen" }
+        : licht >= 40
+          ? { level: 3, label: "Flackernd" }
+          : licht >= 20
+            ? { level: 2, label: "Dämmerung" }
+            : { level: 1, label: "Letzte Glut" };
+    const siegelStage =
+      siegel >= 5
+        ? { level: 4, label: "Bann bereit" }
+        : siegel >= 3
+          ? { level: 3, label: "Fluchtweg offen" }
+          : siegel >= 1
+            ? { level: 2, label: "Erster Riegel" }
+            : { level: 1, label: "Verschlossen" };
+    return {
+      panik: lichtStage,
+      misstrauen: lichtStage,
+      hinweise: siegelStage,
+      licht: lichtStage,
+      siegel: siegelStage,
+    };
+  }
+
   const panik = gs.variables.panik || 0;
   const misstrauen = gs.variables.misstrauen || 0;
   const hinweise = gs.variables.hinweise || 0;
@@ -1015,6 +1381,11 @@ function recipientsOf(spec: string, gs: any, players: any[]): string[] {
   if (spec === "all") return players.map((p) => p.id);
   if (spec === "suspect") return gs.lastSuspectId ? [gs.lastSuspectId] : [];
   if (spec === "hookTargets") return gs.hook ? [...gs.hook.targetIds] : [];
+  if (spec === "trapped") return Array.isArray(gs.trappedPlayerIds) ? [...gs.trappedPlayerIds] : [];
+  if (spec === "free") {
+    const trapped = new Set(gs.trappedPlayerIds || []);
+    return players.filter((p) => !trapped.has(p.id)).map((p) => p.id);
+  }
   if (spec.startsWith("role:")) {
     const roleId = spec.slice(5);
     return players.filter((p) => p.roleId === roleId).map((p) => p.id);
@@ -1028,22 +1399,37 @@ function recipientsOf(spec: string, gs: any, players: any[]): string[] {
   return [];
 }
 
-function applyStateChanges(story: any, gs: any, players: any[], sc: any): void {
-  if (!sc) return;
+function adjustInfluence(gs: any, playerId: string, delta: number): void {
+  if (!gs.playerInfluence) gs.playerInfluence = {};
+  const cur = gs.playerInfluence[playerId] ?? DEFAULT_INFLUENCE;
+  gs.playerInfluence[playerId] = clamp(cur + delta, MIN_INFLUENCE, MAX_INFLUENCE);
+}
+
+function applyVarDelta(story: any, gs: any, name: string, delta: number): void {
+  if (typeof delta !== "number" || delta === 0) return;
   const bounds: Record<string, [number, number]> = {
     ...DEFAULT_BOUNDS,
     ...(story.variableBounds || {}),
   };
+  const cap = ROUND_CAPS[name];
+  let allowed = delta;
+  if (cap) {
+    const [capMin, capMax] = cap;
+    const used = gs.roundDeltas[name] || 0;
+    allowed = clamp(used + delta, capMin, capMax) - used;
+    gs.roundDeltas[name] = used + allowed;
+  }
+  const [lo, hi] = bounds[name] || [0, Number.POSITIVE_INFINITY];
+  gs.variables[name] = clamp((gs.variables[name] || 0) + allowed, lo, hi);
+}
+
+function applyStateChanges(story: any, gs: any, players: any[], sc: any): void {
+  if (!sc) return;
 
   for (const [field, name] of Object.entries(DELTA_FIELDS)) {
     const delta = sc[field];
     if (typeof delta !== "number" || delta === 0) continue;
-    const [capMin, capMax] = ROUND_CAPS[name];
-    const used = gs.roundDeltas[name] || 0;
-    const allowed = clamp(used + delta, capMin, capMax) - used;
-    gs.roundDeltas[name] = used + allowed;
-    const [lo, hi] = bounds[name] || [0, Number.POSITIVE_INFINITY];
-    gs.variables[name] = clamp((gs.variables[name] || 0) + allowed, lo, hi);
+    applyVarDelta(story, gs, name, delta);
   }
 
   for (const f of sc.setFlags || []) {
@@ -1057,7 +1443,42 @@ function applyStateChanges(story: any, gs: any, players: any[], sc: any): void {
   }
   for (const grant of sc.grantClues || []) {
     for (const id of recipientsOf(grant.to, gs, players)) {
-      grantClueToPlayer(story, gs, players, id, grant.clueId, grant.source || "Ermittlung");
+      grantClueToPlayer(story, gs, players, id, grant.clueId, grant.source || "Notiz");
+    }
+  }
+  for (const grant of sc.grantInfluence || []) {
+    for (const id of recipientsOf(grant.to, gs, players)) {
+      adjustInfluence(gs, id, grant.delta);
+    }
+  }
+  if (sc.trapPlayer && Array.isArray(players) && players.length > 0) {
+    if (!Array.isArray(gs.trappedPlayerIds)) gs.trappedPlayerIds = [];
+    const already = new Set(gs.trappedPlayerIds);
+    let pool = players.filter((p) => !already.has(p.id));
+    if (typeof sc.trapPlayer === "string" && sc.trapPlayer.startsWith("random_in_room:")) {
+      const targetRoom = sc.trapPlayer.slice(15);
+      const inRoom = pool.filter((p) => gs.playerLocations && gs.playerLocations[p.id] === targetRoom);
+      if (inRoom.length > 0) pool = inRoom;
+    }
+    if (pool.length > 0) {
+      const victim = pool[randomInt(pool.length)];
+      gs.trappedPlayerIds.push(victim.id);
+      addPlayerFlag(gs, victim.id, "ist_eingeschlossen");
+      if (!gs.flags.includes("jemand_eingeschlossen")) gs.flags.push("jemand_eingeschlossen");
+      gs.memory.push({
+        kind: "trapped_player",
+        text: `${victim.name} wurde eingeschlossen!`,
+        round: gs.round,
+      });
+    }
+  }
+  if (sc.rescueAll === true) {
+    gs.trappedPlayerIds = [];
+    gs.flags = gs.flags.filter((f: string) => f !== "jemand_eingeschlossen");
+    for (const p of players) {
+      if (Array.isArray(gs.playerFlags[p.id])) {
+        gs.playerFlags[p.id] = gs.playerFlags[p.id].filter((f: string) => f !== "ist_eingeschlossen");
+      }
     }
   }
   if (sc.rememberEvent) {
@@ -1069,20 +1490,37 @@ function applyStateChanges(story: any, gs: any, players: any[], sc: any): void {
   }
 }
 
-function uniqueTop(counts: Record<string, number>): string | null {
-  let bestId: string | null = null;
+function uniqueTop(
+  counts: Record<string, number>,
+  tiebreakValues?: Record<string, number>
+): string | null {
+  let bestIds: string[] = [];
   let best = 0;
-  let tie = false;
   for (const [id, n] of Object.entries(counts)) {
     if (n > best) {
       best = n;
-      bestId = id;
-      tie = false;
-    } else if (n === best) {
-      tie = true;
+      bestIds = [id];
+    } else if (n === best && best > 0) {
+      bestIds.push(id);
     }
   }
-  return best > 0 && !tie ? bestId : null;
+  if (best <= 0 || bestIds.length === 0) return null;
+  if (bestIds.length === 1) return bestIds[0];
+  if (tiebreakValues) {
+    let tbBest = -Infinity;
+    let tbIds: string[] = [];
+    for (const id of bestIds) {
+      const val = tiebreakValues[id] ?? 0;
+      if (val > tbBest) {
+        tbBest = val;
+        tbIds = [id];
+      } else if (val === tbBest) {
+        tbIds.push(id);
+      }
+    }
+    return tbIds.length === 1 ? tbIds[0] : null;
+  }
+  return null;
 }
 
 function computeTally(node: any, gs: any, players: any[]) {
@@ -1090,23 +1528,40 @@ function computeTally(node: any, gs: any, players: any[]) {
   const selected = new Set<string>();
   let submitted = 0;
   const defs = new Map<string, any>((node.interaction.choices || []).map((c: any) => [c.id, c]));
+  const isPlayerVote =
+    node.interaction.mode === "suspect_vote" ||
+    (node.interaction.mode === "council_vote" && node.interaction.voteTarget === "player");
 
   for (const p of players) {
     const sub = gs.submissions[p.id];
     if (!sub) continue;
     submitted += 1;
-    if (node.interaction.mode === "suspect_vote") {
-      counts[sub.targetPlayerId] = (counts[sub.targetPlayerId] || 0) + 1;
+    const weight = node.interaction.mode === "council_vote" ? sub.weight || 1 : 1;
+    if (isPlayerVote) {
+      if (sub.targetPlayerId) {
+        counts[sub.targetPlayerId] = (counts[sub.targetPlayerId] || 0) + weight;
+      }
       continue;
     }
     const def = defs.get(sub.choiceId);
     if (!def) continue;
     selected.add(def.id);
-    const shown = def.onlyForRole ? def.coverAs : def.id;
-    counts[shown] = (counts[shown] || 0) + 1;
+    const shown = def.onlyForRole || def.onlyForTrapped ? def.coverAs : def.id;
+    counts[shown] = (counts[shown] || 0) + weight;
   }
 
-  return { counts, selected, topId: uniqueTop(counts), eligible: players.length, submitted };
+  const tiebreak =
+    node.interaction.mode === "council_vote" && node.interaction.voteTarget === "player"
+      ? gs.playerInfluence
+      : undefined;
+
+  return {
+    counts,
+    selected,
+    topId: uniqueTop(counts, tiebreak),
+    eligible: players.length,
+    submitted,
+  };
 }
 
 function triggerMatches(trigger: any, tally: any, players: any[]): boolean {
@@ -1218,14 +1673,35 @@ export function createGraphState(
   seatOrder?: string[],
   caseSetup?: any
 ) {
+  const mode = storyModeOf(story);
+  const totalRounds = totalRoundsOf(story);
+  const startInfluence = Number(story?.mechanics?.startingInfluence ?? DEFAULT_INFLUENCE);
   const jokers: Record<string, number> = {};
   const playerFlags: Record<string, string[]> = {};
   const playerClues: Record<string, any[]> = {};
+  const playerInfluence: Record<string, number> = {};
+  const brokenPactsGiven: Record<string, number> = {};
+  const keptPactsCount: Record<string, number> = {};
+  const pactAlerts: Record<string, { round: number; kind: string; text: string }[]> = {};
+  const playerLocations: Record<string, string> = {};
+  const visitedRoomsHistory: Record<string, string[]> = {};
   const jokerCount = story.jokersPerPlayer !== undefined ? story.jokersPerPlayer : DEFAULT_JOKERS;
+  const startRoom = Array.isArray(story.rooms) && story.rooms[0] ? story.rooms[0].id : null;
+
   for (const p of players) {
     jokers[p.id] = jokerCount;
     playerFlags[p.id] = [];
     playerClues[p.id] = [];
+    if (mode === "intrigue") {
+      playerInfluence[p.id] = clamp(startInfluence, MIN_INFLUENCE, MAX_INFLUENCE);
+      brokenPactsGiven[p.id] = 0;
+      keptPactsCount[p.id] = 0;
+      pactAlerts[p.id] = [];
+    }
+    if (mode === "escape") {
+      if (startRoom) playerLocations[p.id] = startRoom;
+      visitedRoomsHistory[p.id] = [];
+    }
   }
 
   const effectiveSeatOrder = seatOrder || players.map((p) => p.id);
@@ -1234,12 +1710,28 @@ export function createGraphState(
 
   const gs: any = {
     format: "graph",
+    mode,
+    totalRounds,
     nodeId: story.startNodeId,
     round: 1,
     variables: { ...DEFAULT_VARIABLES, ...(story.variables || {}) },
+    visibleResources: Array.isArray(story?.mechanics?.visibleResources)
+      ? [...story.mechanics.visibleResources]
+      : [],
+    pactRounds: Array.isArray(story?.mechanics?.pactRounds) ? [...story.mechanics.pactRounds] : [],
+    rooms: Array.isArray(story.rooms) ? story.rooms : [],
     flags: [],
     playerFlags,
     playerClues,
+    playerInfluence,
+    pacts: [],
+    pactOfferedThisRound: {},
+    brokenPactsGiven,
+    keptPactsCount,
+    pactAlerts,
+    playerLocations,
+    visitedRoomsHistory,
+    trappedPlayerIds: [],
     sharedThisRound: {},
     jokers,
     seatOrder: effectiveSeatOrder,
@@ -1257,10 +1749,13 @@ export function createGraphState(
     previousResolution: null,
     previousCallbackHint: null,
     lastSuspectId: null,
+    lastTopVotedId: null,
+    lastVoteSubmissions: null,
     submissions: {},
     hook: null,
     insights: {},
     secretChoices: [],
+    trappedChoices: [],
     roundDeltas: {},
     view: null,
     pendingNextNodeId: null,
@@ -1290,12 +1785,23 @@ export function enterNode(story: any, gs: any, players: any[]) {
   gs.round = node.round;
   gs.submissions = {};
   gs.sharedThisRound = {};
-  gs.roundDeltas = { panik: 0, hinweise: 0, misstrauen: 0 };
+  gs.pactOfferedThisRound = {};
+  gs.flags = gs.flags.filter((f: string) => f !== "pakt_gebrochen_runde");
+  gs.roundDeltas = {
+    panik: 0,
+    hinweise: 0,
+    misstrauen: 0,
+    stabilitaet: 0,
+    unruhe: 0,
+    licht: 0,
+    siegel: 0,
+  };
   gs.pendingNextNodeId = null;
   gs.lastResolution = null;
 
   const cond = conditionCtx(gs, players);
   const base = templateCtx(gs, players);
+  const privateBase = templateCtx(gs, players, { isPrivate: true });
   const ia = node.interaction;
 
   const available = (ia.choices || []).filter((c: any) => conditionsHold(c.requires, cond));
@@ -1303,15 +1809,25 @@ export function enterNode(story: any, gs: any, players: any[]) {
     .filter((c: any) => c.onlyForRole)
     .map((c: any) => ({
       id: c.id,
-      label: renderTemplate(c.label, templateCtx(gs, players, { isPrivate: true })),
+      label: renderTemplate(c.label, privateBase),
       onlyForRole: c.onlyForRole,
+      requiresSipsOrJoker: c.requiresSipsOrJoker || 0,
+      alternativeLabel: c.alternativeLabel ? renderTemplate(c.alternativeLabel, base) : null,
+      breaksAlliance: !!c.breaksAlliance,
+    }));
+  gs.trappedChoices = available
+    .filter((c: any) => c.onlyForTrapped)
+    .map((c: any) => ({
+      id: c.id,
+      label: renderTemplate(c.label, privateBase),
+      onlyForTrapped: true,
+      escapeSelf: !!c.escapeSelf,
       requiresSipsOrJoker: c.requiresSipsOrJoker || 0,
       alternativeLabel: c.alternativeLabel ? renderTemplate(c.alternativeLabel, base) : null,
     }));
 
   const hookDef = node.drinkingHook;
   const targetIds = resolveHookTargets(hookDef, gs, players);
-  const privateBase = templateCtx(gs, players, { isPrivate: true });
   gs.hook = { type: hookDef.type, targetIds, confirmations: {}, privateTexts: {} };
   if (hookDef.privateInstruction) {
     for (const id of targetIds) {
@@ -1325,15 +1841,17 @@ export function enterNode(story: any, gs: any, players: any[]) {
   }
   const isSecretPact = hookDef.type === "secret_pact";
   const publicHookTarget = !isSecretPact && targetIds.length === 1 ? nameOf(players, targetIds[0]) : null;
+  const trappedSet = new Set(gs.trappedPlayerIds || []);
 
   gs.insights = {};
   for (const p of players) {
     const list: any[] = [];
     for (const ins of node.privateInsights || []) {
       if (ins.forRole && p.roleId !== ins.forRole) continue;
+      if (ins.onlyForTrapped && !trappedSet.has(p.id)) continue;
       if (ins.requiresFlag && !hasFlag(gs, p.id, ins.requiresFlag)) continue;
       list.push({
-        kind: "insight",
+        kind: ins.onlyForTrapped ? "trapped" : "insight",
         text: renderTemplate(ins.secretText, { ...privateBase, role: p.role }),
       });
     }
@@ -1342,25 +1860,34 @@ export function enterNode(story: any, gs: any, players: any[]) {
 
   gs.view = {
     format: "graph",
+    mode: gs.mode || storyModeOf(story),
     id: node.id,
     round: node.round,
-    totalRounds: TOTAL_ROUNDS,
+    totalRounds: gs.totalRounds || totalRoundsOf(story),
     act: node.act,
     title: node.title,
+    clockTime: node.clockTime || null,
     previousResolution: gs.previousResolution,
     previousCallbackHint: gs.previousCallbackHint || null,
     publicNarrative: renderTemplate(node.publicNarrative, base),
     interaction: {
       mode: ia.mode,
+      voteTarget: ia.voteTarget || null,
+      noSelfVote: !!ia.noSelfVote,
+      maxInfluenceSpend: ia.mode === "council_vote" ? Number(ia.maxInfluenceSpend ?? 2) : 0,
       deadlineSec: ia.deadlineSec,
       discussionPrompt: renderTemplate(ia.discussionPrompt, base),
       choices: available
-        .filter((c: any) => !c.onlyForRole)
+        .filter((c: any) => !c.onlyForRole && !c.onlyForTrapped)
         .map((c: any) => ({
           id: c.id,
           label: renderTemplate(c.label, base),
           requiresSipsOrJoker: c.requiresSipsOrJoker || 0,
           alternativeLabel: c.alternativeLabel ? renderTemplate(c.alternativeLabel, base) : null,
+          roomId: c.roomId || null,
+          roomDescription: c.roomDescription ? renderTemplate(c.roomDescription, base) : null,
+          riskHint: c.riskHint ? renderTemplate(c.riskHint, base) : null,
+          breaksAlliance: !!c.breaksAlliance,
         })),
     },
     drinkingHook: {
@@ -1380,6 +1907,134 @@ export function enterNode(story: any, gs: any, players: any[]) {
   return gs.view;
 }
 
+export function offerPact(
+  story: any,
+  gs: any,
+  players: any[],
+  fromPlayerId: string,
+  payload: any = {}
+) {
+  if (gs.ended) throw new Error("GAME_OVER");
+  if (gs.mode !== "intrigue") throw new Error("UNKNOWN_ACTION");
+  const pactRounds: number[] = Array.isArray(gs.pactRounds) ? gs.pactRounds : [];
+  if (!pactRounds.includes(gs.round)) throw new Error("PACT_ROUND_CLOSED");
+  if (gs.pendingNextNodeId) throw new Error("PHASE_CLOSED");
+
+  const from = players.find((p) => p.id === fromPlayerId);
+  const to = players.find((p) => p.id === payload.targetPlayerId);
+  if (!from) throw new Error("PLAYER_NOT_IN_ROOM");
+  if (!to || to.id === from.id) throw new Error("INVALID_TARGET");
+
+  const pactType = payload.type === "alliance" ? "alliance" : "vote_pact";
+  if (gs.pactOfferedThisRound && gs.pactOfferedThisRound[from.id]) {
+    throw new Error("ALREADY_OFFERED_PACT");
+  }
+
+  const activeForFrom = (gs.pacts || []).filter(
+    (p: any) =>
+      (p.status === "active" || p.status === "pending") &&
+      (p.fromId === from.id || p.toId === from.id)
+  );
+  if (activeForFrom.length >= 2) throw new Error("PACT_LIMIT_REACHED");
+  if (
+    pactType === "alliance" &&
+    activeForFrom.some((p: any) => p.type === "alliance")
+  ) {
+    throw new Error("PACT_LIMIT_REACHED");
+  }
+  const dup = (gs.pacts || []).some(
+    (p: any) =>
+      (p.status === "active" || p.status === "pending") &&
+      p.type === pactType &&
+      ((p.fromId === from.id && p.toId === to.id) || (p.fromId === to.id && p.toId === from.id))
+  );
+  if (dup) throw new Error("PACT_LIMIT_REACHED");
+
+  const pact = {
+    id: `pact_r${gs.round}_${gs.pacts.length + 1}`,
+    type: pactType,
+    fromId: from.id,
+    toId: to.id,
+    offeredRound: gs.round,
+    status: "pending",
+    resolvedRound: null,
+    brokenById: null,
+  };
+  gs.pacts.push(pact);
+  gs.pactOfferedThisRound[from.id] = pact.id;
+  return pact;
+}
+
+export function respondPact(
+  _story: any,
+  gs: any,
+  players: any[],
+  playerId: string,
+  payload: any = {}
+) {
+  if (gs.ended) throw new Error("GAME_OVER");
+  if (gs.mode !== "intrigue") throw new Error("UNKNOWN_ACTION");
+  const pactRounds: number[] = Array.isArray(gs.pactRounds) ? gs.pactRounds : [];
+  if (!pactRounds.includes(gs.round)) throw new Error("PACT_ROUND_CLOSED");
+
+  const me = players.find((p) => p.id === playerId);
+  if (!me) throw new Error("PLAYER_NOT_IN_ROOM");
+  const pact = (gs.pacts || []).find(
+    (p: any) => p.id === payload.pactId && p.toId === playerId && p.status === "pending"
+  );
+  if (!pact) throw new Error("PACT_NOT_FOUND");
+
+  if (payload.accept) {
+    const activeForMe = (gs.pacts || []).filter(
+      (p: any) => p.status === "active" && (p.fromId === playerId || p.toId === playerId)
+    );
+    if (activeForMe.length >= 2) throw new Error("PACT_LIMIT_REACHED");
+    if (pact.type === "alliance" && activeForMe.some((p: any) => p.type === "alliance")) {
+      throw new Error("PACT_LIMIT_REACHED");
+    }
+    pact.status = "active";
+  } else {
+    pact.status = "declined";
+    pact.resolvedRound = gs.round;
+  }
+  return pact;
+}
+
+export function cancelPact(
+  _story: any,
+  gs: any,
+  players: any[],
+  playerId: string,
+  payload: any = {}
+) {
+  if (gs.ended) throw new Error("GAME_OVER");
+  if (gs.mode !== "intrigue") throw new Error("UNKNOWN_ACTION");
+  const pactRounds: number[] = Array.isArray(gs.pactRounds) ? gs.pactRounds : [];
+  if (!pactRounds.includes(gs.round)) throw new Error("PACT_ROUND_CLOSED");
+
+  const me = players.find((p) => p.id === playerId);
+  if (!me) throw new Error("PLAYER_NOT_IN_ROOM");
+  const pact = (gs.pacts || []).find(
+    (p: any) =>
+      p.id === payload.pactId &&
+      p.type === "alliance" &&
+      p.status === "active" &&
+      (p.fromId === playerId || p.toId === playerId)
+  );
+  if (!pact) throw new Error("PACT_NOT_FOUND");
+
+  pact.status = "cancelled";
+  pact.resolvedRound = gs.round;
+  const otherId = pact.fromId === playerId ? pact.toId : pact.fromId;
+  const pushAlert = (pid: string, text: string) => {
+    const list = gs.pactAlerts[pid] || (gs.pactAlerts[pid] = []);
+    list.push({ round: gs.round, kind: "cancelled", text });
+  };
+  pushAlert(otherId, `${me.name} hat euer Thron-Bündnis in Runde ${gs.round} offen gekündigt (kein Verrat).`);
+  pushAlert(playerId, `Du hast dein Thron-Bündnis mit ${nameOf(players, otherId)} offen gekündigt.`);
+  return pact;
+}
+
 export function submitChoice(story: any, gs: any, players: any[], playerId: string, payload: any = {}) {
   if (gs.ended) throw new Error("GAME_OVER");
   if (gs.pendingNextNodeId) throw new Error("PHASE_CLOSED");
@@ -1388,25 +2043,61 @@ export function submitChoice(story: any, gs: any, players: any[], playerId: stri
   if (!player) throw new Error("PLAYER_NOT_IN_ROOM");
   if (gs.submissions[playerId]) throw new Error("ALREADY_CHOSE");
 
-  if (node.interaction.mode === "suspect_vote") {
+  const mode = node.interaction.mode;
+  const isPlayerVote =
+    mode === "suspect_vote" || (mode === "council_vote" && node.interaction.voteTarget === "player");
+
+  let spendInfluence = 0;
+  if (mode === "council_vote" && payload.spendInfluence !== undefined && payload.spendInfluence !== 0) {
+    const req = Number(payload.spendInfluence);
+    const maxSpend = Number(node.interaction.maxInfluenceSpend ?? 2);
+    if (!Number.isInteger(req) || req < 0 || req > maxSpend) {
+      throw new Error("INVALID_INFLUENCE_SPEND");
+    }
+    const have = (gs.playerInfluence && gs.playerInfluence[playerId]) ?? 0;
+    if (req > have) throw new Error("NOT_ENOUGH_INFLUENCE");
+    spendInfluence = req;
+  }
+
+  if (isPlayerVote) {
     const target = players.find((p) => p.id === payload.targetPlayerId);
     if (!target) throw new Error("TARGET_REQUIRED");
-    gs.submissions[playerId] = { targetPlayerId: target.id, at: Date.now() };
+    if (node.interaction.noSelfVote && target.id === playerId) {
+      throw new Error("NO_SELF_VOTE");
+    }
+    if (spendInfluence > 0) adjustInfluence(gs, playerId, -spendInfluence);
+    gs.submissions[playerId] = {
+      targetPlayerId: target.id,
+      spendInfluence,
+      weight: 1 + spendInfluence,
+      at: Date.now(),
+    };
     return gs.submissions[playerId];
   }
 
+  const trappedSet = new Set(gs.trappedPlayerIds || []);
   const publicChoice = gs.view.interaction.choices.find((c: any) => c.id === payload.choiceId);
   const secretChoice = gs.secretChoices.find(
     (c: any) => c.id === payload.choiceId && c.onlyForRole === player.roleId
   );
-  const choice = publicChoice || secretChoice;
+  const trappedChoice = trappedSet.has(playerId)
+    ? (gs.trappedChoices || []).find((c: any) => c.id === payload.choiceId)
+    : null;
+  const choice = publicChoice || secretChoice || trappedChoice;
   if (!choice) throw new Error("UNKNOWN_CHOICE");
 
   let paidWith: string | null = null;
   if (choice.requiresSipsOrJoker) {
     paidWith = pay(gs, player, payload.payWith, choice.requiresSipsOrJoker, true);
   }
-  gs.submissions[playerId] = { choiceId: choice.id, paidWith, at: Date.now() };
+  if (spendInfluence > 0) adjustInfluence(gs, playerId, -spendInfluence);
+  gs.submissions[playerId] = {
+    choiceId: choice.id,
+    paidWith,
+    spendInfluence,
+    weight: 1 + spendInfluence,
+    at: Date.now(),
+  };
   return gs.submissions[playerId];
 }
 
@@ -1426,6 +2117,9 @@ export function confirmHook(story: any, gs: any, players: any[], playerId: strin
 
   if (def.reward) {
     if (def.reward.grantFlag) addPlayerFlag(gs, playerId, def.reward.grantFlag);
+    if (typeof def.reward.grantInfluence === "number" && gs.mode === "intrigue") {
+      adjustInfluence(gs, playerId, def.reward.grantInfluence);
+    }
     if (def.reward.grantClue && def.reward.grantClue.clueId) {
       grantClueToPlayer(
         story,
@@ -1498,6 +2192,227 @@ export function shareClue(
   return { shared: true, targetName: target.name, clueTitle: clue.title };
 }
 
+function evaluateIntriguePacts(story: any, node: any, gs: any, players: any[], tally: any): void {
+  if (gs.mode !== "intrigue" || !Array.isArray(gs.pacts)) return;
+  const isCouncil = node.interaction.mode === "council_vote";
+  const isPlayerVote = isCouncil && node.interaction.voteTarget === "player";
+  const choiceMap = new Map<string, any>(
+    (node.interaction.choices || []).map((c: any) => [c.id, c])
+  );
+
+  // Offene Angebote am Ende einer Pakt-Runde verfallen lassen
+  for (const p of gs.pacts) {
+    if (p.status === "pending" && p.offeredRound < gs.round) {
+      p.status = "expired";
+      p.resolvedRound = gs.round;
+    }
+  }
+
+  const pushAlert = (pid: string, kind: string, text: string) => {
+    const list = gs.pactAlerts[pid] || (gs.pactAlerts[pid] = []);
+    list.push({ round: gs.round, kind, text });
+  };
+
+  const markBroken = (pact: any, breakerId: string, victimId: string) => {
+    pact.status = "broken";
+    pact.brokenById = breakerId;
+    pact.resolvedRound = gs.round;
+    gs.brokenPactsGiven[breakerId] = (gs.brokenPactsGiven[breakerId] || 0) + 1;
+    adjustInfluence(gs, breakerId, 3);
+    adjustInfluence(gs, victimId, -1);
+    applyVarDelta(story, gs, "unruhe", 10);
+    addPlayerFlag(gs, breakerId, "hat_pakt_gebrochen");
+    if (!gs.flags.includes("pakt_gebrochen")) gs.flags.push("pakt_gebrochen");
+    if (!gs.flags.includes("pakt_gebrochen_runde")) gs.flags.push("pakt_gebrochen_runde");
+    const breakerName = nameOf(players, breakerId) || "Ein Haus";
+    const victimName = nameOf(players, victimId) || "dein Partner";
+    const label = pact.type === "alliance" ? "Thron-Bündnis" : "Stimm-Pakt";
+    pushAlert(victimId, "broken", `${breakerName} hat euer ${label} in Runde ${gs.round} gebrochen (−1 Einfluss)!`);
+    pushAlert(breakerId, "broke", `Du hast das ${label} mit ${victimName} gebrochen (+3 Einfluss, Hof-Unruhe steigt).`);
+  };
+
+  const markKept = (pact: any, keepActiveForAlliance: boolean) => {
+    if (!keepActiveForAlliance) {
+      pact.status = "kept";
+      pact.resolvedRound = gs.round;
+    }
+    gs.keptPactsCount[pact.fromId] = (gs.keptPactsCount[pact.fromId] || 0) + 1;
+    gs.keptPactsCount[pact.toId] = (gs.keptPactsCount[pact.toId] || 0) + 1;
+    adjustInfluence(gs, pact.fromId, 2);
+    adjustInfluence(gs, pact.toId, 2);
+    addPlayerFlag(gs, pact.fromId, "hat_pakt_gehalten");
+    addPlayerFlag(gs, pact.toId, "hat_pakt_gehalten");
+    if (!gs.flags.includes("pakt_gehalten")) gs.flags.push("pakt_gehalten");
+    const label = pact.type === "alliance" ? "Thron-Bündnis" : "Stimm-Pakt";
+    pushAlert(
+      pact.fromId,
+      "kept",
+      `${label} mit ${nameOf(players, pact.toId)} in Runde ${gs.round} gehalten (+2 Einfluss)!`
+    );
+    pushAlert(
+      pact.toId,
+      "kept",
+      `${label} mit ${nameOf(players, pact.fromId)} in Runde ${gs.round} gehalten (+2 Einfluss)!`
+    );
+  };
+
+  for (const pact of gs.pacts) {
+    if (pact.status !== "active") continue;
+    const subA = gs.submissions[pact.fromId];
+    const subB = gs.submissions[pact.toId];
+    const defA = subA && subA.choiceId ? choiceMap.get(subA.choiceId) : null;
+    const defB = subB && subB.choiceId ? choiceMap.get(subB.choiceId) : null;
+
+    // Explizite Verrats-Aktion (breaksAlliance) bricht Thron-Bündnisse in jeder Runde!
+    if (pact.type === "alliance" && !isPlayerVote) {
+      if (defA && defA.breaksAlliance && !(defB && defB.breaksAlliance)) {
+        markBroken(pact, pact.fromId, pact.toId);
+        continue;
+      }
+      if (defB && defB.breaksAlliance && !(defA && defA.breaksAlliance)) {
+        markBroken(pact, pact.toId, pact.fromId);
+        continue;
+      }
+    }
+
+    if (!isCouncil) continue;
+
+    if (isPlayerVote) {
+      // R10 Krönung: Thron-Bündnis prüfen
+      if (pact.type === "alliance" && subA && subB) {
+        const aVotedB = subA.targetPlayerId === pact.toId;
+        const bVotedA = subB.targetPlayerId === pact.fromId;
+        const sameTarget = subA.targetPlayerId === subB.targetPlayerId;
+        if (aVotedB && !bVotedA) {
+          markBroken(pact, pact.toId, pact.fromId);
+        } else if (bVotedA && !aVotedB) {
+          markBroken(pact, pact.fromId, pact.toId);
+        } else if (aVotedB && bVotedA) {
+          markKept(pact, true);
+        } else if (sameTarget) {
+          markKept(pact, true);
+        }
+      } else if (pact.type === "vote_pact" && subA && subB) {
+        if (subA.targetPlayerId === subB.targetPlayerId) {
+          markKept(pact, false);
+        } else {
+          const breaker = subA.targetPlayerId === tally.topId ? pact.fromId : pact.toId;
+          const victim = breaker === pact.fromId ? pact.toId : pact.fromId;
+          markBroken(pact, breaker, victim);
+        }
+      }
+      continue;
+    }
+
+    // Normale Ratsabstimmung (choice)
+    if (!subA || !subB) {
+      if (pact.type === "vote_pact") {
+        pact.status = "expired";
+        pact.resolvedRound = gs.round;
+      }
+      continue;
+    }
+    const effA = defA && defA.onlyForRole ? defA.coverAs : subA.choiceId;
+    const effB = defB && defB.onlyForRole ? defB.coverAs : subB.choiceId;
+    if (effA === effB) {
+      markKept(pact, pact.type === "alliance");
+    } else {
+      const aBetrayed = !!(defA && defA.breaksAlliance);
+      const bBetrayed = !!(defB && defB.breaksAlliance);
+      const breaker =
+        aBetrayed && !bBetrayed
+          ? pact.fromId
+          : bBetrayed && !aBetrayed
+            ? pact.toId
+            : effA === tally.topId
+              ? pact.fromId
+              : pact.toId;
+      const victim = breaker === pact.fromId ? pact.toId : pact.fromId;
+      markBroken(pact, breaker, victim);
+    }
+  }
+}
+
+function evaluateRoomSplit(story: any, node: any, gs: any, players: any[]): void {
+  if (node.interaction.mode !== "room_split") return;
+  const privateBase = templateCtx(gs, players, { isPrivate: true });
+  const visitedAnyRooms: string[] = [];
+
+  for (const choice of node.interaction.choices || []) {
+    if (!choice.roomId) continue;
+    const visitors = players.filter(
+      (p) => gs.submissions[p.id] && gs.submissions[p.id].choiceId === choice.id
+    );
+    const visitedFlag = `room_visited_${choice.roomId}`;
+    const emptyFlag = `room_empty_${choice.roomId}`;
+
+    if (visitors.length > 0) {
+      visitedAnyRooms.push(choice.roomId);
+      if (!gs.flags.includes(visitedFlag)) gs.flags.push(visitedFlag);
+      gs.flags = gs.flags.filter((f: string) => f !== emptyFlag);
+
+      if (typeof choice.roomLightDelta === "number") {
+        applyVarDelta(story, gs, "licht", choice.roomLightDelta);
+      }
+      if (typeof choice.roomSealDelta === "number") {
+        applyVarDelta(story, gs, "siegel", choice.roomSealDelta);
+      }
+
+      for (const v of visitors) {
+        gs.playerLocations[v.id] = choice.roomId;
+        const hist = gs.visitedRoomsHistory[v.id] || (gs.visitedRoomsHistory[v.id] = []);
+        if (!hist.includes(choice.roomId)) hist.push(choice.roomId);
+
+        if (choice.roomInsight) {
+          const list = gs.insights[v.id] || (gs.insights[v.id] = []);
+          list.push({
+            kind: "room",
+            text: renderTemplate(choice.roomInsight, { ...privateBase, role: v.role }),
+          });
+        }
+        if (choice.roomClueId) {
+          const roomDef = (story.rooms || []).find((r: any) => r.id === choice.roomId);
+          grantClueToPlayer(
+            story,
+            gs,
+            players,
+            v.id,
+            choice.roomClueId,
+            roomDef ? roomDef.name : choice.label
+          );
+        }
+        for (const rb of choice.roleBonuses || []) {
+          if (rb.roleId !== v.roleId) continue;
+          if (typeof rb.lightDelta === "number") applyVarDelta(story, gs, "licht", rb.lightDelta);
+          if (typeof rb.sealDelta === "number") applyVarDelta(story, gs, "siegel", rb.sealDelta);
+          if (rb.extraText) {
+            const list = gs.insights[v.id] || (gs.insights[v.id] = []);
+            list.push({
+              kind: "room_bonus",
+              text: renderTemplate(rb.extraText, { ...privateBase, role: v.role }),
+            });
+          }
+        }
+      }
+    } else {
+      if (!gs.flags.includes(emptyFlag)) gs.flags.push(emptyFlag);
+      gs.flags = gs.flags.filter((f: string) => f !== visitedFlag);
+    }
+  }
+
+  // Akustikerin-Bonus (ab 8 Sp.): hört kurzes Echo aus einem besuchten Nachbarraum
+  const acoustician = players.find((p) => p.roleId === "acoustician");
+  if (acoustician && visitedAnyRooms.length > 0) {
+    const myRoom = gs.playerLocations[acoustician.id];
+    const otherChoice = (node.interaction.choices || []).find(
+      (c: any) => c.roomId && c.roomId !== myRoom && c.roomClueId
+    );
+    if (otherChoice && otherChoice.roomClueId) {
+      grantClueToPlayer(story, gs, players, acoustician.id, otherChoice.roomClueId, "Wand-Echo");
+    }
+  }
+}
+
 export function resolveNode(story: any, gs: any, players: any[]) {
   if (gs.ended) throw new Error("GAME_OVER");
   if (gs.pendingNextNodeId) return gs.lastResolution;
@@ -1505,7 +2420,37 @@ export function resolveNode(story: any, gs: any, players: any[]) {
   const node = nodeOf(story, gs);
   const tally = computeTally(node, gs, players);
   const isSuspectVote = node.interaction.mode === "suspect_vote";
+  const isCouncilPlayerVote =
+    node.interaction.mode === "council_vote" && node.interaction.voteTarget === "player";
+
   if (isSuspectVote) gs.lastSuspectId = tally.topId;
+  if (isCouncilPlayerVote) {
+    gs.lastTopVotedId = tally.topId;
+    gs.lastVoteSubmissions = { ...gs.submissions };
+  }
+
+  // Eingeschlossene Spieler: eigener Ausbruchsversuch (escapeSelf) befreit direkt
+  if (Array.isArray(gs.trappedPlayerIds) && gs.trappedPlayerIds.length > 0) {
+    for (const tc of gs.trappedChoices || []) {
+      if (!tc.escapeSelf) continue;
+      for (const pid of [...gs.trappedPlayerIds]) {
+        if (gs.submissions[pid] && gs.submissions[pid].choiceId === tc.id) {
+          gs.trappedPlayerIds = gs.trappedPlayerIds.filter((id: string) => id !== pid);
+          if (Array.isArray(gs.playerFlags[pid])) {
+            gs.playerFlags[pid] = gs.playerFlags[pid].filter((f: string) => f !== "ist_eingeschlossen");
+          }
+          if (gs.trappedPlayerIds.length === 0) {
+            gs.flags = gs.flags.filter((f: string) => f !== "jemand_eingeschlossen");
+          }
+          applyVarDelta(story, gs, "licht", -5);
+        }
+      }
+    }
+  }
+
+  // Raum-Aufteilung (Manor) & Pakt-Auswertung (Königshof) vor Ast-Prüfung!
+  evaluateRoomSplit(story, node, gs, players);
+  evaluateIntriguePacts(story, node, gs, players, tally);
 
   const ctx = conditionCtx(gs, players);
   const branch =
@@ -1537,7 +2482,7 @@ export function resolveNode(story: any, gs: any, players: any[]) {
     round: node.round,
     nodeId: node.id,
     branchId: branch.id,
-    suspectId: isSuspectVote ? tally.topId : null,
+    suspectId: isSuspectVote || isCouncilPlayerVote ? tally.topId : null,
     hookCompleted,
   });
   gs.lastResolution = {
@@ -1546,7 +2491,7 @@ export function resolveNode(story: any, gs: any, players: any[]) {
     branchId: branch.id,
     tally: tally.counts,
     submitted: tally.submitted,
-    suspectId: isSuspectVote ? tally.topId : null,
+    suspectId: isSuspectVote || isCouncilPlayerVote ? tally.topId : null,
     hookCompleted,
     resolutionText,
     callbackHint,
@@ -1558,8 +2503,9 @@ export function advanceGraph(story: any, gs: any, players: any[]) {
   if (gs.ended) return { ended: true, ending: gs.ending };
   if (!gs.pendingNextNodeId) throw new Error("NOT_RESOLVED");
 
+  const expectedTotal = gs.totalRounds || totalRoundsOf(story);
   if (gs.pendingNextNodeId === END_NODE) {
-    if (gs.round < TOTAL_ROUNDS) throw new Error("PREMATURE_END");
+    if (gs.round < expectedTotal) throw new Error("PREMATURE_END");
     gs.ended = true;
     gs.pendingNextNodeId = null;
     gs.ending = evaluateEnding(story, gs, players);
@@ -1578,18 +2524,66 @@ export function evaluateEnding(story: any, gs: any, players: any[]) {
     story.endings[story.endings.length - 1];
 
   const suspect = ctx.suspect;
+  const topVoted = players.find((p) => p.id === ctx.topVotedId) || null;
+  const partnerId = getIntactAlliancePartner(gs, ctx.topVotedId);
+  const alliancePartner = players.find((p) => p.id === partnerId) || null;
+  const shadowWinner = players.find((p) => p.id === ctx.shadowWinnerId) || null;
+  const trappedSet = new Set(gs.trappedPlayerIds || []);
+  const escapedPlayers = players.filter((p) => !trappedSet.has(p.id));
+  const trappedPlayers = players.filter((p) => trappedSet.has(p.id));
+  const cleanHouses = players.filter((p) => ((gs.brokenPactsGiven && gs.brokenPactsGiven[p.id]) || 0) === 0);
+
+  let winnerPlayers: any[] = [];
+  if (gs.mode === "intrigue") {
+    if (ending.id === "doppelkrone" && topVoted && alliancePartner) {
+      winnerPlayers = [topVoted, alliancePartner];
+    } else if (ending.id === "schattenregentschaft" && shadowWinner) {
+      winnerPlayers = [shadowWinner];
+    } else if (ending.id === "alleinherrschaft" && topVoted) {
+      winnerPlayers = [topVoted];
+    } else if (ending.id === "stabiler_kronrat") {
+      winnerPlayers = cleanHouses.length > 0 ? cleanHouses : [];
+    }
+  } else if (gs.mode === "escape") {
+    if (ending.id === "fluch_gebrochen" || ending.id === "knapp_entkommen") {
+      winnerPlayers = players;
+    } else if (ending.id === "teilflucht") {
+      winnerPlayers = escapedPlayers;
+    }
+  } else {
+    winnerPlayers = players.filter((p) => p.allegiance === ending.winnerAllegiance);
+  }
+  const winnerIdSet = new Set(winnerPlayers.map((p) => p.id));
+
   const traitors = players.filter((p) => p.allegiance === "traitor");
   const tctx = {
     ...templateCtx(gs, players, { isPrivate: true }),
     traitor: traitors.map((p) => p.name).join(" & ") || null,
-    condemned: suspect ? suspect.name : null,
+    condemned: (topVoted || suspect) ? (topVoted || suspect).name : null,
+    caseValues: {
+      ...(gs.casePublic || {}),
+      topVoted: topVoted ? topVoted.name : "Niemand",
+      alliancePartner: alliancePartner ? alliancePartner.name : "Niemand",
+      shadowWinner: shadowWinner ? shadowWinner.name : "Niemand",
+      escapedList: escapedPlayers.map((p) => p.name).join(", ") || "Niemand",
+      trappedList: trappedPlayers.map((p) => p.name).join(", ") || "Niemand",
+      winnerNames: winnerPlayers.map((p) => p.name).join(" & ") || "Niemand",
+    },
   };
 
   const resolveWho = (who: string) => {
     if (who === "all") return players;
-    if (who === "winners") return players.filter((p) => p.allegiance === ending.winnerAllegiance);
-    if (who === "losers") return players.filter((p) => p.allegiance !== ending.winnerAllegiance);
+    if (who === "winners") return winnerPlayers;
+    if (who === "losers") return players.filter((p) => !winnerIdSet.has(p.id));
     if (who === "suspect") return suspect ? [suspect] : [];
+    if (who === "topVoted") return topVoted ? [topVoted] : [];
+    if (who === "topVotedAndPartner") {
+      return [topVoted, alliancePartner].filter(Boolean);
+    }
+    if (who === "shadowHouse") return shadowWinner ? [shadowWinner] : [];
+    if (who === "cleanHouses") return cleanHouses;
+    if (who === "escaped") return escapedPlayers;
+    if (who === "trapped") return trappedPlayers;
     if (who.startsWith("role:")) return players.filter((p) => p.roleId === who.slice(5));
     if (who.startsWith("allegiance:")) return players.filter((p) => p.allegiance === who.slice(11));
     return [];
@@ -1608,6 +2602,9 @@ export function evaluateEnding(story: any, gs: any, players: any[]) {
   const manifestByPlayer = new Map(
     (gs.manifest || []).map((m: any) => [m.playerId, m.traits || {}])
   );
+  const soleWinnerRoleId =
+    ending.id === "alleinherrschaft" && topVoted ? topVoted.roleId : null;
+
   const roleReveals = players.map((p) => {
     const roleDef = (story.roles || []).find((r: any) => r.id === p.roleId);
     let personalGoalLabel: string | null = null;
@@ -1619,6 +2616,14 @@ export function evaluateEnding(story: any, gs: any, players: any[]) {
         playerFlags: (gs.playerFlags && gs.playerFlags[p.id]) || [],
         neverSuspected: !(gs.history || []).some((h: any) => h.suspectId === p.id),
         endingWinnerAllegiance: ending.winnerAllegiance,
+        endingId: ending.id,
+        playerInfluence: gs.playerInfluence ? gs.playerInfluence[p.id] ?? 0 : 0,
+        playerBrokenPactsGiven: gs.brokenPactsGiven ? gs.brokenPactsGiven[p.id] || 0 : 0,
+        playerKeptPacts: gs.keptPactsCount ? gs.keptPactsCount[p.id] || 0 : 0,
+        playerIsWinner: winnerIdSet.has(p.id),
+        soleWinnerRoleId,
+        playerEscaped: !trappedSet.has(p.id) && ending.id !== "haus_behaelt_alle",
+        playerVisitedRoomsCount: (gs.visitedRoomsHistory && gs.visitedRoomsHistory[p.id]?.length) || 0,
       };
       personalGoalMet = conditionsHold(roleDef.personalGoal.conditions, pCtx);
       if (personalGoalMet && roleDef.personalGoal.bonusPoints) {
@@ -1632,6 +2637,8 @@ export function evaluateEnding(story: any, gs: any, players: any[]) {
       role: p.role || null,
       allegiance: p.allegiance || null,
       traits: manifestByPlayer.get(p.id) || null,
+      influence: gs.mode === "intrigue" ? (gs.playerInfluence?.[p.id] ?? 0) : null,
+      escaped: gs.mode === "escape" ? !trappedSet.has(p.id) && ending.id !== "haus_behaelt_alle" : null,
       personalGoalLabel,
       personalGoalMet,
       points: p.points || 0,
@@ -1657,20 +2664,53 @@ export function evaluateEnding(story: any, gs: any, players: any[]) {
         }
       : null;
 
+  const pactChronicle =
+    gs.mode === "intrigue"
+      ? (gs.pacts || [])
+          .filter((p: any) => p.status !== "declined" && p.status !== "expired")
+          .map((p: any) => ({
+            id: p.id,
+            type: p.type,
+            fromName: nameOf(players, p.fromId) || "Unbekannt",
+            toName: nameOf(players, p.toId) || "Unbekannt",
+            offeredRound: p.offeredRound,
+            status: p.status,
+            brokenByName: p.brokenById ? nameOf(players, p.brokenById) : null,
+            resolvedRound: p.resolvedRound,
+          }))
+      : null;
+
+  const escapeReport =
+    gs.mode === "escape"
+      ? {
+          escapedNames: ending.id === "haus_behaelt_alle" ? [] : escapedPlayers.map((p) => p.name),
+          trappedNames:
+            ending.id === "haus_behaelt_alle"
+              ? players.map((p) => p.name)
+              : trappedPlayers.map((p) => p.name),
+          finalLight: gs.variables.licht ?? 0,
+          finalSeals: gs.variables.siegel ?? 0,
+        }
+      : null;
+
   return {
     outcomeKey: ending.id,
     endingId: ending.id,
-    winnerTeam: ending.winnerTeam,
+    winnerTeam: renderTemplate(ending.winnerTeam, tctx),
     winnerAllegiance: ending.winnerAllegiance,
+    winnerPlayerIds: winnerPlayers.map((p) => p.id),
+    winnerNames: winnerPlayers.map((p) => p.name),
     title: ending.title,
     summary: renderTemplate(ending.summary, tctx),
     endingReason: ending.endingReason ? renderTemplate(ending.endingReason, tctx) : null,
     drinkPenalties,
-    accusedPlayerId: suspect ? suspect.id : null,
+    accusedPlayerId: (topVoted || suspect) ? (topVoted || suspect).id : null,
     variables: { ...gs.variables },
     roleReveals,
     caseTruth,
     keyDecisions,
+    pactChronicle,
+    escapeReport,
   };
 }
 
@@ -1682,12 +2722,47 @@ export function publicNodeState(gs: any, players?: any[]) {
   const waitingNames = Array.isArray(players)
     ? players.filter((p) => !gs.submissions[p.id]).map((p) => p.name)
     : [];
+
+  const resources: Record<string, number> | null =
+    Array.isArray(gs.visibleResources) && gs.visibleResources.length > 0
+      ? Object.fromEntries(gs.visibleResources.map((k: string) => [k, gs.variables[k] ?? 0]))
+      : null;
+
+  const influenceTiers =
+    gs.mode === "intrigue" && Array.isArray(players)
+      ? players.map((p) => {
+          const t = influenceTier(gs.playerInfluence?.[p.id] ?? DEFAULT_INFLUENCE);
+          return { playerId: p.id, playerName: p.name, tier: t.tier, label: t.label };
+        })
+      : null;
+
+  const roomMap =
+    gs.mode === "escape"
+      ? {
+          rooms: gs.rooms || [],
+          playerLocations: Array.isArray(players)
+            ? players.map((p) => ({
+                playerId: p.id,
+                playerName: p.name,
+                roomId: gs.playerLocations?.[p.id] || null,
+                trapped: Array.isArray(gs.trappedPlayerIds) && gs.trappedPlayerIds.includes(p.id),
+              }))
+            : [],
+          trappedIds: [...(gs.trappedPlayerIds || [])],
+        }
+      : null;
+
   return {
     ...gs.view,
     previousCallbackHint: gs.previousCallbackHint || null,
     manifestTraits: gs.manifestTraits || [],
     manifest: gs.manifest || [],
     tension: buildTensionSummary(gs),
+    resources,
+    pactRoundOpen: gs.mode === "intrigue" && Array.isArray(gs.pactRounds) && gs.pactRounds.includes(gs.round),
+    pactRounds: gs.mode === "intrigue" ? gs.pactRounds || [] : null,
+    influenceTiers,
+    roomMap,
     drinkingHook: {
       ...gs.view.drinkingHook,
       confirmedIds: gs.hook && !isSecretPact ? Object.keys(gs.hook.confirmations) : [],
@@ -1713,16 +2788,45 @@ export function privateNodeState(gs: any, players: any[], playerId: string) {
   const hook = gs.hook;
   const rawClues: any[] = (gs.playerClues && gs.playerClues[playerId]) || [];
   const manifestEntry = (gs.manifest || []).find((m: any) => m.playerId === playerId);
-  return {
-    insights: gs.insights[playerId] || [],
-    secretChoices: gs.secretChoices
-      .filter((c: any) => c.onlyForRole === me.roleId)
-      .map(({ id, label, requiresSipsOrJoker, alternativeLabel }: any) => ({
+  const isTrapped = Array.isArray(gs.trappedPlayerIds) && gs.trappedPlayerIds.includes(playerId);
+
+  const roleSecrets = gs.secretChoices
+    .filter((c: any) => c.onlyForRole === me.roleId)
+    .map(({ id, label, requiresSipsOrJoker, alternativeLabel }: any) => ({
+      id,
+      label,
+      requiresSipsOrJoker,
+      alternativeLabel: alternativeLabel || null,
+    }));
+  const trappedSecrets = isTrapped
+    ? (gs.trappedChoices || []).map(({ id, label, requiresSipsOrJoker, alternativeLabel }: any) => ({
         id,
         label,
         requiresSipsOrJoker,
         alternativeLabel: alternativeLabel || null,
-      })),
+      }))
+    : [];
+
+  const myPacts =
+    gs.mode === "intrigue"
+      ? (gs.pacts || [])
+          .filter((p: any) => p.fromId === playerId || p.toId === playerId)
+          .map((p: any) => ({
+            id: p.id,
+            type: p.type,
+            direction: p.fromId === playerId ? "outgoing" : "incoming",
+            partnerId: p.fromId === playerId ? p.toId : p.fromId,
+            partnerName: nameOf(players, p.fromId === playerId ? p.toId : p.fromId) || "Unbekannt",
+            offeredRound: p.offeredRound,
+            status: p.status,
+            brokenByMe: p.brokenById === playerId,
+            resolvedRound: p.resolvedRound,
+          }))
+      : null;
+
+  return {
+    insights: gs.insights[playerId] || [],
+    secretChoices: [...roleSecrets, ...trappedSecrets],
     hook: hook
       ? {
           isTarget: hook.targetIds.includes(playerId),
@@ -1736,5 +2840,12 @@ export function privateNodeState(gs: any, players: any[], playerId: string) {
     sharedThisRound: (gs.sharedThisRound && gs.sharedThisRound[playerId]) || null,
     personalGoalLabel: me.personalGoalLabel || null,
     myTraits: manifestEntry ? manifestEntry.traits : null,
+    myInfluence: gs.mode === "intrigue" ? (gs.playerInfluence?.[playerId] ?? DEFAULT_INFLUENCE) : null,
+    pacts: myPacts,
+    pactOfferedThisRound:
+      gs.mode === "intrigue" ? Boolean(gs.pactOfferedThisRound?.[playerId]) : false,
+    pactAlerts: gs.mode === "intrigue" ? (gs.pactAlerts?.[playerId] || []) : [],
+    myRoomId: gs.mode === "escape" ? (gs.playerLocations?.[playerId] || null) : null,
+    isTrapped: gs.mode === "escape" ? isTrapped : false,
   };
 }

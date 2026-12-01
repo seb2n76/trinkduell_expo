@@ -858,3 +858,389 @@ test("Alle 3 v3-Stories: 4-, 6- und 8-Spieler-Durchläufe über alle 3 Fallvaria
     }
   }
 });
+
+// ─── Erweiterungen für eigenständige Modi (Intrige & Flucht) ────────────────
+
+function miniIntrigueStory() {
+  const mkNode = (round, mode, opts = {}) => {
+    const isEnd = round === 10;
+    const next = isEnd ? graph.END_NODE : `r${round + 1}`;
+    const choices =
+      mode === "council_vote" && opts.voteTarget === "player"
+        ? []
+        : [
+            { id: "opt_a", label: "Für Ordnung stimmen" },
+            { id: "opt_b", label: "Für Handel stimmen", breaksAlliance: !!opts.bBreaks },
+          ];
+    return {
+      id: `r${round}`,
+      round,
+      act: graph.actOfRound(round, 10),
+      title: `Runde ${round}`,
+      publicNarrative: "Ein kurzer höfischer Text im Thronsaal ".repeat(7).trim() + ".",
+      privateInsights: [],
+      drinkingHook: {
+        type: "alibi_toast",
+        publicInstruction: "Stoßt auf das Haus an.",
+        sips: 1,
+        jokerAllowed: true,
+        alternativeLabel: "Kurze Ansage machen",
+      },
+      interaction: {
+        mode,
+        voteTarget: opts.voteTarget,
+        noSelfVote: !!opts.noSelfVote,
+        deadlineSec: 90,
+        discussionPrompt: "Verhandelt!",
+        choices,
+      },
+      branches: [
+        ...(mode === "council_vote" && opts.voteTarget === "player"
+          ? []
+          : [
+              {
+                id: `b${round}_a`,
+                trigger: { type: "choice_majority", choiceId: "opt_a" },
+                resolutionText: "Die Ordnung setzt sich durch. ".repeat(6).trim(),
+                stateChanges: { stabilitaetDelta: 5 },
+                nextNodeId: next,
+              },
+            ]),
+        {
+          id: `b${round}_fb`,
+          trigger: { type: "fallback" },
+          resolutionText: "Der Rat ringt weiter um Macht. ".repeat(6).trim(),
+          nextNodeId: next,
+        },
+      ],
+    };
+  };
+  const nodes = {};
+  for (let r = 1; r <= 10; r++) {
+    if (r === 3 || r === 6) nodes[`r${r}`] = mkNode(r, "council_vote", { voteTarget: "choice" });
+    else if (r === 10) nodes[`r${r}`] = mkNode(r, "council_vote", { voteTarget: "player", noSelfVote: true });
+    else nodes[`r${r}`] = mkNode(r, "majority_branch");
+  }
+  return {
+    id: "mini_intrigue",
+    format: "graph",
+    title: "Mini-Hof",
+    minPlayers: 4,
+    maxPlayers: 6,
+    totalRounds: 10,
+    mechanics: {
+      mode: "intrigue",
+      startingInfluence: 3,
+      pactRounds: [2, 4, 7],
+    },
+    variables: { stabilitaet: 60, unruhe: 15 },
+    roles: [
+      { id: "h1", name: "Haus A", allegiance: "house", secretPrompt: "Regiere." },
+      { id: "h2", name: "Haus B", allegiance: "house", secretPrompt: "Handel." },
+      { id: "h3", name: "Haus C", allegiance: "house", secretPrompt: "Intrige." },
+      { id: "h4", name: "Haus D", allegiance: "house", secretPrompt: "Stabilität.", filler: true },
+    ],
+    startNodeId: "r1",
+    nodes,
+    endings: [
+      {
+        id: "buergerkrieg",
+        title: "Bürgerkrieg",
+        winnerTeam: "Niemand",
+        winnerAllegiance: "none",
+        conditions: [{ var: "unruhe", atLeast: 75 }],
+        summary: "Alles zerfällt.",
+      },
+      {
+        id: "doppelkrone",
+        title: "Doppelkrone",
+        winnerTeam: "{{case:topVoted}} & {{case:alliancePartner}}",
+        winnerAllegiance: "house",
+        conditions: [{ topVotedHasIntactAlliance: true }],
+        summary: "Das Bündnis siegt.",
+        rewards: [{ who: "topVotedAndPartner", points: 85 }],
+      },
+      {
+        id: "alleinherrschaft",
+        title: "Alleinherrschaft",
+        winnerTeam: "{{case:topVoted}}",
+        winnerAllegiance: "house",
+        conditions: [{ hasUniqueTopVoted: true }],
+        summary: "Ein Haus regiert.",
+        rewards: [{ who: "topVoted", points: 90 }],
+      },
+      {
+        id: "stabiler_kronrat",
+        title: "Stabiler Kronrat",
+        winnerTeam: "Der Kronrat",
+        winnerAllegiance: "house",
+        conditions: [],
+        summary: "Alle Treuen teilen die Macht.",
+        rewards: [{ who: "cleanHouses", points: 70 }],
+      },
+    ],
+  };
+}
+
+test("Intrige-Engine: Pakte nur in Pakt-Runden, Geheimhaltung, Halten/Brechen, Einfluss & Doppelkrone", () => {
+  const story = miniIntrigueStory();
+  const val = graph.validateGraph(story);
+  assert.equal(val.ok, true, val.errors.join("\n"));
+
+  const players = [
+    { id: "p1", name: "Anna", points: 0, sipsTaken: 0 },
+    { id: "p2", name: "Ben", points: 0, sipsTaken: 0 },
+    { id: "p3", name: "Clara", points: 0, sipsTaken: 0 },
+    { id: "p4", name: "David", points: 0, sipsTaken: 0 },
+  ];
+  const { assignments, seatOrder, caseSetup } = graph.assignGraphRoles(story, players);
+  for (const a of assignments) Object.assign(players.find((p) => p.id === a.playerId), a);
+  const gs = graph.createGraphState(story, players, seatOrder, caseSetup);
+
+  // R1 ist keine Pakt-Runde -> PACT_ROUND_CLOSED
+  assert.throws(
+    () => graph.offerPact(story, gs, players, "p1", { targetPlayerId: "p2", type: "alliance" }),
+    /PACT_ROUND_CLOSED/
+  );
+  graph.resolveNode(story, gs, players);
+  graph.advanceGraph(story, gs, players); // -> R2 (Pakt-Runde)
+
+  const pact = graph.offerPact(story, gs, players, "p1", { targetPlayerId: "p2", type: "alliance" });
+  const vp = graph.offerPact(story, gs, players, "p3", { targetPlayerId: "p4", type: "vote_pact" });
+  graph.respondPact(story, gs, players, "p2", { pactId: pact.id, accept: true });
+  graph.respondPact(story, gs, players, "p4", { pactId: vp.id, accept: true });
+
+  // Geheimhaltung: p3 darf den Pakt von p1 & p2 niemals sehen; publicNodeState auch nicht!
+  const pub = graph.publicNodeState(gs, players);
+  assert.equal(pub.pacts, undefined);
+  const p3Priv = graph.privateNodeState(gs, players, "p3");
+  assert.equal(p3Priv.pacts.length, 1);
+  assert.equal(p3Priv.pacts[0].id, vp.id);
+
+  graph.resolveNode(story, gs, players);
+  graph.advanceGraph(story, gs, players); // -> R3 (council_vote)
+
+  // p1 & p2 stimmen gleich (halten Bündnis: +2/+2); p3 & p4 stimmen verschieden (Bruch: +3/-1, unruhe +10)
+  graph.submitChoice(story, gs, players, "p1", { choiceId: "opt_a", spendInfluence: 1 }); // Gewicht 2
+  graph.submitChoice(story, gs, players, "p2", { choiceId: "opt_a", spendInfluence: 0 }); // Gewicht 1
+  graph.submitChoice(story, gs, players, "p3", { choiceId: "opt_a", spendInfluence: 0 }); // bricht gegen p4 (auf Siegerseite)
+  graph.submitChoice(story, gs, players, "p4", { choiceId: "opt_b", spendInfluence: 0 });
+  graph.resolveNode(story, gs, players);
+
+  assert.equal(gs.playerInfluence.p1, 4, "3 - 1 + 2 = 4");
+  assert.equal(gs.playerInfluence.p2, 5, "3 + 2 = 5");
+  assert.equal(gs.playerInfluence.p3, 6, "3 + 3 (Bruch) = 6");
+  assert.equal(gs.playerInfluence.p4, 2, "3 - 1 (Opfer) = 2");
+  assert.ok(gs.variables.unruhe >= 25, "Paktbruch erhöht Hof-Unruhe um +10");
+  assert.ok(graph.privateNodeState(gs, players, "p4").pactAlerts.some((a) => a.kind === "broken"));
+
+  // Bis R10 durchspielen
+  while (gs.round < 10) {
+    graph.advanceGraph(story, gs, players);
+    if (gs.round < 10) graph.resolveNode(story, gs, players);
+  }
+  // R10 Selbstwahl verboten
+  assert.throws(
+    () => graph.submitChoice(story, gs, players, "p1", { targetPlayerId: "p1" }),
+    /NO_SELF_VOTE/
+  );
+  // p2 & p4 wählen p1 (+Einfluss), p1 wählt p2 -> p1 gewinnt mit intaktem Thron-Bündnis -> Doppelkrone!
+  graph.submitChoice(story, gs, players, "p2", { targetPlayerId: "p1", spendInfluence: 2 });
+  graph.submitChoice(story, gs, players, "p1", { targetPlayerId: "p2", spendInfluence: 0 });
+  graph.submitChoice(story, gs, players, "p3", { targetPlayerId: "p4", spendInfluence: 0 });
+  graph.submitChoice(story, gs, players, "p4", { targetPlayerId: "p1", spendInfluence: 0 });
+  graph.resolveNode(story, gs, players);
+  const fin = graph.advanceGraph(story, gs, players);
+
+  assert.equal(fin.ended, true);
+  assert.equal(fin.ending.endingId, "doppelkrone");
+  assert.deepEqual(fin.ending.winnerPlayerIds.sort(), ["p1", "p2"]);
+  assert.ok(Array.isArray(fin.ending.pactChronicle) && fin.ending.pactChronicle.length === 2);
+});
+
+test("Flucht-Engine: 8 Runden, room_split Geheimhaltung, leere Räume & aktive Eingeschlossene", () => {
+  const mkNode = (round, mode) => {
+    const isEnd = round === 8;
+    const next = isEnd ? graph.END_NODE : `e${round + 1}`;
+    const choices =
+      mode === "room_split"
+        ? [
+            {
+              id: "go_bib",
+              label: "Bibliothek",
+              roomId: "bibliothek",
+              roomInsight: "Nur in der Bibliothek sichtbar: Symbol Bronze oder Silber ist richtig.",
+              roomClueId: "c_bib",
+              roomSealDelta: 1,
+            },
+            {
+              id: "go_gar",
+              label: "Wintergarten",
+              roomId: "wintergarten",
+              roomInsight: "Nur im Wintergarten sichtbar: Kein Silber, drehe den Riegel links.",
+              roomClueId: "c_gar",
+              roomLightDelta: 10,
+            },
+          ]
+        : [
+            { id: "stay_calm", label: "Ruhig vorgehen" },
+            { id: "push_door", label: "Tür aufdrücken" },
+            ...(round === 6
+              ? [
+                  {
+                    id: "self_escape",
+                    label: "Von innen ausbrechen",
+                    onlyForTrapped: true,
+                    escapeSelf: true,
+                    coverAs: "push_door",
+                  },
+                ]
+              : []),
+          ];
+    return {
+      id: `e${round}`,
+      round,
+      act: graph.actOfRound(round, 8),
+      title: `Flucht ${round}`,
+      clockTime: `23:${10 + round * 5} Uhr`,
+      publicNarrative: "Kaltes Licht flackert durch die alte Villa ".repeat(8).trim() + ".",
+      privateInsights:
+        round === 6
+          ? [{ onlyForTrapped: true, secretText: "Du hörst hinter der Wand das richtige Symbol für das Team." }]
+          : [],
+      drinkingHook: {
+        type: "nerve_check",
+        publicInstruction: "Ruhige Hand an der Kerze.",
+        sips: 1,
+        jokerAllowed: true,
+        alternativeLabel: "5 Sekunden still stehen",
+      },
+      interaction: { mode, deadlineSec: 90, discussionPrompt: "Teilt euch auf!", choices },
+      branches: [
+        ...(round === 5
+          ? [
+              {
+                id: "b5_trap",
+                trigger: { type: "choice_majority", choiceId: "push_door" },
+                resolutionText: "Eine schwere Tür fällt hinter einem Gefährten ins Schloss! ".repeat(4).trim(),
+                stateChanges: { lichtDelta: -10, trapPlayer: "random_any" },
+                nextNodeId: next,
+              },
+            ]
+          : []),
+        {
+          id: `be${round}_fb`,
+          trigger: { type: "fallback" },
+          resolutionText: "Die Gruppe rückt mit flackernden Kerzen weiter vor. ".repeat(4).trim(),
+          stateChanges: { lichtDelta: -5, siegelDelta: round === 3 ? 2 : 0 },
+          nextNodeId: next,
+        },
+      ],
+    };
+  };
+  const nodes = {};
+  for (let r = 1; r <= 8; r++) nodes[`e${r}`] = mkNode(r, r === 2 ? "room_split" : "majority_branch");
+
+  const escapeStory = {
+    id: "mini_escape",
+    format: "graph",
+    title: "Mini-Manor",
+    minPlayers: 4,
+    maxPlayers: 6,
+    totalRounds: 8,
+    mechanics: { mode: "escape", visibleResources: ["licht", "siegel"] },
+    variables: { licht: 80, siegel: 0 },
+    rooms: [
+      { id: "halle", name: "Halle", floor: "EG", description: "Start" },
+      { id: "bibliothek", name: "Bibliothek", floor: "EG", description: "Bücher" },
+      { id: "wintergarten", name: "Wintergarten", floor: "EG", description: "Glas" },
+    ],
+    clues: {
+      c_bib: { id: "c_bib", title: "Bibliothek-Fragment", category: "spur", text: "Bronze oder Silber." },
+      c_gar: { id: "c_gar", title: "Wintergarten-Fragment", category: "spur", text: "Kein Silber, links." },
+    },
+    roles: [
+      { id: "r1", name: "Laterne", allegiance: "team", secretPrompt: "Licht halten." },
+      { id: "r2", name: "Archiv", allegiance: "team", secretPrompt: "Lesen." },
+      { id: "r3", name: "Schlosser", allegiance: "team", secretPrompt: "Öffnen." },
+      { id: "r4", name: "Kartograf", allegiance: "team", secretPrompt: "Planen.", filler: true },
+    ],
+    startNodeId: "e1",
+    nodes,
+    endings: [
+      {
+        id: "knapp_entkommen",
+        title: "Entkommen",
+        winnerTeam: "Alle",
+        winnerAllegiance: "team",
+        conditions: [{ var: "siegel", atLeast: 3 }, { var: "licht", atLeast: 1 }, { trappedCountAtMost: 0 }],
+        summary: "Alle sind draußen!",
+        rewards: [{ who: "escaped", points: 65 }],
+      },
+      {
+        id: "haus_behaelt_alle",
+        title: "Gefangen",
+        winnerTeam: "Die Villa",
+        winnerAllegiance: "none",
+        conditions: [],
+        summary: "Das Licht erlischt.",
+      },
+    ],
+  };
+
+  const v = graph.validateGraph(escapeStory);
+  assert.equal(v.ok, true, v.errors.join("\n"));
+
+  const players = [
+    { id: "p1", name: "Anna", points: 0, sipsTaken: 0 },
+    { id: "p2", name: "Ben", points: 0, sipsTaken: 0 },
+    { id: "p3", name: "Clara", points: 0, sipsTaken: 0 },
+    { id: "p4", name: "David", points: 0, sipsTaken: 0 },
+  ];
+  const { assignments, seatOrder, caseSetup } = graph.assignGraphRoles(escapeStory, players);
+  for (const a of assignments) Object.assign(players.find((p) => p.id === a.playerId), a);
+  const gs = graph.createGraphState(escapeStory, players, seatOrder, caseSetup);
+
+  assert.equal(graph.publicNodeState(gs, players).resources.licht, 80);
+  graph.resolveNode(escapeStory, gs, players);
+  graph.advanceGraph(escapeStory, gs, players); // -> R2 (room_split)
+
+  // Alle gehen in die Bibliothek -> Wintergarten bleibt leer!
+  for (const p of players) graph.submitChoice(escapeStory, gs, players, p.id, { choiceId: "go_bib" });
+  graph.resolveNode(escapeStory, gs, players);
+
+  assert.ok(gs.flags.includes("room_visited_bibliothek"));
+  assert.ok(gs.flags.includes("room_empty_wintergarten"));
+  assert.ok(graph.privateNodeState(gs, players, "p1").clues.some((c) => c.clueId === "c_bib"));
+  assert.equal(graph.privateNodeState(gs, players, "p1").clues.some((c) => c.clueId === "c_gar"), false);
+
+  // Weiter bis R5, Falle schnappt zu -> 1 Spieler trapped -> in R6 eigener Ausbruch!
+  while (gs.round < 5) {
+    graph.advanceGraph(escapeStory, gs, players);
+    if (gs.round < 5) graph.resolveNode(escapeStory, gs, players);
+  }
+  for (const p of players) graph.submitChoice(escapeStory, gs, players, p.id, { choiceId: "push_door" });
+  graph.resolveNode(escapeStory, gs, players);
+  assert.equal(gs.trappedPlayerIds.length, 1);
+  const trappedId = gs.trappedPlayerIds[0];
+
+  graph.advanceGraph(escapeStory, gs, players); // -> R6
+  const trappedPriv = graph.privateNodeState(gs, players, trappedId);
+  assert.equal(trappedPriv.isTrapped, true);
+  assert.ok(trappedPriv.insights.some((i) => i.kind === "trapped"));
+  assert.ok(trappedPriv.secretChoices.some((c) => c.id === "self_escape"));
+
+  // Eingeschlossener bricht selbst aus
+  graph.submitChoice(escapeStory, gs, players, trappedId, { choiceId: "self_escape" });
+  graph.resolveNode(escapeStory, gs, players);
+  assert.equal(gs.trappedPlayerIds.length, 0, "Eingeschlossener hat sich selbst befreit");
+
+  while (gs.round < 8) {
+    graph.advanceGraph(escapeStory, gs, players);
+    graph.resolveNode(escapeStory, gs, players);
+  }
+  const fin = graph.advanceGraph(escapeStory, gs, players);
+  assert.equal(fin.ended, true);
+  assert.equal(fin.ending.endingId, "knapp_entkommen");
+  assert.equal(fin.ending.escapeReport.escapedNames.length, 4);
+});
