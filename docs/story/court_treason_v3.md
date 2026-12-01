@@ -1,6 +1,6 @@
 # Story-Konzept: Der Verrat am Königshof (v3 — Eigenständiges Intrigen- & Machtspiel)
 
-**Status:** Entwurf zur Freigabe (Schritt 1 aus `docs/AUFTRAG_STORY_EIGENSTAENDIG.md`)
+**Status:** Freigegeben mit Nachbesserungen (01.12.2026, siehe `docs/story/FREIGABE_EIGENSTAENDIG.md`) — **Nachbesserungen vollständig eingearbeitet**
 **Ziel-Datei (Schritt 3):** `api/src/games/stories/court_treason_v3.json` (ID: `court_treason_v3`)
 **Spielerzahl:** 4–8 Spieler · **Zieldauer:** 30–35 Minuten · **Format:** `graph` (Story-Engine v3 + Intrigen-Erweiterung)
 
@@ -10,11 +10,11 @@
 
 | Dimension | Mord im Mitternachts-Express (Krimi) | Der Verrat am Königshof (Intrigen- & Machtspiel) |
 |---|---|---|
-| **Kernmechanik** | Verdeckte Deduktion: 3 Spur-Säulen sammeln, Falschspuren entlarven, einen Mörder finden. | **Bündnisse, Einfluss & Verrat:** Geheime Pakte anbieten/annehmen/brechen, Einfluss in Ratsabstimmungen einsetzen, politisch überleben. |
-| **Siegbedingung** | Binär: Passagiere gewinnen (Mörder gefasst) ODER Verräter gewinnt (entkommen/Chaos). | **Mehrere Gewinner & Machtziele:** Ein Haus holt die Krone, ein **intaktes 2er-Bündnis** regiert gemeinsam, ein stabiler Kronrat siegt — oder Bürgerkrieg. Jedes Haus hat ein eigenes politisches Ziel. |
-| **Rolle der Abstimmungen** | Verdächtigungs-Votes (R3, R10): „Wer ist der Mörder?“ | **Geheime Ratsabstimmungen mit Einfluss-Gewicht (R3, R6, R9, R10):** Gesetze, Machtämter und Krönung. Man kann öffentlich zustimmen und geheim das Gegenteil wählen — oder Einfluss (+1/+2 Stimmen) einsetzen. |
-| **Art der Hinweise** | Forensische Indizien + 3-Merkmals-Bordkarten-Matrix (eindeutiger Täter). | **Keine Merkmals-Matrix, kein Mörder.** Stattdessen **Dossiers & Gerüchte** über Machtziele, Schulden und Geheimnisse anderer Häuser — reine Verhandlungsmasse und Druckmittel. |
-| **Graph-Form** | Zopf mit 16 Knoten über 10 Runden: `[1, 2, 1, 2, 2, 2, 1, 2, 2, 1]` | **Macht-Spirale mit 3-Wege-Krise** (16 Knoten, 10 Runden): `[1, 1, 2, 2, 3, 1, 2, 2, 1, 1]` — keine frühe Einzel-Verdächtigung, sondern 3 getrennte Machtarenen in R5 (*Schatzkammer*, *Burggarde*, *Hohe Kirche*). |
+| **Kernmechanik** | Verdeckte Deduktion: 3 Spur-Säulen sammeln, Falschspuren entlarven, einen Mörder finden. | **Bündnisse, Einfluss & Verrat:** Geheime Pakte anbieten/annehmen/offen kündigen/brechen, Einfluss in Ratsabstimmungen einsetzen, politisch überleben. |
+| **Siegbedingung** | Binär: Passagiere gewinnen (Mörder gefasst) ODER Verräter gewinnt (entkommen/Chaos). | **Mehrere Gewinner & Machtziele:** Doppelkrone (2er-Bündnis), Schattenregentschaft, Alleinherrschaft oder Stabiler Kronrat (alle Treuen) — oder Bürgerkrieg. Jedes Haus hat ein eigenes politisches Ziel. |
+| **Rolle der Abstimmungen** | Verdächtigungs-Votes (R3, R10): „Wer ist der Mörder?“ | **Geheime Ratsabstimmungen mit Einfluss-Gewicht (R3, R6, R9, R10):** Gesetze, Machtämter und Krönung. Man kann öffentlich zustimmen und geheim das Gegenteil wählen — oder 0/+1/+2 Einfluss auf seine Stimme legen. |
+| **Art der Hinweise** | Forensische Indizien + 3-Merkmals-Bordkarten-Matrix (eindeutiger Täter). | **Keine Merkmals-Matrix, kein Mörder.** Stattdessen **Dossiers & Gerüchte** über Machtziele, Schulden und Hebel anderer Häuser — reine Verhandlungsmasse am Tisch. |
+| **Graph-Form** | Zopf mit 16 Knoten über 10 Runden: `[1, 2, 1, 2, 2, 2, 1, 2, 2, 1]` | **Macht-Spirale mit 3-Wege-Krise** (16 Knoten, 10 Runden): `[1, 1, 2, 2, 3, 1, 2, 2, 1, 1]` — keine frühe Einzel-Verdächtigung, sondern 3 getrennte Macht-Arenen in R5 (*Schatzkammer*, *Burggarde*, *Hohe Kirche*). |
 
 ---
 
@@ -22,120 +22,131 @@
 
 **Winter auf Burg Rabenstein.** König Aldric stirbt nach langer Krankheit **ohne versiegeltes Testament**. Noch bevor die Glocken im Tal geläutet werden, sperrt der Kronrat die Burg ab: Bis Mitternacht muss feststehen, **wer künftig das Reich lenkt** — ein neues Königshaus, ein mächtiges Doppel-Bündnis oder ein starker Rat.
 
-Kein Mörder sitzt im Saal — stattdessen sitzen **4 bis 8 ehrgeizige Adelshäuser** an derselben langen Eichentafel. Niemand hat allein genug Stimmen für die Krone. Wer gewinnen will, muss **geheime Pakte schmieden**, Einfluss im richtigen Moment ausspielen und entscheiden, wem man am Tisch wirklich vertrauen kann — und wann ein sauberer Verrat mehr einbringt als Treue.
+Kein Mörder sitzt im Saal — stattdessen sitzen **4 bis 8 ehrgeizige Adelshäuser** an derselben langen Eichentafel. Niemand hat allein genug Stimmen für die Krone (Selbstwahl in Runde 10 ist verboten!). Wer gewinnen will, muss **geheime Pakte schmieden**, Einfluss im richtigen Moment ausspielen und entscheiden, wem man am Tisch wirklich vertrauen kann — und wann ein sauberer Verrat mehr einbringt als Treue.
 
 ### 4 Hof-Institutionen (NPCs als politische Hebel, nicht als Krimi-Zeugen)
 
 | Institution / Figur | Was sie kontrolliert | Wie sie auf die Häuser reagiert |
 |---|---|---|
 | **Schatzmeisterin Klara von Berg** | Goldreserven & Steuerrecht | Stützt das Haus, das in Akt I/II finanzielle Ordnung sichert; verweigert verschuldeten Häusern Kredite. |
-| **Hauptmann Garret (Burggarde)** | Schwerter, Fallgitter & Ordnung | Bleibt neutral, solange *Unruhe < 65*; stellt sich hinter das Bündnis, das die Garde bezahlt oder ehrt. |
-| **Erzkanzler Oswin** | Kronarchiv & Krönungssiegel | Kennt die geheimen Schulden der Häuser — verkauft Dossiers an Spieler, die Einfluss opfern. |
-| **Äbtissin Hildegard (Hohe Kirche)** | Legitimität & Volkstreue | Verleiht dem Thronanwärter moralisches Gewicht — verurteilt aber offene Paktbrecher laut vor dem Rat. |
+| **Hauptmann Garret (Burggarde)** | Schwerter, Fallgitter & Ordnung | Bleibt neutral, solange *Unruhe < 65*; stellt sich hinter die Fraktion, die die Garde bezahlt oder ehrt. |
+| **Erzkanzler Oswin** | Kronarchiv & Krönungssiegel | Kennt die geheimen Schulden der Häuser — liefert Dossiers an Häuser, die sich in Akt II durchsetzen. |
+| **Äbtissin Hildegard (Hohe Kirche)** | Legitimität & Volkstreue | Verleiht dem Thronanwärter moralisches Gewicht — prangert Paktbrecher ab dem ersten Bruch öffentlich im Rat an. |
 
 ### 3 politische Ausgangslagen (`caseVariants` — Wiederspielbarkeit)
 
-Beim Spielstart lost der Server eine von drei **Hof-Krisen** aus, die festlegt, welcher Machthebel im Spiel besonders zählt:
+Beim Spielstart lost der Server eine von drei **Hof-Krisen** aus, die Motiv, Druckpunkte und Fokus der Dossiers bestimmt:
 
 | Variante | ID | Ausgangslage | Effekt auf das Machtspiel |
 |---|---|---|---|
-| **A: Die leere Schatzkammer** | `leere_kasse` | Der verstorbene König hinterließ massive Kriegsschulden. | Einfluss aus Steuer- und Handelsbeschlüssen zählt doppelt; wer die Schatzkammer kontrolliert, diktiert Akt II. |
-| **B: Das Heer vor den Toren** | `heer_vor_toren` | Nachbarfürsten sammeln Truppen an der Grenze. | Die Burggarde und *Reichsstabilität* stehen im Zentrum; zu viel Streit treibt schnell in den Bürgerkrieg. |
-| **C: Das umstrittene Konzil** | `streit_konzil` | Kirche und Adel ringen um das Krönungsrecht. | Gebrochene Pakte wiegen schwerer; die Äbtissin deckt im Finale jeden Wortbruch schonungslos auf. |
+| **A: Die leere Schatzkammer** | `leere_kasse` | Der verstorbene König hinterließ massive Kriegsschulden. | Steuer- und Handelsbeschlüsse dominieren Akt I/II; Schatzmeisterin Klara hält den Schlüssel zum Gold. |
+| **B: Das Heer vor den Toren** | `heer_vor_toren` | Nachbarfürsten sammeln Truppen an der Grenze. | Burggarde und *Reichsstabilität* stehen im Zentrum; zu viel Streit treibt schnell in den Bürgerkrieg. |
+| **C: Das umstrittene Konzil** | `streit_konzil` | Kirche und Adel ringen um das Krönungsrecht. | Äbtissin Hildegard deckt gebrochene Schwüre besonders hart auf; Legitimität zählt in Akt III doppelt. |
 
 ---
 
-## 2. Kernmechanik: Geheime Pakte, Einfluss & geheime Ratsstimmen
+## 2. Kernmechanik: Exakte Pakt-Regeln, Einfluss & Ratsabstimmungen
 
-### A. Geheime Pakte zwischen Spielern (`pacts`)
-- **Pakt anbieten:** In jeder Runde (außer R10) kann jeder Spieler **1× pro Runde** über den neuen **Pakt-Bereich** (im Notizbuch / Pakt-Tab) einem anderen Haus einen **geheimen Pakt** anbieten — mit klarem Versprechen, z. B.:
-  - *„Stimm-Pakt“:* „Wir wählen in der nächsten Abstimmung dieselbe Option.“
-  - *„Thron-Bündnis“:* „Wir stützen einander bis zum Ende — kein Angriff gegeneinander.“
-- **Annehmen / Ablehnen:** Der Empfänger sieht das Angebot nur auf seinem eigenen Handy und nimmt es an oder lehnt ab (maximal **2 aktive Pakte** gleichzeitig pro Spieler, damit es am Tisch klar bleibt).
-- **Halten vs. Brechen (automatisch durch die Engine geprüft!):**
-  - Bei einer Abstimmung oder Pakt-Probe prüft der Server automatisch: Haben beide Partner gleich gestimmt (bzw. bei einer Verrats-Wahl nicht verraten)?
-  - **Gehalten:** Beide Partner erhalten **+2 Einfluss** und einen positiven Vertrauens-Vermerk (*„Pakt gehalten in Runde X“*).
-  - **Gebrochen:** Wer gegen seinen Paktpartner stimmt oder eine Verrats-Option wählt, stiehlt **+3 Einfluss** (einmaliger Machtschub!), das Opfer verliert **−1 Einfluss** — **aber** der Pakt wird als **gebrochen** markiert (`brokenPacts`). Das Opfer erhält sofort eine private Benachrichtigung (*„[Name] hat euren Pakt in Runde X gebrochen!“*), und die Engine triggert spätere **Rückbezüge** darauf!
-- **Geheimhaltung:** Wer mit wem einen Pakt hat, sehen **nur die beiden Beteiligten** — erst im großen Finale werden alle gehaltenen und gebrochenen Pakte aufgedeckt!
+### A. Begrenzte Handy-Zeit: Pakt-Runden (`pactRounds: [2, 4, 7]`)
+Damit am Tisch **mehr geredet als getippt** wird, sind Pakt-Aktionen (Anbieten, Annehmen, Ablehnen, offenes Kündigen) **ausschließlich in drei festen Verhandlungsrunden** freigeschaltet:
+- **Runde 2 (*Nacht der Boten*):** Erste Bündnisse vor der ersten Ratsabstimmung (R3).
+- **Runde 4 (*Kanzlei / Festmahl*):** Neuausrichtung nach dem ersten Abstimmungsergebnis und vor der 3-Wege-Krise (R5) & Konzil-Abstimmung (R6).
+- **Runde 7 (*Edikt / Kompromiss*):** Finale Koalitionsbildung vor Akt III und der Krönung (R9–R10).
 
-### B. Persönlicher Einfluss (`influence`)
-- Jedes Haus startet mit **3 Einfluss** (Wertebereich `0–12`).
-- **Einfluss gewinnen:** Gehaltene Pakte (+2), geschickter Verrat (+3, aber Risiko!), gewonnene Rats-Agenda (+2), Trink-/Hof-Hooks (+1).
-- **Einfluss ausgeben (`spendInfluence`):**
-  - In **Ratsabstimmungen** (R3, R6, R9, R10) kann jeder Spieler geheim **0, 1 oder 2 Einfluss** auf seine Stimme legen → seine Stimme zählt dann **1×, 2× oder 3×**!
-  - In bestimmten Szenen kann man **1 Einfluss** zahlen, um ein **Geheimdossier** über das Machtziel eines anderen Hauses zu erhalten.
-- **Sichtbarkeit:** Den exakten eigenen Einfluss kennt jeder selbst; von anderen sieht man nur eine grobe Machtstufe (*Schwach / Etabliert / Mächtig / Dominierend*), damit das Finale spannend bleibt.
+In allen übrigen Runden (`1, 3, 5, 6, 8, 9, 10`) ist das Pakt-Menü rein lesend (Übersicht eigener Pakte). Jeder Spieler darf pro Pakt-Runde **höchstens 1 Angebot senden** und gleichzeitig **höchstens 2 aktive Pakte** halten (davon maximal **1 Thron-Bündnis**).
 
-### C. Öffentliche Hof-Spannung (`stabilitaet`, `unruhe`)
-Statt `panik / hinweise / misstrauen` misst der Hof zwei politische Globale:
-- **Reichsstabilität (`0–100`, Start 60):** Sinkt bei Machtgier und Wortbruch, steigt bei Kompromissen. Fällt sie unter 25, droht Bürgerkrieg.
-- **Hof-Unruhe (`0–100`, Start 15):** Steigt bei offenen Konflikten, Blockaden und Aufständen. Erreicht sie ≥ 75 in R10, zerbricht das Reich.
-- *(Beide werden im Client als qualitative 4-Stufen-Anzeige ohne Rohzahlen dargestellt — wie beim Express, aber thematisch klar als Macht-Barometer.)*
+### B. Exakte Definition der beiden Pakt-Arten
+
+| Pakt-Art | Laufzeit | Wann gilt er als **gehalten**? | Wann gilt er als **gebrochen**? | Offene Kündigung? |
+|---|---|---|---|---|
+| **1. Stimm-Pakt** (`vote_pact`) | Gilt für **genau die nächste** Ratsabstimmung (`R3`, `R6` oder `R9`) und endet direkt nach deren Auswertung. | Beide Partner stimmen in jener Ratsabstimmung für **dieselbe Option (`choiceId`)** (bei beiden abgegebener Stimme). | Beide Partner geben eine Stimme ab, aber wählen **unterschiedliche Optionen**. *(Stimmt ein Partner wegen Timeout nicht ab, verfällt der Pakt neutral ohne Bruch.)* | Nicht nötig (läuft nach 1 Abstimmung aus). |
+| **2. Thron-Bündnis** (`alliance`) | Gilt **dauerhaft bis zum Spielende (R10)**. Max. 1 aktives Thron-Bündnis je Spieler. | In jeder Ratsabstimmung (R6, R9) **keine gegensätzliche Stimme**, keine Verrats-Aktion gewählt, **und** in der Krönung (R10) stimmt mindestens ein Partner für den anderen (keiner stimmt gegen das Bündnis für einen Dritten, wenn der Partner für ihn gestimmt hat). | Sobald einer der beiden Partner (a) in R6/R9 explizit eine **als Verrat markierte Option** (`breaksAlliance: true`, z. B. *„Schatten-Coup“* in R7/R8) wählt, ODER (b) in R6/R9 eine andere Option wählt als der Partner, ODER (c) in R10 gegen die Abmachung für einen **Dritten** stimmt statt für seinen Bündnispartner. | **Ja!** In jeder Pakt-Runde (`R4` oder `R7`) kann ein Thron-Bündnis über `cancel_pact` **offen gekündigt** werden: beide Seiten erhalten sofort eine Meldung, der Pakt endet **ohne Bruch-Malus und ohne Verrats-Bonus**. |
+
+### C. Warum Verrat NICHT die sichere dominante Strategie ist
+Ein einzelner Paktbruch bringt zwar kurzfristig **+3 Einfluss** (gegenüber **+2 Einfluss** beim Halten), trägt aber **vier spürbare Gegenkosten**, die Dauer-Verrat unrentabel machen:
+1. **Langfristiger Einfluss-Verlust:** Das Opfer erhält sofort privat die Nachricht *„[Name] hat euren Pakt in Runde X gebrochen!“* und warnt den Tisch. Mit einem enttarnten Verräter schließt kaum noch jemand Pakte ab — wer dagegen 2× treu hält, sammelt **+4 Einfluss** ohne Feinde.
+2. **Kein Zugang zu den stärksten Siegen:** Wer jemals einen Pakt gebrochen hat (`brokenPactsGiven > 0`), ist von der **Doppelkrone** (Priorität 2) und vom **Stabilen Kronrat** (Fallback-Koalitionssieg) **ausgeschlossen**!
+3. **Unruhe-Strafe (`unruhe +10` je Bruch):** Jeder gebrochene Pakt schürt das Misstrauen im Saal und treibt die globale *Hof-Unruhe* hoch — wer mehrfach bricht, riskiert den **Bürgerkrieg** (`unruhe >= 75`), bei dem **niemand** regiert.
+4. **Hürde der Schattenregentschaft:** Das einzige reine Verräter-Ende (*Schattenregentschaft*) verlangt **gleichzeitig** ≥ 1 Paktbruch, **mindestens 7 Einfluss** UND **strikt mehr Einfluss** als der gekrönte R10-Sieger — ohne den Hof in den Bürgerkrieg zu stürzen. Verrat ist also ein scharfes Risiko-Werkzeug, keine Gratis-Strategie! *(Wird im Playtest explizit gegengeprüft.)*
+
+### D. Persönlicher Einfluss (`influence`) & Ratsabstimmungen (`council_vote`)
+- **Start:** Jedes Haus startet mit **3 Einfluss** (`0–12`).
+- **Einsatz in Ratsabstimmungen (R3, R6, R9, R10):** Jedes Haus wählt geheim seine Option (bzw. in R10 einen Thronkandidaten) **und** legt optional **0, 1 oder 2 Einfluss** darauf → Stimmgewicht = **`1 + spendInfluence`**. Der eingesetzte Einfluss wird sofort abgezogen.
+- **Sichtbarkeit:** Den eigenen Einfluss sieht man exakt (`5 Einfluss`); bei anderen Häusern sieht man nur eine grobe 4-Stufen-Machtanzeige (*Schwach 0–2 · Etabliert 3–5 · Mächtig 6–8 · Dominierend 9–12*).
+
+### E. Exakte Regeln der Krönungsabstimmung in Runde 10
+- **Selbstwahl verboten:** Ein Spieler darf in R10 **nicht für sich selbst** stimmen (`targetPlayerId !== self`). Um die Krone zu gewinnen, braucht man zwingend mindestens einen Verbündeten oder Königsmacher am Tisch!
+- **Abwesende / Nicht-Abstimmer:** Wer in R10 (z. B. nach Timeout oder Verlassen) keine Stimme abgibt, trägt **0 Stimmen** bei — keine automatische Zufallsstimme.
+- **Patt-Auflösung:** Haben zwei oder mehr Häuser in R10 exakt dasselbe Gesamt-Stimmgewicht, entscheidet der **höhere verbleibende Einfluss** nach Abzug des R10-Einsatzes. Bleibt es auch danach unentschieden (oder stimmte niemand ab), gibt es keinen eindeutigen Monarchen → die Enden-Prüfung fällt sauber auf **`stabiler_kronrat`** (bzw. `buergerkrieg` bei hoher Unruhe) zurück.
+
+### F. Öffentliche Hof-Spannung (`stabilitaet`, `unruhe`)
+- **Reichsstabilität (`0–100`, Start `60`, Budget −15…+20/Runde):** Sinkt bei Blockaden und Coups, steigt bei Kompromissen.
+- **Hof-Unruhe (`0–100`, Start `15`, Budget −15…+20/Runde):** Steigt bei offenen Konflikten und jedem Paktbruch (+10).
+- Beide erscheinen oben in `StoryGameShell` als qualitative 4-Stufen-Anzeige ohne Rohzahlen.
 
 ---
 
 ## 3. Rollen: 4–8 Hohe Häuser mit eigenen Machtzielen
 
-Keine „Guten vs. Bösen“-Aufteilung! Jedes Haus gehört zu `allegiance: "house"` (bzw. eigenständige Haus-ID) und verfolgt ein **eigenes politisches Machtziel** — manche harmonieren gut für ein Doppel-Bündnis, andere schließen sich direkt aus.
+Keine „Guten vs. Bösen“-Aufteilung! Jedes Haus hat `allegiance: "house"` und ein individuelles Machtziel:
 
-| # | Haus (`id`) | Ab Sp. | Charakter & Hebel | Eigenes Machtziel (für Sieg / Bonus) | Start-Dossier |
+| # | Haus (`id`) | Ab Sp. | Charakter & Hebel | Eigenes Machtziel (Bonus +30 Pkt.) | Start-Dossier |
 |---|---|---|---|---|---|
-| 1 | **Haus Nordwall** (`nordwall`) | **4** | Traditionelle Kronanwärter, stark bei der Burggarde. | **Allein oder im Bündnis die Krone tragen** ODER höchsten Einfluss im stabilen Rat. | Kennt die geheime Forderung von Hauptmann Garret. |
-| 2 | **Haus Goldbach** (`goldbach`) | **4** | Reiche Handelsfürsten, kontrollieren die Kredite. | **Mindestens 7 Einfluss** am Ende halten UND das Steuer-Gesetz (R3/R5) durchbringen. | Kennt ein finanzielles Druckmittel gegen ein zufälliges anderes Haus. |
-| 3 | **Haus Rabenfels** (`rabenfels`) | **4** | Meister der Diplomatie & Schattenkanzlei. | **Mindestens 1 Pakt brechen** UND am Ende Teil der siegreichen Regierung sein (Krone oder Rat). | Erhält in R2 Einblick in die aktuelle Machtverteilung am Tisch. |
-| 4 | **Haus Silberquell** (`silberquell`) | **4** | Bewahrer der Krone, beliebt bei Kirche und Volk. | **Bürgerkrieg verhindern** (*Unruhe < 65*) UND **mindestens 1 Pakt bis zum Ende halten**. | Kennt die geheime Bedingung von Äbtissin Hildegard. |
-| 5 | **Haus Eisenhart** (`eisenhart`) | **5** | Militärische Grenzmark, ungeduldig und direkt. | **Burggarde an sich binden** (R5) ODER eine klare Alleinherrschaft erzwingen. | Kennt die Truppenstärke an der Grenze (`{{case:motiveShort}}`). |
-| 6 | **Haus Morgenstern** (`morgenstern`) | **6** | Junge Reformer, wollen einen geteilten Kronrat statt Alleinherrscher. | **Stabiler Kronrat oder Doppel-Bündnis** als Ende (keine Alleinherrschaft!). | Kennt die Stimm-Tendenz der niederen Häuser. |
-| 7 | **Haus Falkenhorst** (`falkenhorst`) | **7** | Alte Erzrivalen von Nordwall, geschickte Königsmacher. | **Haus Nordwall darf nicht allein regieren**, und eigenes Haus hat ≥ 5 Einfluss. | Weiß, wer Haus Nordwall spielt (`{{rolePlayer:nordwall}}`). |
-| 8 | **Haus Schwanensee** (`schwanensee`) | **8** | Stille Vermittler mit geheimer Archiv-Verbindung. | **Nie selbst gebrochener Pakt** + am Ende mit einem Bündnispartner gewinnen. | Erhält ein geheimes Archiv-Dossier über ein anderes Haus. |
+| 1 | **Haus Nordwall** (`nordwall`) | **4** | Traditionelle Kronanwärter, stark bei der Burggarde. | **Krone gewinnen** (Alleinherrschaft oder Doppelkrone) ODER am Ende ≥ 6 Einfluss halten. | Kennt die geheime Forderung von Hauptmann Garret. |
+| 2 | **Haus Goldbach** (`goldbach`) | **4** | Reiche Handelsfürsten, kontrollieren Kredite & Zölle. | **Mindestens 6 Einfluss** am Ende halten UND die Schatzkammer- oder Handels-Spur beeinflussen (`handel_frei` oder `schatz_kontrolliert`). | Kennt ein finanzielles Druckmittel aus der Hofkasse (`{{case:motiveShort}}`). |
+| 3 | **Haus Rabenfels** (`rabenfels`) | **4** | Meister der Diplomatie & Schattenkanzlei. | **Mindestens 1 Pakt brechen** UND Bürgerkrieg verhindern (`unruhe < 75`). | Kennt Erzkanzler Oswins geheime Archiv-Lücke. |
+| 4 | **Haus Silberquell** (`silberquell`) | **4** | Bewahrer der Krone, beliebt bei Kirche und Volk. | **Bürgerkrieg verhindern** (`unruhe < 75`) UND **mindestens 1 Pakt halten** (ohne selbst je zu brechen). | Kennt Äbtissin Hildegards Schwur-Bedingung. |
+| 5 | **Haus Eisenhart** (`eisenhart`) | **5** | Militärische Grenzmark, ungeduldig und direkt. | **Burggarde gewinnen** (`garde_loyal`) ODER Teil eines klaren Sieger-Endes sein (nicht Bürgerkrieg). | Kennt die Truppenlage vor den Toren (`{{case:evidenceObject}}`). |
+| 6 | **Haus Morgenstern** (`morgenstern`) | **6** | Junge Reformer gegen Alleinherrschaft. | **Doppelkrone oder Stabiler Kronrat** als Ausgang (keine Alleinherrschaft!). | Kennt die Stimm-Tendenz der niederen Häuser. |
+| 7 | **Haus Falkenhorst** (`falkenhorst`) | **7** | Alte Erzrivalen von Nordwall, geschickte Königsmacher. | **Haus Nordwall regiert nicht allein**, und eigenes Haus hat ≥ 5 Einfluss. | Weiß, wer Haus Nordwall spielt (`{{rolePlayer:nordwall}}`). |
+| 8 | **Haus Schwanensee** (`schwanensee`) | **8** | Stille Vermittler mit geheimer Archiv-Verbindung. | **Keinen eigenen Pakt gebrochen** UND mindestens 1 Pakt bis zum Ende gehalten. | Kennt ein brisantes Dossier aus Oswins Geheimfach. |
 
 ### Was passiert bei 4 Spielern?
-- Aktiv sind exakt die **4 Grundhäuser**: **Nordwall** (Krone/Garde), **Goldbach** (Gold/Einfluss), **Rabenfels** (Intrige/Paktbruch), **Silberquell** (Stabilität/Treue).
-- Diese 4 Ziele erzeugen automatisch ein geniales Dreieck: Nordwall braucht Goldbach oder Silberquell für die Mehrheit; Silberquell will Stabilität und Treue; Rabenfels sucht den perfekten Moment für einen Paktbruch!
+- Aktiv sind die 4 Grundhäuser: **Nordwall** (Krone), **Goldbach** (Einfluss & Handel), **Rabenfels** (gezielter Bruch ohne Bürgerkrieg), **Silberquell** (Stabilität & Treue). Da sich niemand in R10 selbst wählen darf, entsteht sofort echter Verhandlungsdruck!
 
 ---
 
 ## 4. Graph-Skizze: 10 Runden, 16 Knoten, 3-Wege-Machtkrise
 
-**Knoten pro Runde:** `[1, 1, 2, 2, 3, 1, 2, 2, 1, 1]` (zum Vergleich Express: `[1, 2, 1, 2, 2, 2, 1, 2, 2, 1]`).
+**Knoten pro Runde:** `[1, 1, 2, 2, 3, 1, 2, 2, 1, 1]` (Express: `[1, 2, 1, 2, 2, 2, 1, 2, 2, 1]`).
 
 ```mermaid
 flowchart TD
-    R1["R1: Der leere Thron (Auftakt & Erste Ansage)"]
-    R2["R2: Nacht der Boten (Erste geheime Pakte)"]
-    R3A["R3a: Ratsabstimmung — Das Notstandsgesetz (Ordnung)"]
-    R3B["R3b: Ratsabstimmung — Die Handelsfreiheit (Gold)"]
-    R4A["R4a: Die belagerte Kanzlei (Druck auf Oswin)"]
-    R4B["R4b: Das Festmahl der Bündnisse (Offener Handel)"]
+    R1["R1: Der leere Thron (Auftakt)"]
+    R2["R2: Nacht der Boten [Pakt-Runde 1]"]
+    R3A["R3a: Ratsabstimmung — Das Notstandsgesetz (council_vote)"]
+    R3B["R3b: Ratsabstimmung — Die Handelsfreiheit (council_vote)"]
+    R4A["R4a: Die belagerte Kanzlei [Pakt-Runde 2]"]
+    R4B["R4b: Das Festmahl der Bündnisse [Pakt-Runde 2]"]
     R5A["R5a: Arena 1 — Die Schatzkammer (Klara)"]
     R5B["R5b: Arena 2 — Die Burggarde (Garret)"]
     R5C["R5c: Arena 3 — Die Hohe Kirche (Hildegard)"]
-    R6["R6: Große Konzil-Abstimmung (Pakt-Prüfung!)"]
-    R7A["R7a: Das gestürzte Edikt (Nach Paktbruch / Eskalation)"]
-    R7B["R7b: Der goldene Kompromiss (Nach stabilem Beschluss)"]
+    R6["R6: Große Konzil-Abstimmung (council_vote + Pakt-Prüfung)"]
+    R7A["R7a: Das gestürzte Edikt [Pakt-Runde 3]"]
+    R7B["R7b: Der goldene Kompromiss [Pakt-Runde 3]"]
     R8A["R8a: Die Klingen im Burghof (Krise am Tor)"]
-    R8B["R8b: Das Geheimkabinett (Letzte Koalitionen)"]
-    R9["R9: Vorabend der Krönung (Kandidaten-Nominierung)"]
-    R10["R10: Die Krönung — Geheime Schlussabstimmung"]
-    END(["EVALUATE_ENDING (5 Macht-Enden + Multi-Gewinner)"])
+    R8B["R8b: Das Geheimkabinett (Letzte Weichen)"]
+    R9["R9: Vorabend der Krönung (council_vote — Wahlordnung)"]
+    R10["R10: Die Krönung (council_vote — Spielerwahl, keine Selbstwahl)"]
+    END(["EVALUATE_ENDING (5 Macht-Enden in fester Reihenfolge)"])
 
     R1 --> R2
     R2 -->|"Fokus Ordnung/Garde"| R3A
     R2 -->|"Fokus Gold/Freiheit"| R3B
-    R3A -->|"Gesetz beschlossen"| R4B
-    R3A -->|"Blockiert / Streit"| R4A
-    R3B -->|"Handel frei"| R4B
-    R3B -->|"Paktbruch / Streit"| R4A
-    R4A -->|"Schatzkammer stürmen"| R5A
-    R4A -->|"Garde rufen"| R5B
-    R4B -->|"Klara gewinnen"| R5A
+    R3A -->|"Gesetz beschlossen & kein Bruch"| R4B
+    R3A -->|"Paktbruch / Blockade"| R4A
+    R3B -->|"Handel frei & kein Bruch"| R4B
+    R3B -->|"Paktbruch / Blockade"| R4A
+    R4A -->|"Schatzkammer öffnen"| R5A
+    R4A -->|"Burggarde rufen"| R5B
+    R4B -->|"Klara umwerben"| R5A
     R4B -->|"Hildegard gewinnen"| R5C
     R5A --> R6
     R5B --> R6
     R5C --> R6
-    R6 -->|"Pakt gebrochen / Unruhe hoch"| R7A
+    R6 -->|"Paktbruch / Unruhe >= 50"| R7A
     R6 -->|"Stabiler Beschluss"| R7B
-    R7A -->|"Eskalation"| R8A
+    R7A -->|"Eskalation / Coup"| R8A
     R7A -->|"Einlenken"| R8B
     R7B -->|"Schatten-Coup"| R8A
     R7B -->|"Bündnis festigen"| R8B
@@ -145,80 +156,68 @@ flowchart TD
     R10 --> END
 ```
 
-### Geplante Rückbezüge (aus gehaltenen & gebrochenen Pakten!)
-1. **R3 → R4:** Wenn in R3 ein geheimer Pakt gebrochen wurde → `r4_belagerte_kanzlei` meldet direkt: *„Ein gebrochenes Versprechen aus der ersten Abstimmung vergiftet den Saal — jemand hat sein Wort verraten!“*
-2. **R4 → R5:** Die Entscheidung, welche Macht-Institution (Schatzkammer / Garde / Kirche) die Häuser in R4 ansteuern, öffnet eine von **3 völlig unterschiedlichen Arenen** in R5 — jede verleiht dauerhaft einen politischen Hebel (`schatz_kontrolliert`, `garde_loyal`, `kirche_segen`).
-3. **R5 → R6:** Wer in R5 den Kirchensegen geholt hat, bestraft Paktbrecher in R6 doppelt hart; wer die Garde kontrolliert, senkt Unruhe.
-4. **R6 → R7:** Die große Konzil-Abstimmung prüft **alle aktiven Pakte**! Mindestens ein Paktbruch stürzt den Hof in `r7a_gestuerztes_edikt`; Treue führt zu `r7b_goldener_kompromiss`.
-5. **R8 → R9:** Wurde in R8 die Garde am Tor besänftigt oder ein Coup versucht? Das bestimmt, ob in R9 noch Einfluss gesammelt oder nur noch Schaden begrenzt werden kann.
-6. **R10 → Finale:** Das große **Macht-Dossier** zeigt öffentlich: *Wer hat welchen geheimen Pakt angeboten, gehalten oder gebrochen? Wer hat wie viel Einfluss in welcher Abstimmung eingesetzt?*
+### Geplante Rückbezüge (aus gebrochenen & gehaltenen Versprechen)
+1. **R3 → R4:** Wurde in R3 ein geheimer Stimm-Pakt gebrochen → `r4a_belagerte_kanzlei` mit Rückbezug *„Ein Wortbruch in der ersten Abstimmung vergiftet den Saal — jemand hat seinen Partner verraten!“*
+2. **R4 → R5:** Die gewählte Institution öffnet 1 von 3 komplett verschiedenen Arenen (`schatz_kontrolliert`, `garde_loyal`, `kirche_segen`).
+3. **R5 → R6:** Kirchensegen dämpft Verrat; Garde-Kontrolle hält die Unruhe im Zaum.
+4. **R6 → R7:** Die Konzil-Abstimmung prüft alle Stimm-Pakte & Thron-Bündnisse → Bruch führt zu `r7a_gestuerztes_edikt`, Treue zu `r7b_goldener_kompromiss`.
+5. **R7/R8 → R9:** Ein gewagter Schatten-Coup in R7/R8 treibt das Reich in `r8a_klingen_burghof` und stellt in R9 die Entscheidung *Notfrieden vs. Machtprobe*.
+6. **R10 → Finale:** Vollständige öffentliche **Pakt- & Stimm-Chronik**: Alle Angebote, gehaltenen Bündnisse, offenen Kündigungen, Verrate und Einfluss-Einsätze kommen ans Licht!
 
 ---
 
-## 5. Enden (5 echte Macht-Ausgänge, mehrere Gewinner möglich!)
+## 5. Enden-Reihenfolge (strikt von oben nach unten geprüft, inkl. `fallback`)
 
-| Ende | ID | Bedingung | Wer gewinnt? |
+| Priorität | Ende (`id`) | Exakte Bedingung | Gewinner & Belohnung |
 |---|---|---|---|
-| **1. Doppelkrone (Das siegreiche Bündnis)** | `doppelkrone` | Meistgewählter Krönungs-Kandidat in R10 hat einen **intakten, gehaltenen Pakt** mit einem Partner + *Unruhe < 75*. | **Beide Bündnispartner gewinnen gemeinsam!** (+80 Punkte beide) |
-| **2. Alleinherrschaft auf dem Eisenthron** | `alleinherrschaft` | Ein Haus gewinnt die R10-Abstimmung eindeutig (mit Einfluss-Übergewicht) ohne intakten Thron-Pakt + *Unruhe < 75*. | **Dieses eine Haus** (+90 Punkte) + wer sein persönliches Ziel erfüllt. |
-| **3. Der Stabile Kronrat** | `stabiler_kronrat` | Patt in R10 ODER Abstimmung für den Rat bei *Reichsstabilität ≥ 65* und *Unruhe < 50*. | **Alle Häuser ohne gebrochenen Pakt** gewinnen gemeinsam (+65 Punkte)! |
-| **4. Schattenregentschaft** | `schattenregentschaft` | Ein Haus mit ≥ 1 gebrochenem Pakt erreicht den höchsten Einfluss am Tisch, obwohl ein anderes Haus symbolisch gekrönt wird. | **Das einflussreichste Schattenhaus** (+85 Punkte) und der formale Regent (+40). |
-| **5. Bürgerkrieg auf Burg Rabenstein** | `buergerkrieg` | *Unruhe ≥ 75* ODER *Reichsstabilität ≤ 20* in R10. | **Niemand regiert** (Fallback-Ende; Häuser, die ihr Sonderziel trotzdem erreicht haben, retten Ehrenpunkte). |
+| **1** | **Bürgerkrieg auf Burg Rabenstein** (`buergerkrieg`) | `unruhe >= 75` ODER `stabilitaet <= 20` | **Niemand regiert** (`winnerAllegiance: "none"`, +15 Ehrenpunkte alle; persönliche Ziele ohne Bürgerkriegs-Klausel können noch Bonus retten). *Krise schlägt Politik!* |
+| **2** | **Doppelkrone — Das siegreiche Bündnis** (`doppelkrone`) | Eindeutiger R10-Sieger (inkl. Einfluss-Tiebreak) hat ein **intaktes Thron-Bündnis** mit einem Partner, der ihn in R10 gewählt hat (`topVotedHasIntactAlliance: true`). | **Beide Bündnispartner gewinnen gemeinsam!** (+85 Punkte beide) |
+| **3** | **Schattenregentschaft** (`schattenregentschaft`) | Ein Haus mit `brokenPactsGiven >= 1` hat **≥ 7 Einfluss** UND **strikt mehr Einfluss** als der R10-Sieger (`shadowHouseWins: true`). | **Das mächtigste Schattenhaus** (+85 Punkte) lenkt die Puppenkrone; der formale R10-Sieger erhält +35 Punkte. |
+| **4** | **Alleinherrschaft auf dem Eisenthron** (`alleinherrschaft`) | Eindeutiger R10-Sieger (inkl. Einfluss-Tiebreak), ohne intaktes Thron-Bündnis (`hasUniqueTopVoted: true`). | **Dieses eine Haus** (+90 Punkte) regiert allein. |
+| **5 (Fallback)** | **Der Stabile Kronrat** (`stabiler_kronrat`) | **Bedingungsloses Fallback** (greift bei vollständigem Patt in R10 oder fehlenden Stimmen bei stabiler Lage). | **Alle Häuser mit `brokenPactsGiven === 0`** gewinnen gemeinsam (+70 Punkte); haben alle mindestens 1 Pakt gebrochen, regiert ein Not-Konzil (+30 Punkte alle). |
 
 ---
 
 ## 6. Tempo-Plan & Textlängen (Apple 1.4.3 & Handy-Lesbarkeit)
 
-- **Textlängen:** Deutlich kürzer als beim Express!
-  - `publicNarrative`: **50–90 Wörter** (~15–20 Sek. laut vorlesbar in einer lauten Partyrunde)
-  - `resolutionText`: **30–60 Wörter**
+- **Textlängen (streng geprüft durch `strictText: true`):**
+  - `publicNarrative`: **50–90 Wörter** (~15 Sek. Vorlesezeit am lauten Partytisch)
+  - `resolutionText`: **28–65 Wörter**
   - `secretText`: **15–45 Wörter**
-- **Gesamtdauer:** ~30–35 Min (Setup 3 Min + 10 Runden à ~2,5–3 Min inkl. 45–90 Sek. offenem Verhandeln & geheimem Pakt-Klick + 3 Min Enthüllung aller Pakte & Verrate).
-- **Apple 1.4.3:** Jeder Hof-Hook (z. B. *„Trinkspruch auf die Krone“*, *„Versprechen vor dem Rat“*, *„Schweigeschwur“*) verlangt max. 1 Schluck (Wasser zählt genauso), erlaubt immer Joker **und** eine gleichwertige rhetorische Spiel-Alternative (z. B. *„Ein anderes Haus öffentlich loben oder warnen“*). Keine Belohnung für Trinkmenge/Tempo, nichts Sexuelles, keine drastische Gewalt.
+- **Gesamtdauer:** ~28–35 Min (Setup 3 Min + 10 knackige Runden; Pakt-Interaktion nur in R2, R4, R7).
+- **Apple 1.4.3:** Jeder Hof-Hook verlangt max. 1 Schluck (Wasser zählt genauso), erlaubt immer Joker **und** eine gleichwertige rhetorische Alternative (z. B. *„Ein anderes Haus öffentlich loben oder herausfordern“*). Keine Belohnung für Menge/Tempo, nichts Sexuelles, keine drastische Gewalt.
 
 ---
 
 ## 7. Beispiel-Transkript (Runde 1–3, 4 Spieler)
 
 > **Runde 1 — „Der leere Thron“**
-> *Öffentlich (64 Wörter):* „König Aldric starb heute Nacht ohne Testament. Im Thronsaal von Burg Rabenstein flackern die Fackeln über der leeren Krone. Hauptmann Garret riegelt die Tore ab, während Schatzmeisterin Klara nervös die leeren Kriegskassen meldet. Bis Mitternacht bestimmt der Kronrat, wer das Reich lenkt. Niemand hat allein genug Stimmen — sucht Verbündete, bevor andere euch zuvorkommen.“
-> - **Am Tisch:** Anna (*Nordwall*, 3 Einfluss) blickt zu David (*Silberquell*, 3 Einfluss): *„Wir brauchen zuerst Ruhe am Tor!“* Ben (*Goldbach*, 3 Einfluss) lacht: *„Ohne mein Gold zahlt Garret nicht mal die Wachen.“*
-> - **Wahl:** Mehrheit wählt *„Vorläufige Ordnung ausrufen“* (Stabilität +10). Alle nutzen den Hof-Hook (*„Ein Haus öffentlich benennen, dem man vorerst vertraut“* oder 1 Schluck / Joker → +1 Einfluss).
+> *Öffentlich (62 Wörter):* „König Aldric starb heute Nacht ohne Testament. Im Thronsaal von Burg Rabenstein flackern die Fackeln über der leeren Krone. Hauptmann Garret riegelt die Tore ab, während Schatzmeisterin Klara nervös die leeren Kriegskassen meldet. Bis Mitternacht bestimmt der Kronrat, wer das Reich lenkt. Niemand darf sich am Ende selbst wählen — sucht Verbündete, bevor andere euch zuvorkommen.“
+> - **Am Tisch:** Kurze Eröffnungsrunde ohne Pakt-Klicks; alle stimmen ab, ob der Rat ruhig beginnt oder sofort Druck macht.
 >
-> **Runde 2 — „Nacht der Boten“**
-> *Öffentlich (58 Wörter):* „Im Kerzenschein ziehen sich die Häuser in die Nischen zurück. Jetzt fallen die ersten leisen Absprachen: Wer stützt wen in der ersten Ratsabstimmung? Gleichzeitig drängen zwei Anträge auf den Tisch — Hauptmann Garret fordert ein strenges Notstandsgesetz, während die Kaufleute auf Handelsfreiheit pochen. Wofür euer Rat stimmt, entscheidet den ersten Machthebel.“
-> - **Geheime Pakte (nur auf den Handys!):**
->   - Anna (*Nordwall*) bietet David (*Silberquell*) einen geheimen Stimm-Pakt an → David **nimmt an**.
->   - Clara (*Rabenfels*) bietet Ben (*Goldbach*) ebenfalls einen geheimen Pakt an → Ben **nimmt an**!
-> - **Wahl:** Mehrheit wählt *„Zuerst über das Notstandsgesetz abstimmen“* → Graph verzweigt zu **`r3a_notstandsgesetz`**.
+> **Runde 2 — „Nacht der Boten“ *(Pakt-Runde 1)***
+> - **Am Tisch & geheim:** Anna (*Nordwall*) bietet David (*Silberquell*) ein **Thron-Bündnis** an → David nimmt an. Clara (*Rabenfels*) bietet Ben (*Goldbach*) einen **Stimm-Pakt** für R3 an → Ben nimmt an.
+> - **Wahl:** Mehrheit wählt das *Notstandsgesetz* als ersten Tagesordnungspunkt → `r3a_notstandsgesetz`.
 >
-> **Runde 3 — „Ratsabstimmung: Das Notstandsgesetz“**
-> - **Diskussion am Tisch:** Anna & David versprechen laut, für Ordnung zu stimmen. Ben fragt Clara laut: *„Wir stimmen dagegen, abgemacht?“* Clara nickt scheinheilig — und tippt auf ihrem Handy **heimlich auf „Dafür“ + 1 Einfluss**!
-> - **Auflösung:** Das Gesetz geht durch! **Anna & David** haben ihren Pakt gehalten (+2 Einfluss beide). Auf Bens Handy erscheint privat: **„Clara (Haus Rabenfels) hat euren Pakt in Runde 3 gebrochen!“** Ben ruft empört über den Tisch: *„Verräterin!“* — und in Runde 4 steht als öffentlicher Rückbezug: *„Ein geheimer Pakt wurde in der ersten Abstimmung gebrochen — der Hof flüstert über Wortbruch!“*
+> **Runde 3 — „Ratsabstimmung: Das Notstandsgesetz“ *(council_vote)***
+> - **Verhandlung am Tisch:** Ben fragt Clara: *„Wir stimmen dagegen, abgemacht?“* Clara lächelt — und tippt heimlich **„Dafür“ + 1 Einfluss**!
+> - **Auflösung:** Das Gesetz passiert den Rat! **Anna & David** bleiben intakt (+2 Einfluss beide). **Clara** bricht ihren Stimm-Pakt mit Ben (+3 Einfluss für Clara, −1 für Ben, Hof-Unruhe +10). Auf Bens Handy erscheint privat: *„Clara (Haus Rabenfels) hat euren Stimm-Pakt gebrochen!“* — Ben deckt es laut am Tisch auf, und in Runde 4 startet `r4a_belagerte_kanzlei` mit einem direkten Rückbezug!
 
 ---
 
 ## 8. Konkreter Engine-Bedarf für `court_treason_v3`
 
-Damit `murder_express_v3` **unverändert** bleibt und `court_treason_v3` sauber auf derselben v3-Engine läuft, brauchen wir folgende gezielte Erweiterungen:
-
-1. **Optionaler Story-Modus `story.mechanics` (z. B. `mode: "intrigue"`):**
-   - Deaktiviert `manifestTraits` / `murderer`-Zwang (kein Mörder nötig!).
-   - Aktiviert **Einfluss pro Spieler (`playerInfluence`, Start z. B. 3, Bereich 0–12)** — privat exakt sichtbar, für andere nur als 4-Stufen-Label (*Schwach / Etabliert / Mächtig / Dominierend*).
-2. **Pakt-System (`actionType: "offer_pact" | "respond_pact"`):**
-   - Maximal 1 Pakt-Angebot pro Spieler und Runde; maximal 2 aktive Pakte pro Spieler.
-   - Pakte sind strikt privat (`graphPrivate.pacts`: eingehende Angebote, aktive Pakte, gehaltene/gebrochene Historie). **Kein Leak** an Unbeteiligte (Tests!).
-   - In Abstimmungsrunden (`council_vote` / markierte Knoten) prüft `resolveNode` automatisch gehaltene vs. gebrochene Pakte, verteilt Einfluss-Boni/Strafen, setzt ggf. globales Flag `pakt_gebrochen` + Rückbezug-Text und protokolliert alles fürs Finale.
-3. **Neuer Interaktionsmodus `council_vote` (Ratsabstimmung mit Einfluss-Einsatz):**
-   - Spieler wählen geheim eine Option (oder in R10 einen Spieler als Thronkandidaten) **und optional `spendInfluence: 0 | 1 | 2`**.
-   - Stimmgewicht = `1 + spendInfluence`. In der Auszählung erscheinen Gesamtzahlen, nicht wer heimlich wie gestimmt hat — erst im Finale wird das Abstimmungs- & Pakt-Dossier gelüftet!
-4. **Mehrere Gewinner (`winnerPlayerIds` / `multiWinner` im Finale):**
-   - Endings unterstützen Bedingungen wie `topVotedHasIntactPact`, `anyPactBroken`, `minInfluence` sowie Auswertung von `winners: "topVotedAndPactPartner" | "noBrokenPacts" | "highestInfluence"`.
-5. **Angepasste Textlängen-Grenzen (Story-konfigurierbar oder `50–130` für `publicNarrative`):**
-   - Vorschlag: `TEXT_LIMITS` erlaubt künftig `publicNarrative: [50, 130]`, `resolutionText: [28, 75]`, `secretText: [15, 55]` (und optional per Story strenger, z. B. `max: 90` für die beiden neuen Stories). Dadurch bleibt `murder_express_v3` (70–95 Wörter) 100 % grün, und die neuen Stories erreichen die gewünschten knackigen **50–90 Wörter**!
-6. **Die drei Gesetze (Bewertung):**
-   - Gesetz 1 (10 Runden) & Gesetz 2 (1 Ast pro Runde) bleiben beim Königshof **100 % unverändert**.
-   - Gesetz 3 (Rundenbudget): Erweiterung um konfigurierbare Story-Variablen (`stabilitaet`, `unruhe`, jeweils Budget −15…+20, Bereich 0–100), sodass der Validator alle Variablen jeder Story mit festen Rundenbudgets prüft.
-7. **Client-UI (`StoryGameShell.tsx` & `StoryNotebookModal.tsx`):**
-   - Bei `mode: "intrigue"` zeigt der Client statt „Bordkarten“ und „Beweislage“ die **Einfluss-Leiste**, den **Pakt-Tab** (Pakte anbieten / annehmen / gehaltene & gebrochene Pakte sehen) sowie den **Einfluss-Regler (0 / +1 / +2 Stimmen)** bei Ratsabstimmungen.
-   - Express-Anzeigen (Bordkarten, Detektiv-Beweislage) werden im Königshof ausgeblendet.
+1. **`story.mechanics` (`mode: "intrigue"`):**
+   - Deaktiviert `manifestTraits`/`murderer`-Pflicht.
+   - Aktiviert `playerInfluence` (Start `3`, Grenzen `0–12`), `pactRounds: [2, 4, 7]`, konfigurierbare `variableBudgets` (`stabilitaet`, `unruhe`) und `textLimits` (`publicNarrative: [50, 90]`, `resolutionText: [28, 65]`, `secretText: [15, 45]`).
+2. **Pakt-Aktionen (`offer_pact`, `respond_pact`, `cancel_pact`):**
+   - Nur in `pactRounds` erlaubt (sonst `409 PACT_ROUND_CLOSED`).
+   - Max. 1 Angebot/Runde/Spieler, max. 2 aktive Pakte, max. 1 aktives Thron-Bündnis.
+   - Strikt privat (`graphPrivate.pacts`), kein Leak an Dritte!
+3. **Interaktionsmodus `council_vote`:**
+   - Geheime Wahl (`choiceId` ODER in R10 `targetPlayerId` mit `noSelfVote: true`) + `spendInfluence: 0 | 1 | 2`.
+   - Automatische Auswertung aller Stimm-Pakte & Thron-Bündnisse bei `resolveNode` + private Bruch-Benachrichtigungen.
+4. **Multi-Gewinner-Finale & Pakt-Dossier:**
+   - `winnerPlayerIds`, `winnerNames`, `pactChronicle` im Finale-Objekt; feste Enden-Priorität inkl. bedingungslosem `fallback`.
+5. **Client (`StoryGameShell.tsx` & `StoryNotebookModal.tsx`):**
+   - Zeigt bei `mode: "intrigue"` Einfluss-Leiste, Hof-Barometer (Stabilität & Unruhe), Pakt-Tab (nur in Pakt-Runden schreibbar, sonst Übersicht) und Einfluss-Regler (`0 / +1 / +2`) bei Ratsabstimmungen; blendet Express-Bordkarten aus.
