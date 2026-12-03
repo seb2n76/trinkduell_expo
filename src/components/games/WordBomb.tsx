@@ -3,7 +3,8 @@ import { View, Text, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { triggerHaptic } from "@/services/haptics";
 import { GameShell, GameButton } from "./GameShell";
-import { WORD_BOMB_CATEGORIES, pickRandom } from "@/games/content";
+import { WORD_BOMB_CATEGORIES } from "@/games/content";
+import { drawCard } from "@/games/decks";
 import { useNightSession } from "@/games/session";
 import { useThemeColors } from "@/services/theme";
 
@@ -30,7 +31,7 @@ export function WordBomb({
 }) {
   const c = useThemeColors();
   const session = useNightSession();
-  const [category, setCategory] = useState(() => pickRandom(WORD_BOMB_CATEGORIES));
+  const [category, setCategory] = useState(() => drawCard("wordbomb", WORD_BOMB_CATEGORIES));
   const [status, setStatus] = useState<"ready" | "running" | "exploded" | "duell" | "sieger">(
     "ready"
   );
@@ -96,13 +97,13 @@ export function WordBomb({
       setStatus("duell");
     } else {
       setStatus("ready");
-      setCategory(pickRandom(WORD_BOMB_CATEGORIES, category));
+      setCategory(drawCard("wordbomb", WORD_BOMB_CATEGORIES));
     }
   };
 
   const nextRound = () => {
     clear();
-    setCategory(pickRandom(WORD_BOMB_CATEGORIES, category));
+    setCategory(drawCard("wordbomb", WORD_BOMB_CATEGORIES));
     setStatus("ready");
     setHalter(null);
   };
@@ -112,7 +113,7 @@ export function WordBomb({
     setRaus([]);
     setSieger(null);
     setHalter(null);
-    setCategory(pickRandom(WORD_BOMB_CATEGORIES, category));
+    setCategory(drawCard("wordbomb", WORD_BOMB_CATEGORIES));
     setStatus("ready");
   };
 

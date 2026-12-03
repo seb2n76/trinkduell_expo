@@ -3,12 +3,20 @@ import { View, Text, TouchableOpacity, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { triggerHaptic } from "@/services/haptics";
 import { GameShell, PromptCard, GameButton } from "./GameShell";
-import { Intensity, NEVER_HAVE_I_EVER, pickRandom } from "@/games/content";
+import { Intensity, NEVER_HAVE_I_EVER } from "@/games/content";
+import { addTally, cardsLeft, drawCard, getTally, resetTally } from "@/games/decks";
 import { useNightSession } from "@/games/session";
 import { useThemeColors } from "@/services/theme";
 
 // Kennfarbe des Spiels — Identitaet, kein semantischer UI-Ton.
 const ACCENT = "#38bdf8";
+
+const TALLY_KEY = "nhie";
+const deckKey = (level: Intensity) => `nhie:${level}`;
+function draw(level: Intensity) {
+  const text = drawCard(deckKey(level), NEVER_HAVE_I_EVER[level]);
+  return { text, left: cardsLeft(deckKey(level), NEVER_HAVE_I_EVER[level]) };
+}
 
 /**
  * „Ich hab noch nie" mit Minderheitswertung.
@@ -21,6 +29,11 @@ const ACCENT = "#38bdf8";
  * die Geschichte und kassiert den vollen Punktwert; ist die Mehrheit dabei,
  * ist es eben nichts Besonderes. Jedes Geständnis landet im Dossier und kann
  * später wieder auftauchen.
+ *
+ * Karten kommen aus einem gemischten Stapel je Stufe: keine Wiederholung,
+ * bevor nicht alle einmal dran waren. Dazu zählt die Runde mit, wer wie oft
+ * trinken musste — Schluck oder Wasser, die App unterscheidet das bewusst
+ * nicht und belohnt keine Menge.
  */
 export function NeverHaveIEver({
   onCancel,
@@ -32,20 +45,26 @@ export function NeverHaveIEver({
   const c = useThemeColors();
   const session = useNightSession();
   const [intensity, setIntensity] = useState<Intensity>("party");
-  const [prompt, setPrompt] = useState(() => pickRandom(NEVER_HAVE_I_EVER.party));
+  // Karte und Restzahl werden gemeinsam beim Ziehen festgehalten, nicht im
+  // Render aus dem Stapel gelesen.
+  const [card, setCard] = useState(() => draw("party"));
+  const prompt = card.text;
   const [round, setRound] = useState(1);
   const [tapped, setTapped] = useState<string[]>([]);
   const [revealed, setRevealed] = useState(false);
+  const [tally, setTally] = useState<Record<string, number>>(() => getTally(TALLY_KEY));
+  const [showStats, setShowStats] = useState(false);
 
   const players = session?.players || [];
   const hatRunde = session?.active && players.length >= 2;
 
   const alleine = tapped.length === 1;
   const mehrheit = tapped.length > players.length / 2;
+  const left = card.left;
 
   const next = (level: Intensity = intensity) => {
     triggerHaptic("medium");
-    setPrompt(pickRandom(NEVER_HAVE_I_EVER[level], prompt));
+    setCard(draw(level));
     setRound((r) => r + 1);
     setTapped([]);
     setRevealed(false);
@@ -53,7 +72,7 @@ export function NeverHaveIEver({
 
   const changeIntensity = (level: Intensity) => {
     setIntensity(level);
-    setPrompt(pickRandom(NEVER_HAVE_I_EVER[level], prompt));
+    setCard(draw(level));
     setTapped([]);
     setRevealed(false);
   };
@@ -67,6 +86,8 @@ export function NeverHaveIEver({
   const reveal = () => {
     triggerHaptic("success");
     setRevealed(true);
+    // Wer es getan hat, trinkt — Schluck oder Wasser, gezählt wird gleich.
+    if (tapped.length > 0) setTally(addTally(TALLY_KEY, tapped));
     if (!session) return;
 
     // Alleine dastehen ist die Pointe des Spiels — und wird entsprechend
@@ -87,6 +108,11 @@ export function NeverHaveIEver({
     session.countRound();
   };
 
+  const stats = players
+    .map((p) => ({ id: p.id, name: p.name, n: tally[p.id] || 0 }))
+    .sort((a, b) => b.n - a.n);
+  const maxN = Math.max(1, ...stats.map((s) => s.n));
+
   return (
     <GameShell
       title="Ich hab noch nie"
@@ -96,8 +122,8 @@ export function NeverHaveIEver({
       intensity={intensity}
       onIntensityChange={changeIntensity}
     >
-      <Text className="text-content-faint text-[10px] font-black uppercase tracking-widest text-center mb-2">
-        Runde {round}
+      <Text className="text-content-muted text-xs font-semibold text-center mb-2">
+        Runde {round} · noch {left} neue Karten auf dieser Stufe
       </Text>
 
       {!hatRunde ? (
@@ -118,15 +144,15 @@ export function NeverHaveIEver({
       ) : (
         <>
           <View
-            style={{ borderColor: ACCENT }}
+            style={{ borderColor: c.ink }}
             className="bg-surface border-2 rounded-3xl p-5 mb-4"
           >
-            <Text className="text-content text-base font-black text-center leading-relaxed">
+            <Text className="text-content text-lg font-display text-center leading-relaxed">
               Ich hab noch nie {prompt}
             </Text>
           </View>
 
-          <Text className="text-content-faint text-[10px] font-black uppercase tracking-widest text-center mb-3">
+          <Text className="text-content-muted text-xs font-semibold text-center mb-3">
             {revealed
               ? alleine
                 ? "Ganz allein — erzähl!"
@@ -145,16 +171,16 @@ export function NeverHaveIEver({
                     key={p.id}
                     onPress={() => toggle(p.id)}
                     disabled={revealed}
-                    style={dabei ? { borderColor: ACCENT } : undefined}
-                    className={`flex-row items-center justify-between p-3 rounded-2xl border ${
-                      dabei ? "bg-accent/10" : "bg-surface border-line"
+                    style={{ borderColor: dabei ? c.ink : undefined, borderWidth: dabei ? 2 : 1 }}
+                    className={`flex-row items-center justify-between p-3 rounded-2xl ${
+                      dabei ? "bg-sticker-sky" : "bg-surface border-line"
                     }`}
                   >
-                    <Text className="text-content text-xs font-black">{p.name}</Text>
+                    <Text className="text-content text-sm font-semibold">{p.name}</Text>
                     {dabei ? (
-                      <Ionicons name="checkmark-circle" size={18} color={ACCENT} />
+                      <Ionicons name="checkmark-circle" size={20} color={c.ink} />
                     ) : (
-                      <Ionicons name="ellipse-outline" size={18} color={c.contentFaint} />
+                      <Ionicons name="ellipse-outline" size={20} color={c.contentFaint} />
                     )}
                   </TouchableOpacity>
                 );
@@ -163,13 +189,56 @@ export function NeverHaveIEver({
 
             {revealed && (
               <View className="bg-surface border border-line rounded-2xl p-3.5 mt-4">
-                <Text className="text-content-faint text-[11px] font-medium leading-relaxed">
+                <Text className="text-content-muted text-xs leading-relaxed">
                   {tapped.length === 0
                     ? "Niemand? Dann trinkt, wer lügt."
                     : alleine
-                      ? "Alleiniges Geständnis: volle Punktzahl — dafür will die Runde jetzt die ganze Geschichte hören. Wer nicht erzählen will, nimmt stattdessen einen Schluck."
-                      : "Alle, die getippt haben, nehmen einen Schluck — oder eben nicht. Wasser zählt genauso."}
+                      ? "Alleiniges Geständnis: Schluck (oder Wasser), volle Punktzahl — und die Runde will jetzt die ganze Geschichte hören."
+                      : "Alle, die getippt haben, nehmen einen Schluck — Wasser zählt genauso."}
                 </Text>
+              </View>
+            )}
+
+            {/* Schluck-Statistik: wer musste wie oft? */}
+            <TouchableOpacity
+              onPress={() => setShowStats((s) => !s)}
+              className="flex-row items-center justify-between mt-4 py-2"
+            >
+              <Text className="text-content text-sm font-semibold">
+                Wer musste wie oft trinken?
+              </Text>
+              <Ionicons name={showStats ? "chevron-up" : "chevron-down"} size={18} color={c.contentMuted} />
+            </TouchableOpacity>
+            {showStats && (
+              <View className="bg-surface border border-line rounded-2xl p-3.5 gap-2.5">
+                {stats.map((s) => (
+                  <View key={s.id}>
+                    <View className="flex-row justify-between mb-1">
+                      <Text className="text-content text-xs font-semibold">{s.name}</Text>
+                      <Text className="text-content-muted text-xs">
+                        {s.n === 1 ? "1-mal" : `${s.n}-mal`}
+                      </Text>
+                    </View>
+                    <View className="h-2.5 rounded-full bg-surface-alt overflow-hidden">
+                      <View
+                        style={{ width: `${(s.n / maxN) * 100}%`, backgroundColor: ACCENT }}
+                        className="h-full rounded-full"
+                      />
+                    </View>
+                  </View>
+                ))}
+                <Text className="text-content-faint text-xs leading-relaxed mt-1">
+                  {"Gezählt wird jedes „Hab ich schon“ — ob Schluck oder Wasser, ist egal."}
+                </Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    resetTally(TALLY_KEY);
+                    setTally({});
+                  }}
+                  className="self-start py-1"
+                >
+                  <Text className="text-accent-2-ink text-xs font-semibold">Zurücksetzen</Text>
+                </TouchableOpacity>
               </View>
             )}
             <View className="h-4" />
