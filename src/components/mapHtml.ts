@@ -5,8 +5,8 @@ export interface MapMarker extends MapCoordinate {
 }
 
 const MARKER_COLORS: Record<MapMarker["relation"], string> = {
-  self: "#22d3ee",
-  friend: "#d946ef",
+  self: "#F54E2A",
+  friend: "#3D5AFE",
 };
 
 /**
@@ -31,9 +31,11 @@ function escapeHtml(value: string): string {
  * the map looks and behaves the same everywhere and there's only one place
  * to change its styling.
  *
- * Tiles: CARTO "Dark Matter" — OpenStreetMap data, already dark-styled, no
- * API key required. Attribution for both OSM and CARTO is mandatory under
- * their terms and is rendered by Leaflet itself (bottom right).
+ * Tiles: OpenStreetMap standard tiles, no API key required. (CARTO's
+ * basemaps used to work keyless but now only serve an "API KEY REQUIRED"
+ * placeholder.) OSM attribution is mandatory under the tile usage policy and
+ * is rendered by Leaflet itself (bottom right). Colours follow the
+ * Party-Sticker palette in docs/DESIGN.md.
  */
 export function buildMapHtml(markers: MapMarker[], userLocation: { latitude: number; longitude: number } | null): string {
   // Center on the user, else the newest marker, else Munich as a neutral
@@ -66,25 +68,25 @@ export function buildMapHtml(markers: MapMarker[], userLocation: { latitude: num
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
-  html, body, #map { height: 100%; margin: 0; padding: 0; background: #020617; }
-  .leaflet-container { background: #020617; font-family: -apple-system, Segoe UI, Roboto, sans-serif; }
+  html, body, #map { height: 100%; margin: 0; padding: 0; background: #FFF6E5; }
+  .leaflet-container { background: #FFF6E5; font-family: -apple-system, Segoe UI, Roboto, sans-serif; }
   .leaflet-control-attribution {
-    background: rgba(2,6,23,0.8) !important;
-    color: #64748b !important;
-    font-size: 9px !important;
+    background: rgba(255,246,229,0.9) !important;
+    color: #4D4740 !important;
+    font-size: 11px !important;
   }
-  .leaflet-control-attribution a { color: #22d3ee !important; }
+  .leaflet-control-attribution a { color: #2641D4 !important; }
   .leaflet-popup-content-wrapper {
-    background: #0f172a; color: #fff; border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    background: #FFFFFF; color: #1B1A17; border: 2px solid #1B1A17;
+    border-radius: 12px; box-shadow: 3px 3px 0 #1B1A17;
   }
-  .leaflet-popup-tip { background: #0f172a; }
-  .td-popup-name { font-weight: 900; font-size: 12px; margin-bottom: 2px; }
-  .td-popup-drink { font-size: 11px; color: #cbd5e1; }
-  .td-popup-time { font-size: 9px; color: #64748b; margin-top: 4px; }
+  .leaflet-popup-tip { background: #FFFFFF; border: 2px solid #1B1A17; }
+  .td-popup-name { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
+  .td-popup-drink { font-size: 13px; color: #1B1A17; }
+  .td-popup-time { font-size: 12px; color: #4D4740; margin-top: 4px; }
   .td-pin {
     width: 18px; height: 18px; border-radius: 50%;
-    border: 2px solid #020617; box-shadow: 0 0 0 2px currentColor, 0 0 12px currentColor;
+    border: 2px solid #1B1A17; box-shadow: 2px 2px 0 #1B1A17;
   }
 </style>
 </head>
@@ -96,9 +98,8 @@ export function buildMapHtml(markers: MapMarker[], userLocation: { latitude: num
 
   L.control.zoom({ position: 'topright' }).addTo(map);
 
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    subdomains: 'abcd',
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende',
     maxZoom: 19
   }).addTo(map);
 
@@ -116,7 +117,7 @@ export function buildMapHtml(markers: MapMarker[], userLocation: { latitude: num
     L.marker([m.lat, m.lng], { icon: icon })
       .addTo(map)
       .bindPopup(
-        '<div class="td-popup-name" style="color:' + m.color + '">' + m.username + '</div>' +
+        '<div class="td-popup-name">' + m.username + '</div>' +
         '<div class="td-popup-drink">' + m.drink + '</div>' +
         '<div class="td-popup-time">' + m.time + ' Uhr</div>'
       );

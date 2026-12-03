@@ -4,7 +4,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { triggerHaptic } from "@/services/haptics";
 import { Avatar } from "@/components/Avatar";
 import { GameShell, GameButton } from "./GameShell";
-import { Intensity, WHO_WOULD_RATHER, pickRandom } from "@/games/content";
+import { Intensity, WHO_WOULD_RATHER } from "@/games/content";
+import { drawCard } from "@/games/decks";
 import { useNightSession } from "@/games/session";
 import { useThemeColors } from "@/services/theme";
 
@@ -42,7 +43,7 @@ export function WhoWouldRather({
   const c = useThemeColors();
   const session = useNightSession();
   const [intensity, setIntensity] = useState<Intensity>("party");
-  const [prompt, setPrompt] = useState(() => pickRandom(WHO_WOULD_RATHER.party));
+  const [prompt, setPrompt] = useState(() => drawCard("wwr:party", WHO_WOULD_RATHER.party));
   const [votes, setVotes] = useState<Record<string, number>>({});
   const [phase, setPhase] = useState<Phase>("tippen");
   const [tipps, setTipps] = useState<Record<string, string>>({});
@@ -108,7 +109,7 @@ export function WhoWouldRather({
 
   const nextRound = (level: Intensity = intensity) => {
     triggerHaptic("medium");
-    setPrompt(pickRandom(WHO_WOULD_RATHER[level], prompt));
+    setPrompt(drawCard(`wwr:${level}`, WHO_WOULD_RATHER[level]));
     setVotes({});
     setTipps({});
     setAngeklagt(null);
