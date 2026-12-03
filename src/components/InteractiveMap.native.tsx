@@ -6,6 +6,8 @@ import { User, MapCoordinate } from "@/services/mockData";
 import { buildMapHtml, MapMarker } from "./mapHtml";
 import { useThemeColors } from "@/services/theme";
 
+const MAP_BASE_URL = "https://trinkduell.com/";
+
 interface InteractiveMapProps {
   mapItems: MapCoordinate[];
   currentUser: User | null;
@@ -38,10 +40,14 @@ export default function InteractiveMap({
     <View className="flex-1 bg-bg border border-line rounded-3xl overflow-hidden relative min-h-[450px]">
       <WebView
         originWhitelist={["*"]}
-        source={{ html }}
+        // baseUrl gibt den Kachel-Anfragen einen Referer — OpenStreetMap
+        // blockiert Tile-Requests ohne Referer/User-Agent (Tile Usage Policy).
+        source={{ html, baseUrl: MAP_BASE_URL }}
         style={{ flex: 1, backgroundColor: c.bg }}
         // The map is display-only; no reason to let it navigate anywhere.
-        onShouldStartLoadWithRequest={(request) => request.url === "about:blank"}
+        onShouldStartLoadWithRequest={(request) =>
+          request.url === "about:blank" || request.url === MAP_BASE_URL
+        }
         javaScriptEnabled
         domStorageEnabled={false}
       />
