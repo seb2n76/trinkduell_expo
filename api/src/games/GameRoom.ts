@@ -13,6 +13,7 @@
 import type { Env } from "../types";
 import * as storyEngine from "./storyEngine";
 import * as storyGraph from "./storyGraph";
+import * as slfEngine from "./slfEngine";
 import { randomHex } from "../validation";
 import {
   awardGamePoints,
@@ -67,8 +68,9 @@ interface RoomState {
   revision: number;
   players: RoomPlayer[];
   gameState: {
-    format?: "graph";
+    format?: "graph" | "slf";
     graph?: any;
+    slf?: slfEngine.SlfState | null;
     storyLog: string[];
     act: number;
     phase: RoomPhase | null;
@@ -109,9 +111,10 @@ function newPlayer(params: {
   };
 }
 
-function freshGameState(): RoomState["gameState"] {
+function freshGameState(format: "graph" | "slf" = "graph"): RoomState["gameState"] {
   return {
-    format: "graph",
+    format,
+    slf: format === "slf" ? slfEngine.createSlfState() : null,
     storyLog: [],
     act: 1,
     phase: null,
@@ -119,7 +122,16 @@ function freshGameState(): RoomState["gameState"] {
   };
 }
 
+function isSlfRoom(room: RoomState): boolean {
+  return room.gameId === slfEngine.SLF_GAME_ID || room.gameState.format === "slf";
+}
+
 function everyoneSubmitted(room: RoomState, kind: string): boolean {
+  if (isSlfRoom(room)) {
+    const slf = room.gameState.slf;
+    if (!slf || kind !== "review") return false;
+    return slfEngine.allCategoryVotesCast(slf, room.players);
+  }
   if (!room.gameState.graph) return false;
   if (kind !== "choice" && kind !== "vote") return false;
   if (room.players.length === 0) return false;
@@ -135,7 +147,10 @@ function isPlayerVoteView(view: any): boolean {
 function sanitizeRoomForPlayer(room: RoomState, requestingPlayerId: string | null) {
   const isHost = room.hostId === requestingPlayerId;
   const isFinale = room.status === "finale";
-  const gs = room.gameState.graph || null;
+  const slfMode = isSlfRoom(room);
+  const gs = slfMode ? null : room.gameState.graph || null;
+  const slf = slfMode ? room.gameState.slf || null : null;
+  const phaseKind = room.gameState.phase ? room.gameState.phase.kind : null;
 
   const sanitizedPlayers = room.players.map((p) => {
     const isSelf = p.id === requestingPlayerId;
@@ -149,7 +164,9 @@ function sanitizeRoomForPlayer(room: RoomState, requestingPlayerId: string | nul
       sipsTaken: p.sipsTaken,
       hasSubmittedAction: !!p.submittedAction,
       eliminated: !!p.eliminated,
-      hasChosen: Boolean(gs && gs.submissions && gs.submissions[p.id]),
+      hasChosen: slfMode
+        ? Boolean(slf && slf.submittedAt && slf.submittedAt[p.id])
+        : Boolean(gs && gs.submissions && gs.submissions[p.id]),
       roleId: isSelf || isFinale ? p.roleId || null : null,
       role: isSelf || isFinale ? p.role : null,
       allegiance: isSelf || isFinale ? p.allegiance : null,
@@ -158,8 +175,12 @@ function sanitizeRoomForPlayer(room: RoomState, requestingPlayerId: string | nul
     };
   });
 
-  const subCount = gs ? Object.keys(gs.submissions || {}).length : 0;
-  const isVoteNode = isPlayerVoteView(gs?.view);
+  const subCount = slfMode
+    ? Object.keys(slf?.submittedAt || {}).length
+    : gs
+      ? Object.keys(gs.submissions || {}).length
+      : 0;
+  const isVoteNode = !slfMode && isPlayerVoteView(gs?.view);
 
   return {
     code: room.code,
@@ -170,7 +191,7 @@ function sanitizeRoomForPlayer(room: RoomState, requestingPlayerId: string | nul
     currentChapterIndex: room.currentChapterIndex,
     players: sanitizedPlayers,
     gameState: {
-      format: "graph" as const,
+      format: slfMode ? ("slf" as const) : ("graph" as const),
       storyLog: room.gameState.storyLog,
       variables: isFinale && gs ? { ...gs.variables } : {},
       phase: room.gameState.phase,
@@ -182,6 +203,11 @@ function sanitizeRoomForPlayer(room: RoomState, requestingPlayerId: string | nul
       graphPrivate:
         gs && requestingPlayerId
           ? storyGraph.privateNodeState(gs, room.players, requestingPlayerId)
+          : null,
+      slfPublic: slf ? slfEngine.publicSlfState(slf, room.players, phaseKind) : null,
+      slfPrivate:
+        slf && requestingPlayerId
+          ? slfEngine.privateSlfState(slf, requestingPlayerId, phaseKind)
           : null,
     },
     isHost,
@@ -223,7 +249,59 @@ export class GameRoom {
     };
   }
 
+  private advanceSlfPhase(room: RoomState): boolean {
+    const slf = room.gameState.slf;
+    if (!slf || room.status === "finale") return false;
+    const kind = room.gameState.phase ? room.gameState.phase.kind : null;
+
+    if (kind === "countdown") {
+      this.openPhase(room, "writing", slf.config.roundSeconds);
+      slf.writingDeadlineAt = room.gameState.phase?.deadlineAt ?? null;
+      return true;
+    }
+
+    if (kind === "writing" || kind === "grace") {
+      slf.reviewCategoryIndex = 0;
+      this.openPhase(room, "review", slf.config.reviewSeconds);
+      return true;
+    }
+
+    if (kind === "review") {
+      if (slf.reviewCategoryIndex + 1 < slf.config.categories.length) {
+        slf.reviewCategoryIndex += 1;
+        this.openPhase(room, "review", slf.config.reviewSeconds);
+        return true;
+      }
+      slfEngine.finalizeRound(slf, room.players);
+      this.openPhase(room, "round_summary", slfEngine.SLF_SUMMARY_SECONDS);
+      return true;
+    }
+
+    if (kind === "round_summary") {
+      if (slf.round >= slf.config.rounds) {
+        room.gameState.finale = slfEngine.buildSlfFinale(slf, room.players);
+        room.status = "finale";
+        room.endedAt = Date.now();
+        room.endReason = "finale";
+        room.gameState.phase = null;
+        room.gameState.storyLog.push(room.gameState.finale.title);
+        return true;
+      }
+      const nextLetter = slfEngine.startRound(slf);
+      room.currentChapterIndex = Math.max(0, slf.round - 1);
+      room.gameState.act = slf.round;
+      room.gameState.storyLog.push(`Runde ${slf.round}: Buchstabe ${nextLetter}`);
+      this.openPhase(room, "countdown", slfEngine.SLF_COUNTDOWN_SECONDS);
+      return true;
+    }
+
+    return false;
+  }
+
   private advancePhase(room: RoomState): boolean {
+    if (isSlfRoom(room)) {
+      return this.advanceSlfPhase(room);
+    }
     const story = storyEngine.getStory(room.gameId);
     const gs = room.gameState.graph;
     if (!story || !gs || room.status === "finale") return false;
@@ -293,14 +371,29 @@ export class GameRoom {
   private async syncGameSession(room: RoomState, overrideEndReason?: string): Promise<void> {
     if (!room.startedAt) return;
     const completed = room.status === "finale";
-    const gs = room.gameState.graph;
-    const totalRounds = gs?.totalRounds || storyGraph.TOTAL_ROUNDS;
-    const roundsPlayed = gs
-      ? Math.min(totalRounds, (gs.history?.length || 0) + (gs.ended ? 0 : 1))
-      : Math.max(room.currentChapterIndex + 1, room.gameState.storyLog.length);
-    const lastSceneId = gs?.nodeId || `round_${gs?.round || 1}`;
-    const lastSceneTitle = gs?.view?.title || null;
-    const lastAct = Number(gs?.view?.act || storyGraph.actOfRound(gs?.round || 1, totalRounds));
+    const slf = isSlfRoom(room) ? room.gameState.slf : null;
+    const gs = slf ? null : room.gameState.graph;
+    const totalRounds = slf
+      ? slf.config.rounds
+      : gs?.totalRounds || storyGraph.TOTAL_ROUNDS;
+    const roundsPlayed = slf
+      ? Math.max(1, slf.round)
+      : gs
+        ? Math.min(totalRounds, (gs.history?.length || 0) + (gs.ended ? 0 : 1))
+        : Math.max(room.currentChapterIndex + 1, room.gameState.storyLog.length);
+    const lastSceneId = slf
+      ? room.gameState.phase?.kind || (completed ? "finale" : `round_${slf.round}`)
+      : gs?.nodeId || `round_${gs?.round || 1}`;
+    const lastSceneTitle = slf
+      ? completed
+        ? "Finale"
+        : slf.letter
+          ? `Runde ${slf.round} (${slf.letter})`
+          : `Runde ${slf.round}`
+      : gs?.view?.title || null;
+    const lastAct = slf
+      ? Math.max(1, slf.round)
+      : Number(gs?.view?.act || storyGraph.actOfRound(gs?.round || 1, totalRounds));
     const endReason = completed ? "finale" : overrideEndReason || room.endReason || null;
     const endedAt = completed
       ? room.endedAt || Date.now()
@@ -411,9 +504,12 @@ export class GameRoom {
         const hostToken = generatePlayerToken();
         const now = Date.now();
         const requestedGameId =
-          typeof body.gameId === "string" && storyEngine.getStory(body.gameId)
+          typeof body.gameId === "string" &&
+          (body.gameId === slfEngine.SLF_GAME_ID || storyEngine.getStory(body.gameId))
             ? body.gameId
             : DEFAULT_GAME_ID;
+        const format: "graph" | "slf" =
+          requestedGameId === slfEngine.SLF_GAME_ID ? "slf" : "graph";
 
         const room: RoomState = {
           code: body.code,
@@ -433,7 +529,7 @@ export class GameRoom {
               isHost: true,
             }),
           ],
-          gameState: freshGameState(),
+          gameState: freshGameState(format),
         };
 
         await this.persistRoom(room);
@@ -539,8 +635,56 @@ export class GameRoom {
 
         const requestedGameId =
           typeof body.gameSetupData?.gameId === "string" ? body.gameSetupData.gameId.trim() : "";
-        if (requestedGameId && storyEngine.getStory(requestedGameId)) {
+        if (
+          requestedGameId &&
+          (requestedGameId === slfEngine.SLF_GAME_ID || storyEngine.getStory(requestedGameId))
+        ) {
           room.gameId = requestedGameId;
+        }
+
+        // ── Stadt-Land-Fluss (Multiplayer) Start ─────────────────────────────
+        if (room.gameId === slfEngine.SLF_GAME_ID) {
+          if (room.players.length < slfEngine.SLF_MIN_PLAYERS) {
+            return Response.json({ error: "NOT_ENOUGH_PLAYERS" }, { status: 400 });
+          }
+          if (room.players.length > slfEngine.SLF_MAX_PLAYERS) {
+            return Response.json({ error: "TOO_MANY_PLAYERS" }, { status: 400 });
+          }
+          const slf = room.gameState.slf || slfEngine.createSlfState();
+          if (body.gameSetupData?.slfConfig && typeof body.gameSetupData.slfConfig === "object") {
+            try {
+              slfEngine.updateConfig(slf, body.gameSetupData.slfConfig);
+            } catch (err) {
+              const code = err instanceof Error ? err.message : "INVALID_CONFIG";
+              return Response.json({ error: code }, { status: 400 });
+            }
+          }
+          const now = Date.now();
+          for (const p of room.players) {
+            p.points = 0;
+            p.submittedAction = null;
+          }
+          const firstLetter = slfEngine.startRound(slf);
+          room.currentChapterIndex = 0;
+          room.startedAt = now;
+          room.endedAt = null;
+          room.endReason = null;
+          room.jokersIssued = 0;
+          room.jokersUsed = 0;
+          room.lastActivity = now;
+          room.revision += 1;
+          room.gameState = {
+            format: "slf",
+            slf,
+            storyLog: [`Runde 1: Buchstabe ${firstLetter}`],
+            act: 1,
+            phase: null,
+            finale: null,
+          };
+          room.status = "slf_round";
+          this.openPhase(room, "countdown", slfEngine.SLF_COUNTDOWN_SECONDS);
+          await this.persistRoom(room);
+          return Response.json({ room: sanitizeRoomForPlayer(room, requester.id) });
         }
 
         const story = storyEngine.getStory(room.gameId);
@@ -632,10 +776,100 @@ export class GameRoom {
           room.status === "lobby" &&
           room.hostId === playerId &&
           typeof body.payload?.gameId === "string" &&
-          storyEngine.getStory(body.payload.gameId)
+          (body.payload.gameId === slfEngine.SLF_GAME_ID || storyEngine.getStory(body.payload.gameId))
         ) {
           room.gameId = body.payload.gameId;
+          if (room.gameId === slfEngine.SLF_GAME_ID && !room.gameState.slf) {
+            room.gameState = freshGameState("slf");
+          } else if (room.gameId !== slfEngine.SLF_GAME_ID) {
+            room.gameState = freshGameState("graph");
+          }
           room.revision += 1;
+          await this.persistRoom(room);
+          return Response.json({ room: sanitizeRoomForPlayer(room, playerId) });
+        }
+
+        // ── Stadt-Land-Fluss (Multiplayer) Aktionen ──────────────────────────
+        if (isSlfRoom(room)) {
+          const slf = room.gameState.slf || (room.gameState.slf = slfEngine.createSlfState());
+          const phaseKind = room.gameState.phase ? room.gameState.phase.kind : null;
+          const statusForSlfErr = (code: string) => {
+            if (["NOT_HOST", "PLAYER_NOT_IN_ROOM"].includes(code)) return 403;
+            if (
+              [
+                "PHASE_CLOSED",
+                "ALREADY_STOPPED",
+                "CATEGORY_ALREADY_ACTIVE",
+                "SUGGESTION_EXISTS",
+                "SUGGESTION_LIMIT",
+                "GAME_OVER",
+              ].includes(code)
+            ) {
+              return 409;
+            }
+            return 400;
+          };
+
+          try {
+            if (body.actionType === "slf_config") {
+              if (room.status !== "lobby") throw new Error("PHASE_CLOSED");
+              if (room.hostId !== playerId) throw new Error("NOT_HOST");
+              slfEngine.updateConfig(slf, body.payload || {});
+            } else if (body.actionType === "slf_suggest_category") {
+              if (room.status !== "lobby") throw new Error("PHASE_CLOSED");
+              slfEngine.addSuggestion(slf, playerId, player.name, body.payload?.category);
+            } else if (body.actionType === "slf_accept_suggestion") {
+              if (room.status !== "lobby") throw new Error("PHASE_CLOSED");
+              if (room.hostId !== playerId) throw new Error("NOT_HOST");
+              slfEngine.acceptSuggestion(slf, String(body.payload?.suggestionId || ""));
+            } else if (body.actionType === "slf_submit") {
+              if (room.status === "finale") throw new Error("GAME_OVER");
+              if (phaseKind !== "writing" && phaseKind !== "grace") {
+                throw new Error("PHASE_CLOSED");
+              }
+              slfEngine.submitAnswers(slf, playerId, body.payload?.answers || {});
+            } else if (body.actionType === "slf_stop") {
+              if (room.status === "finale") throw new Error("GAME_OVER");
+              if (phaseKind === "grace") throw new Error("ALREADY_STOPPED");
+              if (phaseKind !== "writing") throw new Error("PHASE_CLOSED");
+              slfEngine.triggerStop(slf, playerId, player.name, body.payload?.answers);
+              // 10 Sekunden Nachlauf, aber spätestens beim ursprünglichen Zeitlimit Schluss.
+              const now = Date.now();
+              const override = this.phaseOverrideSec();
+              const graceSec = override > 0 ? Math.min(slfEngine.SLF_GRACE_SECONDS, override) : slfEngine.SLF_GRACE_SECONDS;
+              const currentDeadline = room.gameState.phase?.deadlineAt ?? now + graceSec * 1000;
+              const graceDeadline = Math.min(currentDeadline, now + graceSec * 1000);
+              room.gameState.phase = {
+                kind: "grace",
+                startedAt: now,
+                deadlineAt: graceDeadline,
+                seconds: Math.max(1, Math.ceil((graceDeadline - now) / 1000)),
+              };
+            } else if (body.actionType === "slf_vote") {
+              if (room.status === "finale") throw new Error("GAME_OVER");
+              if (phaseKind !== "review") throw new Error("PHASE_CLOSED");
+              slfEngine.castVote(
+                slf,
+                room.players,
+                playerId,
+                String(body.payload?.targetPlayerId || ""),
+                Boolean(body.payload?.valid),
+                typeof body.payload?.categoryIndex === "number"
+                  ? body.payload.categoryIndex
+                  : undefined
+              );
+            } else if (body.actionType === "drink") {
+              player.sipsTaken = (player.sipsTaken || 0) + (body.payload?.count || 1);
+            } else {
+              return Response.json({ error: "UNKNOWN_ACTION" }, { status: 400 });
+            }
+          } catch (err) {
+            const code = err instanceof Error ? err.message : "UNKNOWN_ERROR";
+            return Response.json({ error: code }, { status: statusForSlfErr(code) });
+          }
+
+          room.revision += 1;
+          this.resolveDuePhases(room);
           await this.persistRoom(room);
           return Response.json({ room: sanitizeRoomForPlayer(room, playerId) });
         }
