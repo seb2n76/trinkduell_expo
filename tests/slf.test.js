@@ -243,6 +243,9 @@ test("SLF Durable Object: Admin-Rechte, Geheimhaltung vor Stopp, Stopp-Nachlauf,
     const started = await call("POST", `/game-rooms/${code}/start`, { playerToken: host.token });
     assert.equal(started.status, 200);
     assert.equal(started.json.room.gameState.phase.kind, "countdown");
+    // Im Countdown verrät weder `letter` noch `usedLetters` den neuen Buchstaben.
+    assert.equal(started.json.room.gameState.slfPublic.letter, null);
+    assert.deepEqual(started.json.room.gameState.slfPublic.usedLetters, []);
 
     // Host überspringt 3s-Countdown in writing
     const writing = await call("POST", `/game-rooms/${code}/next`, { playerToken: host.token });
@@ -250,6 +253,7 @@ test("SLF Durable Object: Admin-Rechte, Geheimhaltung vor Stopp, Stopp-Nachlauf,
     assert.equal(writing.json.room.gameState.phase.kind, "writing");
     const letter = writing.json.room.gameState.slfPublic.letter;
     assert.ok(/^[A-Z]$/.test(letter));
+    assert.deepEqual(writing.json.room.gameState.slfPublic.usedLetters, [letter]);
 
     // Anna speichert erst 2 Felder -> Stopp muss mit 400 scheitern
     const partial = await call("POST", `/game-rooms/${code}/action`, {

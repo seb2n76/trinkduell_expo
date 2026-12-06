@@ -799,7 +799,9 @@ export function publicSlfState(
     round: slf.round,
     totalRounds: slf.config.rounds,
     letter: phaseKind === "countdown" ? null : slf.letter,
-    usedLetters: slf.usedLetters,
+    // Im Countdown ist der neue Buchstabe noch geheim — er steht aber schon
+    // als letzter Eintrag in usedLetters und darf darüber nicht vorab durchsickern.
+    usedLetters: phaseKind === "countdown" ? slf.usedLetters.slice(0, -1) : slf.usedLetters,
     stoppedById: slf.stoppedById,
     stoppedByName: slf.stoppedByName,
     filledCounts,

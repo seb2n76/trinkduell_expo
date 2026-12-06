@@ -109,6 +109,8 @@ interface StadtLandFlussProps {
   onExit: () => void;
 }
 
+/** Pause nach dem letzten Tastendruck, bevor Antworten gespeichert werden. */
+const SAVE_DEBOUNCE_MS = 2500;
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const GROUPS: SlfPresetCategory["group"][] = [
   "Klassiker",
@@ -232,6 +234,13 @@ export function StadtLandFluss({
     [phaseKind, roomCode, myPlayerToken]
   );
 
+  // Kurz vor Ablauf der Schreibzeit nicht auf das Debounce warten — sonst
+  // gingen die letzten Eingaben verloren (pushDraftAnswers sendet nur Änderungen).
+  const nearDeadline = phaseKind === "writing" && msLeft > 0 && msLeft < SAVE_DEBOUNCE_MS + 500;
+  useEffect(() => {
+    if (nearDeadline) void pushDraftAnswers(draftAnswers);
+  }, [nearDeadline, draftAnswers, pushDraftAnswers]);
+
   // Wenn Nachlauf beginnt, letzte lokale Eingaben sofort sichern
   useEffect(() => {
     if (phaseKind === "grace") {
@@ -267,9 +276,12 @@ export function StadtLandFluss({
     const next = { ...draftAnswers, [cat]: text };
     setDraftAnswers(next);
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    // Bewusst nicht bei jedem Tastendruck: Jedes Speichern ist ein Schreibzugriff
+    // im Durable Object und lässt alle Mitspieler den Raum neu laden.
+    // Feld verlassen, Nachlauf und die letzten Sekunden speichern sofort.
     saveTimerRef.current = setTimeout(() => {
       void pushDraftAnswers(next);
-    }, 450);
+    }, SAVE_DEBOUNCE_MS);
   };
 
   // ─── Lobby-Aktionen ────────────────────────────────────────────────────────

@@ -426,10 +426,14 @@ export class GameRoom {
     }
   }
 
-  private async persistRoom(room: RoomState): Promise<void> {
+  private async persistRoom(
+    room: RoomState,
+    opts: { syncIndex?: boolean } = {}
+  ): Promise<void> {
     this.cachedRoom = room;
     await this.state.storage.put("room", room);
     await this.scheduleNextAlarm(room);
+    if (opts.syncIndex === false) return;
 
     const host = room.players.find((p) => p.isHost);
     try {
@@ -869,8 +873,16 @@ export class GameRoom {
           }
 
           room.revision += 1;
+          const statusBefore = room.status;
           this.resolveDuePhases(room);
-          await this.persistRoom(room);
+          // Zwischenspeichern von Antworten kommt beim Tippen oft. Solange sich
+          // Phase und Status nicht ändern, reicht der DO-Speicher: Raum-Index
+          // und game_sessions in D1 bleiben gleich (Free-Plan-Schreiblimit).
+          const onlyDraftSave =
+            body.actionType === "slf_submit" &&
+            room.status === statusBefore &&
+            (room.gameState.phase ? room.gameState.phase.kind : null) === phaseKind;
+          await this.persistRoom(room, { syncIndex: !onlyDraftSave });
           return Response.json({ room: sanitizeRoomForPlayer(room, playerId) });
         }
 
