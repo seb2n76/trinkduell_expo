@@ -1619,3 +1619,106 @@ test("Express Kampagne 3-Kapitel-Simulation (4, 6 und 8 Spieler): Ch1 -> Carryov
     assert.ok(res3.ending.endingId, `n=${n}: Kapitel 3 erreicht Kampagnen-Finale (${res3.ending.endingId})`);
   }
 });
+
+// ─── Etappe 6: Kerzenlicht-Balance-Fix im Haunted Manor ──────────────────────
+
+test("Haunted Manor Kerzenlicht-Kurve: Start 70, kein +Licht auf Hooks, fehlerfrei 35–60, 1–2 Fehler < 35 in R4–R6", () => {
+  const manor = require("../api/src/games/stories/haunted_manor_v3.json");
+  assert.equal(manor.variables.licht, 70, "Startlicht muss 70 betragen");
+
+  // Kein Trink-Hook darf positives Kerzenlicht gutschreiben
+  for (const node of Object.values(manor.nodes)) {
+    const gain = node.drinkingHook?.onComplete?.lichtDelta || 0;
+    assert.ok(gain <= 0, `${node.id}: drinkingHook.onComplete darf kein +Licht geben (war ${gain})`);
+    for (const b of node.branches) {
+      const d = b.stateChanges?.lichtDelta ?? 0;
+      assert.ok(d <= -5, `${node.id}/${b.id}: Grundverbrauch mindestens -5 Licht (war ${d})`);
+    }
+  }
+
+  function simulateManor({ confirmHooks, wrongRounds = new Set() }) {
+    const players = [
+      { id: "p1", name: "Anna", points: 0, sipsTaken: 0 },
+      { id: "p2", name: "Ben", points: 0, sipsTaken: 0 },
+      { id: "p3", name: "Clara", points: 0, sipsTaken: 0 },
+      { id: "p4", name: "David", points: 0, sipsTaken: 0 },
+    ];
+    const { assignments, seatOrder, caseSetup } = graph.assignGraphRoles(manor, players, {
+      caseVariantId: "glockenschlaege",
+    });
+    for (const a of assignments) Object.assign(players.find((p) => p.id === a.playerId), a);
+    const gs = graph.createGraphState(manor, players, seatOrder, caseSetup);
+
+    const lightByRound = [];
+    let fin = null;
+    for (let r = 1; r <= 8; r++) {
+      const pub = graph.publicNodeState(gs, players);
+      if (confirmHooks && pub.drinkingHook) {
+        for (const p of players) {
+          const priv = graph.privateNodeState(gs, players, p.id);
+          if (priv.hook?.isTarget) {
+            graph.confirmHook(manor, gs, players, p.id, { payWith: "alternative" });
+          }
+        }
+      }
+      const ia = pub.interaction;
+      if (ia.mode === "room_split") {
+        // Auf alle Räume sauber aufteilen
+        for (let i = 0; i < players.length; i++) {
+          graph.submitChoice(manor, gs, players, players[i].id, {
+            choiceId: ia.choices[i % ia.choices.length].id,
+          });
+        }
+      } else if (wrongRounds.has(r)) {
+        const wrongChoice =
+          ia.choices.find((c) => c.id.includes("wrong") || c.id.includes("falsch") || c.id.includes("gewalt")) ||
+          ia.choices[ia.choices.length - 1];
+        for (const p of players) {
+          graph.submitChoice(manor, gs, players, p.id, {
+            choiceId: wrongChoice.id,
+            ...(wrongChoice.requiresSipsOrJoker ? { payWith: "alternative" } : {}),
+          });
+        }
+      } else {
+        const rightChoice =
+          ia.choices.find(
+            (c) => c.id.includes("right") || c.id.includes("bann") || c.id === "tor_siegel_bergen"
+          ) ||
+          ia.choices.find((c) => !c.requiresSipsOrJoker) ||
+          ia.choices[0];
+        for (const p of players) {
+          graph.submitChoice(manor, gs, players, p.id, {
+            choiceId: rightChoice.id,
+            ...(rightChoice.requiresSipsOrJoker ? { payWith: "alternative" } : {}),
+          });
+        }
+      }
+      graph.resolveNode(manor, gs, players);
+      lightByRound.push({ round: r, licht: gs.variables.licht });
+      const adv = graph.advanceGraph(manor, gs, players);
+      if (adv.ended) fin = adv.ending;
+    }
+    return { lightByRound, finalLight: gs.variables.licht, ending: fin };
+  }
+
+  // 1. Fehlerfreier Co-Op-Lauf (mit & ohne Hook-Bestätigung): Ende strikt in 35–60 (nie 100!)
+  const cleanWithHooks = simulateManor({ confirmHooks: true });
+  const cleanNoHooks = simulateManor({ confirmHooks: false });
+  assert.ok(
+    cleanWithHooks.finalLight >= 35 && cleanWithHooks.finalLight <= 60,
+    `Fehlerfreier Lauf (mit Hooks) muss bei 35–60 Licht enden (war ${cleanWithHooks.finalLight})`
+  );
+  assert.ok(
+    cleanNoHooks.finalLight >= 35 && cleanNoHooks.finalLight <= 60,
+    `Fehlerfreier Lauf (ohne Hooks) muss bei 35–60 Licht enden (war ${cleanNoHooks.finalLight})`
+  );
+  assert.equal(cleanWithHooks.ending.endingId, "fluch_gebrochen");
+
+  // 2. Lauf mit 2 Fehlern (R3 + R5 falsch): fällt in R4–R6 unter 35 Licht
+  const twoErrors = simulateManor({ confirmHooks: true, wrongRounds: new Set([3, 5]) });
+  const r4to6 = twoErrors.lightByRound.filter((x) => x.round >= 4 && x.round <= 6);
+  assert.ok(
+    r4to6.some((x) => x.licht < 35),
+    `Lauf mit 2 Fehlern muss in R4–R6 unter 35 Licht fallen (Verlauf: ${JSON.stringify(r4to6)})`
+  );
+});

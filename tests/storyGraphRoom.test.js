@@ -298,7 +298,7 @@ test("GameRoom v3: court_treason_v3 (Intrige) & haunted_manor_v3 (8-Runden-Co-Op
       assert.equal(started.status, 200);
       assert.equal(started.json.room.gameState.graphPublic.mode, "escape");
       assert.equal(started.json.room.gameState.graphPublic.totalRounds, 8);
-      assert.equal(started.json.room.gameState.graphPublic.resources.licht, 80);
+      assert.equal(started.json.room.gameState.graphPublic.resources.licht, 70);
 
       // Pakte gibt es im Co-Op-Modus nicht: sauberer 400 statt Serverfehler
       const pactInEscape = await srv.call("POST", `/game-rooms/${code}/action`, {
