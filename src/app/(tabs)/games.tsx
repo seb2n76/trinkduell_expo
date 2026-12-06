@@ -26,6 +26,7 @@ import { DuelsModal } from "@/components/games/DuelsModal";
 import { Avatar } from "@/components/Avatar";
 import { useThemeColors, useTheme } from "@/services/theme";
 import { JoinRoomModal } from "@/components/games/JoinRoomModal";
+import { ResumeCampaignModal } from "@/components/games/ResumeCampaignModal";
 import { MultiplayerLobbyModal } from "@/components/games/MultiplayerLobbyModal";
 import { StoryGameShell } from "@/components/games/StoryGameShell";
 import { StadtLandFluss } from "@/components/games/StadtLandFluss";
@@ -214,6 +215,7 @@ function GamesScreenContent() {
 
   // Multi-Device Story-RPG State
   const [showJoinRoomModal, setShowJoinRoomModal] = useState(false);
+  const [showResumeCampaignModal, setShowResumeCampaignModal] = useState(false);
   const [activeStoryLobby, setActiveStoryLobby] = useState<{
     roomCode: string;
     myPlayerId: string;
@@ -640,6 +642,21 @@ function GamesScreenContent() {
                 </Text>
               </TouchableOpacity>
             </View>
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => {
+                triggerHaptic("light");
+                setShowResumeCampaignModal(true);
+              }}
+              className="mt-2.5 bg-bg border border-line py-3 rounded-2xl items-center flex-row justify-center active:border-accent"
+              style={{ minHeight: 44 }}
+            >
+              <Ionicons name="bookmark-outline" size={16} color={c.accent} />
+              <Text className="text-content font-black text-xs uppercase tracking-wider ml-1.5">
+                Kampagne fortsetzen (6-stelliger Code)
+              </Text>
+            </TouchableOpacity>
           </View>
 
           {GAME_CATALOG.map((category) => (
@@ -953,6 +970,22 @@ function GamesScreenContent() {
             myPlayerId: roomData.playerId,
             myPlayerToken: roomData.playerToken,
             isHost: false,
+            initialGameId: roomData.room?.gameId as StoryGameId | undefined,
+          });
+        }}
+      />
+
+      <ResumeCampaignModal
+        visible={showResumeCampaignModal}
+        defaultHostName={currentUser?.name || ""}
+        defaultHostAvatar={currentUser?.avatar || null}
+        onClose={() => setShowResumeCampaignModal(false)}
+        onResumed={(roomData) => {
+          setActiveStoryLobby({
+            roomCode: roomData.code,
+            myPlayerId: roomData.hostId,
+            myPlayerToken: roomData.playerToken,
+            isHost: true,
             initialGameId: roomData.room?.gameId as StoryGameId | undefined,
           });
         }}

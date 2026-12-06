@@ -19,6 +19,13 @@ import {
   rateLimitHit,
 } from "../rateLimit";
 import { randomInt } from "../validation";
+import {
+  CAMPAIGN_CODE_LENGTH,
+  getCampaign,
+  listHostCampaigns,
+  normalizeCampaignCode,
+  updateCampaignResumeMeta,
+} from "../db/campaigns";
 
 export const gameRoutes = new Hono<AppEnv>();
 
@@ -75,6 +82,7 @@ gameRoutes.post(
           code,
           gameId,
           hostId: effectiveHostId,
+          hostUserId: effectiveHostId || null,
           hostName,
           hostAvatar,
         }),
@@ -90,6 +98,107 @@ gameRoutes.post(
     );
   }
 );
+
+// Statische Kampagnen-Routen MUESSEN vor /:code registriert sein!
+
+// Eigene pausierte/aktive Kampagnen eines eingeloggten Hosts auflisten
+gameRoutes.get("/campaigns/mine", authenticate, async (c) => {
+  const userId = c.get("userId");
+  const campaigns = await listHostCampaigns(c.env.DB, userId);
+  return c.json({ success: true, campaigns });
+});
+
+// Gespeicherte Kampagne über 6-stelligen Code in einem frischen Live-Raum fortsetzen
+gameRoutes.post("/resume-campaign", async (c) => {
+  const ip = clientIp(c);
+  const limitKey = `campaignresume:ip:${ip}`;
+  const check = await rateLimitCheckOnly(c.env.DB, limitKey, 20, 10 * MINUTE);
+  if (!check.allowed) {
+    c.header("Retry-After", String(check.retryAfterSec ?? 1));
+    return c.json(
+      { error: "Zu viele Versuche. Bitte warte einen Moment und probiere es dann erneut." },
+      429
+    );
+  }
+
+  const body = getJsonBody(c);
+  const rawCode = typeof body.campaignCode === "string" ? body.campaignCode : "";
+  const campaignCode = normalizeCampaignCode(rawCode);
+  if (campaignCode.length !== CAMPAIGN_CODE_LENGTH) {
+    await rateLimitHit(c.env.DB, limitKey, 20, 10 * MINUTE);
+    return c.json({ error: "Bitte gib einen gültigen 6-stelligen Kampagnen-Code ein." }, 400);
+  }
+
+  const campaign = await getCampaign(c.env.DB, campaignCode);
+  if (!campaign || campaign.status === "completed") {
+    await rateLimitHit(c.env.DB, limitKey, 20, 10 * MINUTE);
+    return c.json(
+      { error: "Kampagnen-Code nicht gefunden, abgelaufen oder bereits abgeschlossen." },
+      404
+    );
+  }
+
+  // Sicherheits-Prüfung: gehört die Kampagne einem eingeloggten Host, darf nur
+  // genau dieser Host sie fortsetzen (kein Daten-Leak für fremde Nutzer).
+  const requesterUserId = await optionalAuthenticate(c);
+  if (campaign.hostUserId && requesterUserId !== campaign.hostUserId) {
+    await rateLimitHit(c.env.DB, limitKey, 20, 10 * MINUTE);
+    return c.json(
+      {
+        error:
+          "Diese Kampagne gehört einem anderen Konto. Bitte melde dich als ursprünglicher Host an.",
+      },
+      403
+    );
+  }
+
+  const hostName = (typeof body.hostName === "string" && body.hostName.trim()
+    ? body.hostName
+    : campaign.hostName || "Host"
+  ).slice(0, 32);
+  const hostAvatar = typeof body.hostAvatar === "string" ? body.hostAvatar : null;
+
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const code = generateRoomCode();
+    const stub = stubForCode(c, code);
+    const doRes = await stub.fetch("https://game-room/create-resume", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code,
+        campaignId: campaign.campaignId,
+        gameId: campaign.gameId,
+        nextChapter: campaign.currentChapter,
+        totalChapters: campaign.totalChapters,
+        hostId: requesterUserId || undefined,
+        hostUserId: campaign.hostUserId,
+        hostName,
+        hostAvatar,
+        savedSlots: campaign.players,
+        carryover: campaign.carryover,
+        recapLines: campaign.recap,
+      }),
+    });
+    if (doRes.status === 409) continue;
+    if (!doRes.ok) {
+      return c.json(
+        { error: "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut." },
+        500
+      );
+    }
+    const created = (await doRes.json()) as Record<string, unknown>;
+    await updateCampaignResumeMeta(c.env.DB, campaign.campaignId, code);
+    if (check.hasRow) {
+      await clearRateLimit(c.env.DB, limitKey);
+    }
+    return c.json({ success: true, ...created }, 201);
+  }
+
+  return c.json(
+    { error: "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut." },
+    500
+  );
+});
 
 // Raum beitreten (Fehlversuche bremsen, Erfolge loeschen das Budget)
 gameRoutes.post("/:code/join", async (c) => {
@@ -202,7 +311,12 @@ gameRoutes.post("/:code/start", async (c) => {
     }),
   });
 
-  const data = (await doRes.json()) as { error?: string; room?: unknown };
+  const data = (await doRes.json()) as {
+    error?: string;
+    room?: unknown;
+    roomClosed?: boolean;
+    campaignId?: string;
+  };
   if (!doRes.ok) {
     if (data.error === "ROOM_NOT_FOUND") return c.json({ error: "Raum nicht gefunden." }, 404);
     if (data.error === "NOT_HOST") return c.json({ error: "Nur der Host kann das Spiel starten." }, 403);
@@ -221,7 +335,11 @@ gameRoutes.post("/:code/start", async (c) => {
     );
   }
 
-  return c.json({ success: true, room: data.room });
+  return c.json({
+    success: true,
+    ...(data.room ? { room: data.room } : {}),
+    ...(data.roomClosed ? { roomClosed: true, campaignId: data.campaignId } : {}),
+  });
 });
 
 // Aktion / Entscheidung / Vote einreichen
@@ -240,7 +358,12 @@ gameRoutes.post("/:code/action", async (c) => {
     }),
   });
 
-  const data = (await doRes.json()) as { error?: string; room?: unknown };
+  const data = (await doRes.json()) as {
+    error?: string;
+    room?: unknown;
+    roomClosed?: boolean;
+    campaignId?: string;
+  };
   if (!doRes.ok) {
     switch (data.error) {
       case "ROOM_NOT_FOUND":
@@ -328,6 +451,8 @@ gameRoutes.post("/:code/action", async (c) => {
         return c.json({ error: "Du kannst deine eigene Antwort nicht bewerten." }, 400);
       case "ENTRY_AUTO_INVALID":
         return c.json({ error: "Diese Antwort ist automatisch ungültig und braucht keine Stimme." }, 400);
+      case "INVALID_SLOT":
+        return c.json({ error: "Ungültiger Spieler-Platz für die Fortsetzung." }, 400);
       case "UNKNOWN_ACTION":
         return c.json({ error: "Diese Aktion gibt es in diesem Spiel nicht." }, 400);
       default:
@@ -346,7 +471,11 @@ gameRoutes.post("/:code/action", async (c) => {
     }
   }
 
-  return c.json({ success: true, room: data.room });
+  return c.json({
+    success: true,
+    ...(data.room ? { room: data.room } : {}),
+    ...(data.roomClosed ? { roomClosed: true, campaignId: data.campaignId } : {}),
+  });
 });
 
 // Naechstes Kapitel / Phase ueberspringen (Host)
@@ -368,7 +497,12 @@ gameRoutes.post("/:code/next", async (c) => {
     }),
   });
 
-  const data = (await doRes.json()) as { error?: string; room?: unknown };
+  const data = (await doRes.json()) as {
+    error?: string;
+    room?: unknown;
+    roomClosed?: boolean;
+    campaignId?: string;
+  };
   if (!doRes.ok) {
     if (data.error === "ROOM_NOT_FOUND") return c.json({ error: "Raum nicht gefunden." }, 404);
     if (data.error === "NOT_HOST") {
@@ -380,7 +514,11 @@ gameRoutes.post("/:code/next", async (c) => {
     );
   }
 
-  return c.json({ success: true, room: data.room });
+  return c.json({
+    success: true,
+    ...(data.room ? { room: data.room } : {}),
+    ...(data.roomClosed ? { roomClosed: true, campaignId: data.campaignId } : {}),
+  });
 });
 
 // Spiel-XP nach dem Finale gutschreiben (JWT + Raum-Token, DO schreibt in D1)

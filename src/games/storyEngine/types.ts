@@ -329,14 +329,49 @@ export interface FinaleResult {
   escapeReport?: EscapeReport | null;
 }
 
+export interface ChapterBreakInfo {
+  campaignId: string;
+  completedChapter: number;
+  nextChapter: number;
+  totalChapters: number;
+  ending: FinaleResult;
+  recapLines: string[];
+  hydrationHint: string;
+}
+
+export interface ResumedCampaignSlot {
+  slot: number;
+  name: string;
+  points: number;
+}
+
+export interface ResumedCampaignInfo {
+  campaignId: string;
+  nextChapter: number;
+  totalChapters: number;
+  recapLines: string[];
+  savedSlots: ResumedCampaignSlot[];
+  slotAssignments: Record<string, number>;
+}
+
+export interface StoryCampaignInfo {
+  campaignMode: boolean;
+  campaignId: string | null;
+  chapterNumber: number;
+  totalChapters: number;
+  chapterBreak: ChapterBreakInfo | null;
+  resumedCampaign: ResumedCampaignInfo | null;
+}
+
 export interface StoryRoom {
   code: string;
   gameId: StoryGameId;
   hostId: string;
-  status: "lobby" | "role_reveal" | "story_chapter" | "finale";
+  status: "lobby" | "role_reveal" | "story_chapter" | "chapter_break" | "finale";
   revision: number;
   currentChapterIndex: number;
   players: RoomPlayer[];
+  campaign?: StoryCampaignInfo | null;
   gameState: {
     format: "graph";
     storyLog: string[];

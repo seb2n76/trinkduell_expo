@@ -21,6 +21,11 @@ import {
   upsertGameSession,
   upsertRoomIndex,
 } from "../db/games";
+import {
+  generateCampaignCode,
+  type SavedCampaignSlot,
+  upsertCampaign,
+} from "../db/campaigns";
 
 const ROOM_TTL_MS = 3 * 60 * 60 * 1000;
 const DEFAULT_GAME_ID = "murder_express_v3";
@@ -52,10 +57,31 @@ interface RoomPhase {
   seconds: number;
 }
 
+interface ChapterBreakInfo {
+  campaignId: string;
+  completedChapter: number;
+  nextChapter: number;
+  totalChapters: number;
+  ending: any;
+  recapLines: string[];
+  hydrationHint: string;
+}
+
+interface ResumedCampaignLobby {
+  campaignId: string;
+  nextChapter: number;
+  totalChapters: number;
+  recapLines: string[];
+  savedSlots: SavedCampaignSlot[];
+  /** playerId -> slotIndex (0-basiert in savedSlots) */
+  slotAssignments: Record<string, number>;
+}
+
 interface RoomState {
   code: string;
   gameId: string;
   hostId: string;
+  hostUserId?: string | null;
   status: string;
   createdAt: number;
   lastActivity: number;
@@ -66,6 +92,12 @@ interface RoomState {
   jokersUsed?: number;
   currentChapterIndex: number;
   chapterNumber?: number;
+  totalChapters?: number;
+  campaignMode?: boolean;
+  campaignId?: string | null;
+  carryover?: storyGraph.CampaignCarryover | null;
+  chapterBreak?: ChapterBreakInfo | null;
+  resumedCampaign?: ResumedCampaignLobby | null;
   revision: number;
   players: RoomPlayer[];
   gameState: {
@@ -183,6 +215,31 @@ function sanitizeRoomForPlayer(room: RoomState, requestingPlayerId: string | nul
       : 0;
   const isVoteNode = !slfMode && isPlayerVoteView(gs?.view);
 
+  const campaignInfo = slfMode
+    ? null
+    : {
+        campaignMode: Boolean(room.campaignMode),
+        campaignId: room.campaignId || null,
+        chapterNumber: room.chapterNumber || 1,
+        totalChapters: room.totalChapters || 1,
+        chapterBreak: room.status === "chapter_break" ? room.chapterBreak || null : null,
+        resumedCampaign:
+          room.status === "lobby" && room.resumedCampaign
+            ? {
+                campaignId: room.resumedCampaign.campaignId,
+                nextChapter: room.resumedCampaign.nextChapter,
+                totalChapters: room.resumedCampaign.totalChapters,
+                recapLines: room.resumedCampaign.recapLines,
+                savedSlots: room.resumedCampaign.savedSlots.map((s) => ({
+                  slot: s.slot,
+                  name: s.name,
+                  points: s.points,
+                })),
+                slotAssignments: { ...room.resumedCampaign.slotAssignments },
+              }
+            : null,
+      };
+
   return {
     code: room.code,
     gameId: room.gameId,
@@ -191,6 +248,7 @@ function sanitizeRoomForPlayer(room: RoomState, requestingPlayerId: string | nul
     revision: room.revision,
     currentChapterIndex: room.currentChapterIndex,
     players: sanitizedPlayers,
+    campaign: campaignInfo,
     gameState: {
       format: slfMode ? ("slf" as const) : ("graph" as const),
       storyLog: room.gameState.storyLog,
@@ -221,10 +279,213 @@ export class GameRoom {
   private readonly state: DurableObjectState;
   private readonly env: Env;
   private cachedRoom: RoomState | null | undefined = undefined;
+  private pendingCampaignSave: "active" | "completed" | null = null;
 
   constructor(state: DurableObjectState, env: Env) {
     this.state = state;
     this.env = env;
+  }
+
+  private buildSavedSlots(room: RoomState): SavedCampaignSlot[] {
+    return room.players.map((p, idx) => ({
+      slot: idx,
+      name: p.name,
+      roleId: p.roleId || null,
+      role: p.role || null,
+      allegiance: p.allegiance || null,
+      points: p.points || 0,
+    }));
+  }
+
+  private async saveCampaignSnapshot(
+    room: RoomState,
+    status: "active" | "paused" | "completed"
+  ): Promise<void> {
+    if (isSlfRoom(room) || !room.campaignMode || !room.campaignId) return;
+    const host = room.players.find((p) => p.isHost) || room.players[0];
+    const nextChapter =
+      status === "completed"
+        ? room.totalChapters || room.chapterNumber || 1
+        : Math.min(room.totalChapters || 3, (room.chapterNumber || 1) + 1);
+    const recap =
+      room.chapterBreak?.recapLines ||
+      room.carryover?.recapLines ||
+      [];
+    try {
+      await upsertCampaign(this.env.DB, {
+        campaignId: room.campaignId,
+        gameId: room.gameId,
+        currentChapter: nextChapter,
+        totalChapters: room.totalChapters || 3,
+        status,
+        hostUserId: room.hostUserId || null,
+        hostName: host ? host.name : "Host",
+        playerCount: room.players.length,
+        players: this.buildSavedSlots(room),
+        carryover: room.carryover || {},
+        recap,
+        lastRoomCode: status === "paused" ? null : room.code,
+      });
+    } catch (err) {
+      console.warn(
+        "[GameRoom] Kampagnen-Snapshot in D1 fehlgeschlagen:",
+        err instanceof Error ? err.message : err
+      );
+    }
+  }
+
+  private hydratePlayersForChapter(
+    story: any,
+    players: RoomPlayer[],
+    carryover: storyGraph.CampaignCarryover | null | undefined,
+    resumed?: ResumedCampaignLobby | null
+  ): { seatOrder: string[]; caseSetup: any } {
+    const roles: any[] = Array.isArray(story.roles) ? story.roles : [];
+    const roleById = new Map<string, any>(roles.map((r) => [r.id, r]));
+
+    if (resumed) {
+      const usedSlots = new Set<number>();
+      const assignedByPlayer = new Map<string, SavedCampaignSlot>();
+      // 1. Explizite Slot-Zuweisungen anwenden
+      for (const p of players) {
+        const slotIdx = resumed.slotAssignments?.[p.id];
+        if (
+          Number.isInteger(slotIdx) &&
+          slotIdx >= 0 &&
+          slotIdx < resumed.savedSlots.length &&
+          !usedSlots.has(slotIdx)
+        ) {
+          usedSlots.add(slotIdx);
+          assignedByPlayer.set(p.id, resumed.savedSlots[slotIdx]);
+        }
+      }
+      // 2. Namens-Match für noch unzugewiesene Spieler
+      for (const p of players) {
+        if (assignedByPlayer.has(p.id)) continue;
+        const match = resumed.savedSlots.find(
+          (s) => !usedSlots.has(s.slot) && s.name.toLowerCase() === p.name.toLowerCase()
+        );
+        if (match) {
+          usedSlots.add(match.slot);
+          assignedByPlayer.set(p.id, match);
+        }
+      }
+      // 3. Restliche Spieler auf freie gespeicherte Slots verteilen (Spielerwechsel!)
+      for (const p of players) {
+        if (assignedByPlayer.has(p.id)) continue;
+        const free = resumed.savedSlots.find((s) => !usedSlots.has(s.slot));
+        if (free) {
+          usedSlots.add(free.slot);
+          assignedByPlayer.set(p.id, free);
+        }
+      }
+      // 4. Rollen & Punkte aus Slots auf Spieler übertragen
+      const takenRoleIds = new Set<string>();
+      for (const p of players) {
+        const slot = assignedByPlayer.get(p.id);
+        if (slot && slot.roleId && roleById.has(slot.roleId)) {
+          p.roleId = slot.roleId;
+          p.points = slot.points || 0;
+          takenRoleIds.add(slot.roleId);
+        } else {
+          p.roleId = null;
+        }
+      }
+      // 5. Falls ein zusätzlicher Spieler beigetreten ist oder eine Rolle fehlte: freie Rolle zuteilen
+      for (const p of players) {
+        if (p.roleId && roleById.has(p.roleId)) continue;
+        const fallbackRole =
+          roles.find((r) => !takenRoleIds.has(r.id) && r.allegiance !== "traitor") ||
+          roles.find((r) => !takenRoleIds.has(r.id)) ||
+          roles[0];
+        if (fallbackRole) {
+          p.roleId = fallbackRole.id;
+          takenRoleIds.add(fallbackRole.id);
+        }
+      }
+      // 6. Sicherstellen, dass genau eine Mörder-Rolle (traitor) im Raum existiert
+      if (
+        !players.some((p) => p.roleId === "murderer") &&
+        roleById.has("murderer") &&
+        players.length > 0
+      ) {
+        players[players.length - 1].roleId = "murderer";
+      }
+    }
+
+    const seatOrder = players.map((p) => p.id);
+    const caseSetup = carryover
+      ? {
+          caseVariantId: carryover.caseVariantId || null,
+          caseVariantTitle: carryover.caseVariantTitle || null,
+          caseVariantSummary: carryover.caseVariantSummary || null,
+          casePublic: { ...(carryover.casePublic || {}) },
+          casePrivate: { ...(carryover.casePrivate || {}) },
+          manifestTraits: Array.isArray(carryover.manifestTraits) ? [...carryover.manifestTraits] : [],
+          manifest: [],
+          killerTraits: carryover.killerTraits ? { ...carryover.killerTraits } : null,
+        }
+      : undefined;
+
+    const roleHolders: Record<string, string> = {};
+    for (const p of players) {
+      if (p.roleId && !roleHolders[p.roleId]) roleHolders[p.roleId] = p.name;
+    }
+    const tmplCtx: any = {
+      players,
+      variables: {},
+      memory: [],
+      suspect: null,
+      roleHolders,
+      caseValues: carryover?.casePublic || {},
+      casePrivateValues: carryover?.casePrivate || {},
+    };
+
+    for (const p of players) {
+      const def = p.roleId ? roleById.get(p.roleId) : null;
+      if (!def) continue;
+      p.role = def.name;
+      p.allegiance = def.allegiance;
+      p.secretPrompt = storyEngine._renderTemplate(def.secretPrompt, { ...tmplCtx, role: def.name });
+      p.personalGoalLabel = def.personalGoal
+        ? storyEngine._renderTemplate(def.personalGoal.label, tmplCtx)
+        : null;
+      p.submittedAction = null;
+    }
+
+    return { seatOrder, caseSetup };
+  }
+
+  private startNextCampaignChapter(room: RoomState, nextChapter: number): boolean {
+    const story = storyEngine.getStoryChapter(room.gameId, nextChapter);
+    if (!story) return false;
+    room.chapterNumber = nextChapter;
+    room.currentChapterIndex = 0;
+    const { seatOrder, caseSetup } = this.hydratePlayersForChapter(
+      story,
+      room.players,
+      room.carryover,
+      room.resumedCampaign
+    );
+    room.resumedCampaign = null;
+    room.chapterBreak = null;
+    const jokersPerPlayer = Number(story.jokersPerPlayer ?? 2);
+    room.jokersIssued = (room.jokersIssued || 0) + (jokersPerPlayer > 0 ? jokersPerPlayer * room.players.length : 0);
+    const gs = storyGraph.createGraphState(
+      story,
+      room.players,
+      seatOrder,
+      caseSetup,
+      room.carryover
+    );
+    room.gameState.format = "graph";
+    room.gameState.graph = gs;
+    room.gameState.act = gs.view.act;
+    room.gameState.finale = null;
+    room.gameState.storyLog.push(`Kapitel ${nextChapter}: ${gs.view.title}`);
+    room.status = "story_chapter";
+    this.openNodePhase(room, gs);
+    return true;
   }
 
   private phaseOverrideSec(): number {
@@ -337,12 +598,49 @@ export class GameRoom {
 
     const step = storyGraph.advanceGraph(story, gs, room.players);
     if (step.ended) {
+      const currentChapter = room.chapterNumber || 1;
+      const totalChapters = room.totalChapters || 1;
+      if (room.campaignMode && currentChapter < totalChapters) {
+        if (!room.campaignId) {
+          room.campaignId = generateCampaignCode();
+        }
+        const carryover = storyGraph.extractCarryover(
+          story,
+          gs,
+          room.players,
+          step.ending,
+          currentChapter
+        );
+        room.carryover = carryover;
+        room.chapterBreak = {
+          campaignId: room.campaignId,
+          completedChapter: currentChapter,
+          nextChapter: currentChapter + 1,
+          totalChapters,
+          ending: step.ending,
+          recapLines: carryover.recapLines,
+          hydrationHint:
+            "Kurze Pause? Glas Wasser nachfüllen, kurz durchatmen — euer Kampagnen-Stand ist sicher gespeichert!",
+        };
+        room.status = "chapter_break";
+        room.gameState.phase = null;
+        room.gameState.finale = null;
+        room.gameState.storyLog.push(
+          `Kapitel ${currentChapter} abgeschlossen: ${step.ending.title}`
+        );
+        this.pendingCampaignSave = "active";
+        return true;
+      }
+
       room.gameState.finale = step.ending;
       room.status = "finale";
       room.endedAt = Date.now();
       room.endReason = "finale";
       room.gameState.phase = null;
       room.gameState.storyLog.push(step.ending.title);
+      if (room.campaignMode && room.campaignId) {
+        this.pendingCampaignSave = "completed";
+      }
       return true;
     }
 
@@ -474,6 +772,12 @@ export class GameRoom {
     if (room.startedAt) {
       await this.syncGameSession(room);
     }
+
+    if (this.pendingCampaignSave) {
+      const saveStatus = this.pendingCampaignSave;
+      this.pendingCampaignSave = null;
+      await this.saveCampaignSnapshot(room, saveStatus);
+    }
   }
 
   private async destroyRoom(room: RoomState, reason: string): Promise<void> {
@@ -520,6 +824,7 @@ export class GameRoom {
           code: string;
           gameId?: string;
           hostId?: string;
+          hostUserId?: string | null;
           hostName?: string;
           hostAvatar?: string | null;
         };
@@ -539,10 +844,18 @@ export class GameRoom {
           code: body.code,
           gameId: requestedGameId,
           hostId: hostPlayerId,
+          hostUserId: body.hostUserId || null,
           status: "lobby",
           createdAt: now,
           lastActivity: now,
           currentChapterIndex: 0,
+          chapterNumber: 1,
+          totalChapters: 1,
+          campaignMode: false,
+          campaignId: null,
+          carryover: null,
+          chapterBreak: null,
+          resumedCampaign: null,
           revision: 0,
           players: [
             newPlayer({
@@ -554,6 +867,87 @@ export class GameRoom {
             }),
           ],
           gameState: freshGameState(format),
+        };
+
+        await this.persistRoom(room);
+        return Response.json(
+          {
+            code: room.code,
+            hostId: hostPlayerId,
+            playerToken: hostToken,
+            room: sanitizeRoomForPlayer(room, hostPlayerId),
+          },
+          { status: 201 }
+        );
+      }
+
+      if (method === "POST" && pathname === "/create-resume") {
+        const existing = await this.loadRoom();
+        if (existing) {
+          return Response.json({ error: "CODE_EXISTS" }, { status: 409 });
+        }
+        const body = (await request.json()) as {
+          code: string;
+          campaignId: string;
+          gameId: string;
+          nextChapter: number;
+          totalChapters: number;
+          hostId?: string;
+          hostUserId?: string | null;
+          hostName?: string;
+          hostAvatar?: string | null;
+          savedSlots: SavedCampaignSlot[];
+          carryover: storyGraph.CampaignCarryover;
+          recapLines: string[];
+        };
+
+        const hostPlayerId = body.hostId || `host_${randomHex(4)}`;
+        const hostToken = generatePlayerToken();
+        const hostName = (body.hostName || "Host").trim() || "Host";
+        const now = Date.now();
+        const savedSlots = Array.isArray(body.savedSlots) ? body.savedSlots : [];
+        const slotAssignments: Record<string, number> = {};
+        if (savedSlots.length > 0) {
+          const matched = savedSlots.find(
+            (s) => s.name.toLowerCase() === hostName.toLowerCase()
+          );
+          slotAssignments[hostPlayerId] = matched ? matched.slot : 0;
+        }
+
+        const room: RoomState = {
+          code: body.code,
+          gameId: body.gameId,
+          hostId: hostPlayerId,
+          hostUserId: body.hostUserId || null,
+          status: "lobby",
+          createdAt: now,
+          lastActivity: now,
+          currentChapterIndex: 0,
+          chapterNumber: body.nextChapter,
+          totalChapters: body.totalChapters,
+          campaignMode: true,
+          campaignId: body.campaignId,
+          carryover: body.carryover || null,
+          chapterBreak: null,
+          resumedCampaign: {
+            campaignId: body.campaignId,
+            nextChapter: body.nextChapter,
+            totalChapters: body.totalChapters,
+            recapLines: Array.isArray(body.recapLines) ? body.recapLines : [],
+            savedSlots,
+            slotAssignments,
+          },
+          revision: 0,
+          players: [
+            newPlayer({
+              id: hostPlayerId,
+              token: hostToken,
+              name: hostName,
+              avatar: body.hostAvatar || null,
+              isHost: true,
+            }),
+          ],
+          gameState: freshGameState("graph"),
         };
 
         await this.persistRoom(room);
@@ -630,6 +1024,18 @@ export class GameRoom {
             isHost: false,
           })
         );
+        // Bei fortgesetzter Kampagne: automatisches Slot-Matching über Namen oder ersten freien Slot
+        if (room.resumedCampaign && room.resumedCampaign.savedSlots.length > 0) {
+          const used = new Set(Object.values(room.resumedCampaign.slotAssignments || {}));
+          const byName = room.resumedCampaign.savedSlots.find(
+            (s) => !used.has(s.slot) && s.name.toLowerCase() === finalName.toLowerCase()
+          );
+          const free =
+            byName || room.resumedCampaign.savedSlots.find((s) => !used.has(s.slot));
+          if (free) {
+            room.resumedCampaign.slotAssignments[assignedPlayerId] = free.slot;
+          }
+        }
         room.lastActivity = Date.now();
         room.revision += 1;
         await this.persistRoom(room);
@@ -711,6 +1117,33 @@ export class GameRoom {
           return Response.json({ room: sanitizeRoomForPlayer(room, requester.id) });
         }
 
+        // ── Fortgesetzte Kampagne direkt im Zielkapitel starten ──────────────
+        if (room.resumedCampaign) {
+          const targetChapter = room.resumedCampaign.nextChapter;
+          const story = storyEngine.getStoryChapter(room.gameId, targetChapter);
+          if (!story) {
+            return Response.json({ error: "NO_STORY_FOR_GAME" }, { status: 400 });
+          }
+          if (room.players.length < (story.minPlayers || 4)) {
+            return Response.json({ error: "NOT_ENOUGH_PLAYERS" }, { status: 400 });
+          }
+          if (story.maxPlayers && room.players.length > story.maxPlayers) {
+            return Response.json({ error: "TOO_MANY_PLAYERS" }, { status: 400 });
+          }
+          const now = Date.now();
+          room.startedAt = now;
+          room.endedAt = null;
+          room.endReason = null;
+          room.jokersIssued = 0;
+          room.jokersUsed = 0;
+          room.lastActivity = now;
+          room.revision += 1;
+          room.gameState = freshGameState("graph");
+          this.startNextCampaignChapter(room, targetChapter);
+          await this.persistRoom(room);
+          return Response.json({ room: sanitizeRoomForPlayer(room, requester.id) });
+        }
+
         const requestedChapter =
           Number.isInteger(body.gameSetupData?.chapterNumber) && body.gameSetupData.chapterNumber >= 1
             ? Number(body.gameSetupData.chapterNumber)
@@ -721,7 +1154,17 @@ export class GameRoom {
         if (!story) {
           return Response.json({ error: "NO_STORY_FOR_GAME" }, { status: 400 });
         }
+        const wantsCampaign =
+          (body.gameSetupData?.campaignMode === true || room.campaignMode === true) &&
+          storyEngine.hasCampaign(room.gameId);
+        room.campaignMode = wantsCampaign;
+        room.totalChapters = wantsCampaign
+          ? storyEngine.getCampaignChapters(room.gameId)?.length || 3
+          : 1;
         room.chapterNumber = Number(story.chapterNumber || 1);
+        room.campaignId = wantsCampaign ? room.campaignId || generateCampaignCode() : null;
+        room.carryover = null;
+        room.chapterBreak = null;
         if (room.players.length < (story.minPlayers || 4)) {
           return Response.json({ error: "NOT_ENOUGH_PLAYERS" }, { status: 400 });
         }
@@ -804,15 +1247,109 @@ export class GameRoom {
         if (
           body.actionType === "select_game" &&
           room.status === "lobby" &&
+          !room.resumedCampaign &&
           room.hostId === playerId &&
           typeof body.payload?.gameId === "string" &&
           (body.payload.gameId === slfEngine.SLF_GAME_ID || storyEngine.getStory(body.payload.gameId))
         ) {
           room.gameId = body.payload.gameId;
+          if (!storyEngine.hasCampaign(room.gameId)) {
+            room.campaignMode = false;
+            room.totalChapters = 1;
+          }
           if (room.gameId === slfEngine.SLF_GAME_ID && !room.gameState.slf) {
             room.gameState = freshGameState("slf");
           } else if (room.gameId !== slfEngine.SLF_GAME_ID) {
             room.gameState = freshGameState("graph");
+          }
+          room.revision += 1;
+          await this.persistRoom(room);
+          return Response.json({ room: sanitizeRoomForPlayer(room, playerId) });
+        }
+
+        // Kampagnen-Modus-Schalter in der Lobby (nur Host, nur für Stories mit Kampagne, NIE SLF)
+        if (
+          body.actionType === "set_campaign_mode" &&
+          room.status === "lobby" &&
+          !room.resumedCampaign &&
+          !isSlfRoom(room)
+        ) {
+          if (room.hostId !== playerId) {
+            return Response.json({ error: "NOT_HOST" }, { status: 403 });
+          }
+          const enabled =
+            Boolean(body.payload?.campaignMode) && storyEngine.hasCampaign(room.gameId);
+          room.campaignMode = enabled;
+          room.totalChapters = enabled
+            ? storyEngine.getCampaignChapters(room.gameId)?.length || 3
+            : 1;
+          room.revision += 1;
+          await this.persistRoom(room);
+          return Response.json({ room: sanitizeRoomForPlayer(room, playerId) });
+        }
+
+        // Rollen-Slot in einer fortgesetzten Kampagnen-Lobby zuweisen (Host oder eigener Slot)
+        if (
+          body.actionType === "assign_slot" &&
+          room.status === "lobby" &&
+          room.resumedCampaign &&
+          !isSlfRoom(room)
+        ) {
+          const targetPlayerId =
+            typeof body.payload?.targetPlayerId === "string" && room.hostId === playerId
+              ? body.payload.targetPlayerId
+              : playerId;
+          const slotIndex = Number(body.payload?.slot);
+          if (
+            !Number.isInteger(slotIndex) ||
+            slotIndex < 0 ||
+            slotIndex >= room.resumedCampaign.savedSlots.length ||
+            !room.players.some((p) => p.id === targetPlayerId)
+          ) {
+            return Response.json({ error: "INVALID_SLOT" }, { status: 400 });
+          }
+          const assignments = room.resumedCampaign.slotAssignments;
+          const prevSlot = assignments[targetPlayerId];
+          const occupant = Object.entries(assignments).find(
+            ([pid, s]) => pid !== targetPlayerId && s === slotIndex
+          );
+          if (occupant) {
+            if (typeof prevSlot === "number") {
+              assignments[occupant[0]] = prevSlot;
+            } else {
+              delete assignments[occupant[0]];
+            }
+          }
+          assignments[targetPlayerId] = slotIndex;
+          room.revision += 1;
+          await this.persistRoom(room);
+          return Response.json({ room: sanitizeRoomForPlayer(room, playerId) });
+        }
+
+        // Kapitel-Pause: direkt weiter oder pausieren & Raum schließen (nur Host, nie SLF)
+        if (
+          (body.actionType === "continue_campaign" || body.actionType === "pause_campaign") &&
+          !isSlfRoom(room)
+        ) {
+          if (room.hostId !== playerId) {
+            return Response.json({ error: "NOT_HOST" }, { status: 403 });
+          }
+          if (room.status !== "chapter_break" || !room.chapterBreak) {
+            return Response.json({ error: "PHASE_CLOSED" }, { status: 409 });
+          }
+          if (body.actionType === "pause_campaign") {
+            const savedCode = room.campaignId;
+            await this.saveCampaignSnapshot(room, "paused");
+            await this.destroyRoom(room, "campaign_paused");
+            return Response.json({
+              success: true,
+              roomClosed: true,
+              campaignId: savedCode,
+            });
+          }
+          const nextChapter = room.chapterBreak.nextChapter;
+          if (!this.startNextCampaignChapter(room, nextChapter)) {
+            return Response.json({ error: "NO_STORY_FOR_GAME" }, { status: 400 });
           }
           room.revision += 1;
           await this.persistRoom(room);
@@ -1020,6 +1557,12 @@ export class GameRoom {
 
         room.lastActivity = Date.now();
         if (room.status === "finale") {
+          return Response.json({ room: sanitizeRoomForPlayer(room, requester.id) });
+        }
+        if (room.status === "chapter_break" && room.chapterBreak && !isSlfRoom(room)) {
+          this.startNextCampaignChapter(room, room.chapterBreak.nextChapter);
+          room.revision += 1;
+          await this.persistRoom(room);
           return Response.json({ room: sanitizeRoomForPlayer(room, requester.id) });
         }
         this.advancePhase(room);

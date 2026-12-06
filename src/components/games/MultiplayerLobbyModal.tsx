@@ -53,11 +53,15 @@ export function MultiplayerLobbyModal({
     initialGameId || "murder_express_v3"
   );
   const [hasHostPickedGame, setHasHostPickedGame] = useState(false);
+  const [campaignMode, setCampaignMode] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
 
   const selectedGame = getStoryGame(selectedGameId);
+  const supportsCampaign = selectedGameId === "murder_express_v3";
+  const resumedCampaign = room?.campaign?.resumedCampaign || null;
+  const isResumed = Boolean(resumedCampaign);
 
   const fetchRoomState = useCallback(async () => {
     if (!roomCode) return;
@@ -67,6 +71,11 @@ export function MultiplayerLobbyModal({
         setRoom(res.room);
         if (res.room.gameId && (!isHost || !hasHostPickedGame)) {
           setSelectedGameId(res.room.gameId as StoryGameId);
+        }
+        if (typeof res.room.campaign?.campaignMode === "boolean" && !isHost) {
+          setCampaignMode(res.room.campaign.campaignMode);
+        } else if (res.room.campaign?.resumedCampaign) {
+          setCampaignMode(true);
         }
         if (res.room.status !== "lobby") {
           onGameStarted(res.room);
@@ -90,6 +99,9 @@ export function MultiplayerLobbyModal({
     triggerHaptic("light");
     setHasHostPickedGame(true);
     setSelectedGameId(gameId);
+    if (gameId !== "murder_express_v3") {
+      setCampaignMode(false);
+    }
     try {
       const res = await apiService.submitGameRoomAction(
         roomCode,
@@ -100,6 +112,44 @@ export function MultiplayerLobbyModal({
       if (res?.room) setRoom(res.room);
     } catch {
       // Fallback: gameId wird spaetestens bei /start uebertragen.
+    }
+  };
+
+  const handleToggleCampaignMode = async (enabled: boolean) => {
+    if (!isHost || !supportsCampaign) return;
+    triggerHaptic("light");
+    setCampaignMode(enabled);
+    try {
+      const res = await apiService.submitGameRoomAction(
+        roomCode,
+        myPlayerToken,
+        "set_campaign_mode",
+        { campaignMode: enabled }
+      );
+      if (res?.room) setRoom(res.room);
+    } catch {
+      // Fallback: campaignMode wird auch bei /start übermittelt.
+    }
+  };
+
+  const handleCycleSlot = async (targetPlayerId: string) => {
+    if (!resumedCampaign || resumedCampaign.savedSlots.length === 0) return;
+    triggerHaptic("light");
+    const currentSlot = resumedCampaign.slotAssignments?.[targetPlayerId];
+    const nextSlot =
+      typeof currentSlot === "number"
+        ? (currentSlot + 1) % resumedCampaign.savedSlots.length
+        : 0;
+    try {
+      const res = await apiService.submitGameRoomAction(
+        roomCode,
+        myPlayerToken,
+        "assign_slot",
+        { targetPlayerId, slot: nextSlot }
+      );
+      if (res?.room) setRoom(res.room);
+    } catch {
+      // ignorieren, nächster Poll synchronisiert
     }
   };
 
@@ -127,6 +177,7 @@ export function MultiplayerLobbyModal({
     try {
       const res = await apiService.startGameRoom(roomCode, myPlayerToken, {
         gameId: selectedGameId,
+        campaignMode: supportsCampaign && campaignMode,
       });
       if (res && res.success && res.room) {
         triggerHaptic("success");
@@ -177,8 +228,18 @@ export function MultiplayerLobbyModal({
       <View className="flex-1 bg-bg pt-12 px-5 items-center">
         <View className="w-full max-w-2xl flex-1">
           <SheetHeader
-            title="Story-Lobby"
-            subtitle={isHost ? "Wähle eine Story und lade deine Runde ein" : "Warte auf den Spielstart"}
+            title={
+              isResumed && resumedCampaign
+                ? `Fortsetzung · Kapitel ${resumedCampaign.nextChapter}/${resumedCampaign.totalChapters}`
+                : "Story-Lobby"
+            }
+            subtitle={
+              isResumed
+                ? `${selectedGame.title} · Kampagnen-Code ${resumedCampaign?.campaignId}`
+                : isHost
+                  ? "Wähle eine Story und lade deine Runde ein"
+                  : "Warte auf den Spielstart"
+            }
             onClose={handleLeave}
           />
 
@@ -219,88 +280,201 @@ export function MultiplayerLobbyModal({
               />
             </StickerSurface>
 
-            {/* Story-Auswahl (Host) oder Vorschau (Gast) */}
-            <View className="mb-5">
-              <SectionHeader title={isHost ? "Story auswählen" : "Gewählte Story"} />
-              <Text className="text-content-muted font-body-semibold text-xs -mt-1.5 mb-2.5">
-                {selectedGame.minPlayers}–{selectedGame.maxPlayers} Spieler · ca.{" "}
-                {selectedGame.durationMinutes} Min
-              </Text>
-
-              {isHost ? (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ paddingBottom: 10, paddingTop: 4, paddingHorizontal: 2 }}
+            {/* Fortsetzungs-Recap (nur bei fortgesetzter Kampagne) */}
+            {isResumed && resumedCampaign ? (
+              <StickerSurface tone="sky" radius="sheet" className="p-4 mb-5">
+                <View className="flex-row items-center justify-between mb-2 gap-2 flex-wrap">
+                  <Badge
+                    label={`Kapitel ${resumedCampaign.nextChapter} von ${resumedCampaign.totalChapters}`}
+                    tone="accent"
+                    icon="bookmark"
+                  />
+                  <Badge
+                    label={`Code: ${resumedCampaign.campaignId}`}
+                    tone="neutral"
+                    icon="key"
+                  />
+                </View>
+                <Text
+                  className="font-display-bold text-lg mb-1.5"
+                  style={{ color: c.onSticker }}
                 >
-                  {STORY_GAMES_LIST.map((game) => {
-                    const isSelected = game.id === selectedGameId;
-                    return (
-                      <TouchableOpacity
-                        key={game.id}
-                        activeOpacity={0.85}
-                        onPress={() => handleSelectGame(game.id)}
-                        className="mr-3"
-                        style={{ width: 288 }}
-                      >
-                        <StickerSurface
-                          tone={isSelected ? "surfaceAlt" : "surface"}
-                          radius="sheet"
-                          shadow={isSelected ? 4 : 2}
-                          className="p-4"
+                  Was bisher geschah
+                </Text>
+                {(resumedCampaign.recapLines || []).map((line: string, idx: number) => (
+                  <Text
+                    key={idx}
+                    className="font-body-medium text-sm leading-5 mb-1"
+                    style={{ color: c.onSticker }}
+                  >
+                    • {line}
+                  </Text>
+                ))}
+                <Text className="font-body text-xs mt-1.5" style={{ color: c.onSticker }}>
+                  Neue oder gewechselte Mitspieler können unten einfach einem gespeicherten Platz
+                  zugeordnet werden.
+                </Text>
+              </StickerSurface>
+            ) : null}
+
+            {/* Story-Auswahl (Host) oder Vorschau (Gast) — ausgeblendet bei Fortsetzung */}
+            {!isResumed ? (
+              <View className="mb-5">
+                <SectionHeader title={isHost ? "Story auswählen" : "Gewählte Story"} />
+                <Text className="text-content-muted font-body-semibold text-xs -mt-1.5 mb-2.5">
+                  {selectedGame.minPlayers}–{selectedGame.maxPlayers} Spieler · ca.{" "}
+                  {supportsCampaign && campaignMode ? 150 : selectedGame.durationMinutes} Min
+                </Text>
+
+                {isHost ? (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ paddingBottom: 10, paddingTop: 4, paddingHorizontal: 2 }}
+                  >
+                    {STORY_GAMES_LIST.map((game) => {
+                      const isSelected = game.id === selectedGameId;
+                      return (
+                        <TouchableOpacity
+                          key={game.id}
+                          activeOpacity={0.85}
+                          onPress={() => handleSelectGame(game.id)}
+                          className="mr-3"
+                          style={{ width: 288 }}
                         >
-                          <View className="flex-row items-center justify-between mb-2 gap-2">
-                            <Badge
-                              label={game.isV3 ? "Tiefe Story" : game.genre}
-                              tone={isSelected ? "accent" : game.isV3 ? "sky" : "neutral"}
-                              icon={game.isV3 ? "sparkles" : "book"}
-                            />
-                            <Text className="text-content-muted font-body-semibold text-xs">
-                              ~{game.durationMinutes} Min · {game.minPlayers}–{game.maxPlayers} Sp.
-                            </Text>
-                          </View>
-                          <Text className="text-content font-display-bold text-lg mb-1">
-                            {game.title}
-                          </Text>
-                          <Text className="text-accent-ink font-body-semibold text-xs mb-1.5">
-                            {game.tagline}
-                          </Text>
-                          <Text
-                            className="text-content-muted font-body text-xs leading-5"
-                            numberOfLines={3}
+                          <StickerSurface
+                            tone={isSelected ? "surfaceAlt" : "surface"}
+                            radius="sheet"
+                            shadow={isSelected ? 4 : 2}
+                            className="p-4"
                           >
-                            {game.description}
-                          </Text>
-                        </StickerSurface>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-              ) : (
-                <StickerSurface tone="surface" radius="sheet" className="p-4">
-                  <View className="flex-row items-center justify-between mb-2 gap-2">
-                    <Badge
-                      label={selectedGame.isV3 ? "Tiefe Story" : selectedGame.genre}
-                      tone={selectedGame.isV3 ? "sky" : "neutral"}
-                      icon={selectedGame.isV3 ? "sparkles" : "book"}
-                    />
-                    <Text className="text-content-muted font-body-semibold text-xs">
-                      ~{selectedGame.durationMinutes} Min · {selectedGame.minPlayers}–
-                      {selectedGame.maxPlayers} Sp.
+                            <View className="flex-row items-center justify-between mb-2 gap-2">
+                              <Badge
+                                label={
+                                  game.id === "murder_express_v3"
+                                    ? "Kurzspiel / Kampagne"
+                                    : game.isV3
+                                      ? "Tiefe Story"
+                                      : game.genre
+                                }
+                                tone={isSelected ? "accent" : game.isV3 ? "sky" : "neutral"}
+                                icon={game.isV3 ? "sparkles" : "book"}
+                              />
+                              <Text className="text-content-muted font-body-semibold text-xs">
+                                ~{game.durationMinutes} Min · {game.minPlayers}–{game.maxPlayers} Sp.
+                              </Text>
+                            </View>
+                            <Text className="text-content font-display-bold text-lg mb-1">
+                              {game.title}
+                            </Text>
+                            <Text className="text-accent-ink font-body-semibold text-xs mb-1.5">
+                              {game.tagline}
+                            </Text>
+                            <Text
+                              className="text-content-muted font-body text-xs leading-5"
+                              numberOfLines={3}
+                            >
+                              {game.description}
+                            </Text>
+                          </StickerSurface>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                ) : (
+                  <StickerSurface tone="surface" radius="sheet" className="p-4">
+                    <View className="flex-row items-center justify-between mb-2 gap-2">
+                      <Badge
+                        label={
+                          supportsCampaign && campaignMode
+                            ? "Kampagne · 3 Kapitel"
+                            : selectedGame.isV3
+                              ? "Tiefe Story"
+                              : selectedGame.genre
+                        }
+                        tone={supportsCampaign && campaignMode ? "accent" : "sky"}
+                        icon="sparkles"
+                      />
+                      <Text className="text-content-muted font-body-semibold text-xs">
+                        ~{supportsCampaign && campaignMode ? 150 : selectedGame.durationMinutes} Min ·{" "}
+                        {selectedGame.minPlayers}–{selectedGame.maxPlayers} Sp.
+                      </Text>
+                    </View>
+                    <Text className="text-content font-display-bold text-lg mb-1">
+                      {selectedGame.title}
                     </Text>
-                  </View>
-                  <Text className="text-content font-display-bold text-lg mb-1">
-                    {selectedGame.title}
-                  </Text>
-                  <Text className="text-accent-ink font-body-semibold text-xs mb-1.5">
-                    {selectedGame.tagline}
-                  </Text>
-                  <Text className="text-content-muted font-body text-sm leading-5">
-                    {selectedGame.description}
-                  </Text>
-                </StickerSurface>
-              )}
-            </View>
+                    <Text className="text-accent-ink font-body-semibold text-xs mb-1.5">
+                      {selectedGame.tagline}
+                    </Text>
+                    <Text className="text-content-muted font-body text-sm leading-5">
+                      {selectedGame.description}
+                    </Text>
+                  </StickerSurface>
+                )}
+
+                {/* Spielmodus-Schalter AUSSCHLIESSLICH für Mord im Mitternachts-Express */}
+                {supportsCampaign ? (
+                  <StickerSurface tone="surface" radius="sheet" shadow={2} className="p-4 mt-3">
+                    <Text className="text-content font-display text-sm mb-2">
+                      Spieldauer wählen (Express-Pilot)
+                    </Text>
+                    <View className="flex-row gap-2.5">
+                      <TouchableOpacity
+                        activeOpacity={0.85}
+                        disabled={!isHost}
+                        onPress={() => handleToggleCampaignMode(false)}
+                        className="flex-1 p-3 rounded-sticker"
+                        style={{
+                          minHeight: 56,
+                          backgroundColor: !campaignMode ? c.stickerSun : c.surfaceAlt,
+                          borderWidth: 2,
+                          borderColor: c.ink,
+                        }}
+                      >
+                        <Text
+                          className="font-display text-sm"
+                          style={{ color: !campaignMode ? c.onSticker : c.content }}
+                        >
+                          Kurzspiel (~35 Min)
+                        </Text>
+                        <Text
+                          className="font-body text-xs mt-0.5"
+                          style={{ color: !campaignMode ? c.onSticker : c.contentMuted }}
+                        >
+                          1 Kapitel · Nachtzug
+                        </Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        activeOpacity={0.85}
+                        disabled={!isHost}
+                        onPress={() => handleToggleCampaignMode(true)}
+                        className="flex-1 p-3 rounded-sticker"
+                        style={{
+                          minHeight: 56,
+                          backgroundColor: campaignMode ? c.stickerMint : c.surfaceAlt,
+                          borderWidth: 2,
+                          borderColor: c.ink,
+                        }}
+                      >
+                        <Text
+                          className="font-display text-sm"
+                          style={{ color: campaignMode ? c.onSticker : c.content }}
+                        >
+                          Kampagne (~2,5 Std.)
+                        </Text>
+                        <Text
+                          className="font-body text-xs mt-0.5"
+                          style={{ color: campaignMode ? c.onSticker : c.contentMuted }}
+                        >
+                          3 Kapitel · speicherbar
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </StickerSurface>
+                ) : null}
+              </View>
+            ) : null}
 
             {/* Spieler in der Lobby */}
             <View className="mb-8">
@@ -318,17 +492,52 @@ export function MultiplayerLobbyModal({
                   room?.players?.map((player: any, idx: number) => {
                     const isMe = player.id === myPlayerId;
                     const isLast = idx === (room?.players?.length || 1) - 1;
+                    const assignedSlotIdx = resumedCampaign?.slotAssignments?.[player.id];
+                    const assignedSlot =
+                      typeof assignedSlotIdx === "number"
+                        ? resumedCampaign?.savedSlots?.[assignedSlotIdx]
+                        : null;
+                    const canAssignSlot =
+                      isResumed &&
+                      (resumedCampaign?.savedSlots?.length || 0) > 0 &&
+                      (isHost || isMe);
                     return (
                       <ListRow
                         key={player.id || idx}
                         title={`${player.name}${isMe ? " (Du)" : ""}`}
-                        subtitle={player.isHost ? "Spielleitung (Host)" : "Bereit zum Mitspielen"}
+                        subtitle={
+                          assignedSlot
+                            ? `Übernimmt Platz: ${assignedSlot.name} (${assignedSlot.points} Pkt.)`
+                            : player.isHost
+                              ? "Spielleitung (Host)"
+                              : "Bereit zum Mitspielen"
+                        }
                         isLast={isLast}
                         icon={player.avatar ? undefined : "person"}
                         iconBg={isMe ? c.stickerMint : c.surfaceAlt}
                         iconColor={c.onSticker}
                         right={
                           <View className="flex-row items-center gap-2">
+                            {canAssignSlot ? (
+                              <TouchableOpacity
+                                activeOpacity={0.8}
+                                onPress={() => handleCycleSlot(player.id)}
+                                className="px-2.5 py-1.5 rounded-full"
+                                style={{
+                                  minHeight: 34,
+                                  backgroundColor: c.stickerSun,
+                                  borderWidth: 1.5,
+                                  borderColor: c.ink,
+                                }}
+                              >
+                                <Text
+                                  className="font-body-bold text-xs"
+                                  style={{ color: c.onSticker }}
+                                >
+                                  Platz wechseln
+                                </Text>
+                              </TouchableOpacity>
+                            ) : null}
                             {player.avatar ? (
                               <View
                                 className="w-8 h-8 rounded-full overflow-hidden"
@@ -362,7 +571,11 @@ export function MultiplayerLobbyModal({
                     ? `Noch ${missing} weitere${missing === 1 ? "r" : ""} Spieler nötig (min. ${selectedGame.minPlayers})`
                     : tooMany
                       ? `Maximal ${selectedGame.maxPlayers} Spieler für diese Story`
-                      : "Story starten"
+                      : isResumed && resumedCampaign
+                        ? `Kapitel ${resumedCampaign.nextChapter} fortsetzen`
+                        : supportsCampaign && campaignMode
+                          ? "Kampagne starten (3 Kapitel)"
+                          : "Story starten"
                 }
                 variant="primary"
                 size="lg"
