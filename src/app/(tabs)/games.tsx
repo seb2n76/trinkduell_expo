@@ -28,6 +28,7 @@ import { useThemeColors, useTheme } from "@/services/theme";
 import { JoinRoomModal } from "@/components/games/JoinRoomModal";
 import { MultiplayerLobbyModal } from "@/components/games/MultiplayerLobbyModal";
 import { StoryGameShell } from "@/components/games/StoryGameShell";
+import { StadtLandFluss } from "@/components/games/StadtLandFluss";
 import { NightSessionProvider, useNightSession } from "@/games/session";
 import { SessionReport } from "@/components/games/SessionReport";
 import { SHEET_ANIMATION } from "@/components/KeyboardSafe";
@@ -43,6 +44,19 @@ interface GameCatalogEntry {
 }
 
 const GAME_CATALOG: { category: string; games: GameCatalogEntry[] }[] = [
+  {
+    category: "📱 Multi-Handy Partyspiele",
+    games: [
+      {
+        id: "slf_multiplayer",
+        title: "Stadt-Land-Fluss",
+        description: "Nur Multiplayer (2–16 Sp.): Eigene Kategorien, Stopp + 10 s Nachlauf & Live-Abstimmung.",
+        icon: "create-outline",
+        color: "#34d399",
+        badge: "Multiplayer",
+      },
+    ],
+  },
   {
     category: "🎭 Multi-Device Story-RPG (Live mit Raum-Code)",
     games: [
@@ -208,6 +222,12 @@ function GamesScreenContent() {
     initialGameId?: StoryGameId;
   } | null>(null);
   const [activeStoryGame, setActiveStoryGame] = useState<{
+    roomCode: string;
+    myPlayerId: string;
+    myPlayerToken: string;
+    initialRoomData: any;
+  } | null>(null);
+  const [activeSlfRoom, setActiveSlfRoom] = useState<{
     roomCode: string;
     myPlayerId: string;
     myPlayerToken: string;
@@ -401,6 +421,26 @@ function GamesScreenContent() {
           myPlayerToken: res.playerToken,
           isHost: true,
           initialGameId: storyGameId,
+        });
+      }
+    } catch (err: any) {
+      const msg = err.response?.data?.error || err.message || "Raum konnte nicht erstellt werden.";
+      notify("Fehler", msg);
+    }
+  };
+
+  const openSlfLobby = async () => {
+    triggerHaptic("heavy");
+    try {
+      const hostName = currentUser?.name || "Host";
+      const hostAvatar = currentUser?.avatar || null;
+      const res = await apiService.createGameRoom("stadt_land_fluss", hostName, hostAvatar);
+      if (res && res.success) {
+        setActiveSlfRoom({
+          roomCode: res.code,
+          myPlayerId: res.hostId,
+          myPlayerToken: res.playerToken,
+          initialRoomData: res.room,
         });
       }
     } catch (err: any) {
@@ -613,7 +653,9 @@ function GamesScreenContent() {
                     key={game.id}
                     onPress={() => {
                       triggerHaptic("medium");
-                      if (game.id.startsWith("story_")) {
+                      if (game.id === "slf_multiplayer") {
+                        openSlfLobby();
+                      } else if (game.id.startsWith("story_")) {
                         openStoryLobby(game.id.replace("story_", "") as StoryGameId);
                       } else if (game.id === "duels") {
                         setActiveFullscreenGame("duels");
@@ -897,6 +939,15 @@ function GamesScreenContent() {
         defaultPlayerAvatar={currentUser?.avatar || null}
         onClose={() => setShowJoinRoomModal(false)}
         onJoined={(roomData) => {
+          if (roomData.room?.gameId === "stadt_land_fluss") {
+            setActiveSlfRoom({
+              roomCode: roomData.code,
+              myPlayerId: roomData.playerId,
+              myPlayerToken: roomData.playerToken,
+              initialRoomData: roomData.room,
+            });
+            return;
+          }
           setActiveStoryLobby({
             roomCode: roomData.code,
             myPlayerId: roomData.playerId,
@@ -906,6 +957,17 @@ function GamesScreenContent() {
           });
         }}
       />
+
+      {activeSlfRoom && (
+        <StadtLandFluss
+          visible={true}
+          roomCode={activeSlfRoom.roomCode}
+          myPlayerId={activeSlfRoom.myPlayerId}
+          myPlayerToken={activeSlfRoom.myPlayerToken}
+          initialRoomData={activeSlfRoom.initialRoomData}
+          onExit={() => setActiveSlfRoom(null)}
+        />
+      )}
 
       {activeStoryLobby && (
         <MultiplayerLobbyModal
