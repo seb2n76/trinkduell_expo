@@ -59,10 +59,24 @@ export interface RoomPlayer {
 }
 
 export interface PhaseInfo {
-  kind: "choice" | "reveal" | "vote";
+  kind: "discuss" | "choice" | "reveal" | "vote";
   startedAt: number;
   deadlineAt: number;
   seconds: number;
+}
+
+export type DiscussKind =
+  | "interrogation_spotlight"
+  | "table_negotiation"
+  | "group_reconstruction";
+
+export interface DiscussPublicState {
+  kind: DiscussKind;
+  seconds: number;
+  title: string;
+  prompt: string;
+  spotlightPlayerIds: string[];
+  spotlightNames: string[];
 }
 
 // ─── Story-Engine v3 (Erzählgraph) ───────────────────────────────────────────
@@ -188,6 +202,7 @@ export interface GraphPublicState {
   pactRounds?: number[] | null;
   influenceTiers?: InfluenceTierEntry[] | null;
   roomMap?: RoomMapState | null;
+  discuss?: DiscussPublicState | null;
   interaction: {
     mode:
       | "majority_branch"
@@ -265,6 +280,7 @@ export interface GraphPrivateState {
   pactAlerts?: PactAlert[];
   myRoomId?: string | null;
   isTrapped?: boolean;
+  discussFragment?: string | null;
 }
 
 export interface RoleReveal {

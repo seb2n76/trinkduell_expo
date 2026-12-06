@@ -65,6 +65,7 @@ interface RoomState {
   jokersIssued?: number;
   jokersUsed?: number;
   currentChapterIndex: number;
+  chapterNumber?: number;
   revision: number;
   players: RoomPlayer[];
   gameState: {
@@ -298,15 +299,35 @@ export class GameRoom {
     return false;
   }
 
+  private activeStoryOf(room: RoomState): any | null {
+    const chNum = room.chapterNumber || 1;
+    return storyEngine.getStoryChapter(room.gameId, chNum) || storyEngine.getStory(room.gameId);
+  }
+
+  private openNodePhase(room: RoomState, gs: any): void {
+    if (gs?.discussState && typeof gs.discussState.seconds === "number") {
+      this.openPhase(room, "discuss", gs.discussState.seconds);
+      return;
+    }
+    const nextKind = isPlayerVoteView(gs?.view) ? "vote" : "choice";
+    this.openPhase(room, nextKind, gs?.view?.interaction?.deadlineSec);
+  }
+
   private advancePhase(room: RoomState): boolean {
     if (isSlfRoom(room)) {
       return this.advanceSlfPhase(room);
     }
-    const story = storyEngine.getStory(room.gameId);
+    const story = this.activeStoryOf(room);
     const gs = room.gameState.graph;
     if (!story || !gs || room.status === "finale") return false;
 
     const kind = room.gameState.phase ? room.gameState.phase.kind : null;
+
+    if (kind === "discuss") {
+      const nextKind = isPlayerVoteView(gs.view) ? "vote" : "choice";
+      this.openPhase(room, nextKind, gs.view.interaction.deadlineSec);
+      return true;
+    }
 
     if (kind === "choice" || kind === "vote" || !gs.pendingNextNodeId) {
       storyGraph.resolveNode(story, gs, room.players);
@@ -328,8 +349,7 @@ export class GameRoom {
     room.currentChapterIndex = Math.max(0, (gs.round || 1) - 1);
     room.gameState.act = step.view.act;
     room.gameState.storyLog.push(step.view.title);
-    const nextKind = isPlayerVoteView(step.view) ? "vote" : "choice";
-    this.openPhase(room, nextKind, step.view.interaction.deadlineSec);
+    this.openNodePhase(room, gs);
     return true;
   }
 
@@ -691,10 +711,17 @@ export class GameRoom {
           return Response.json({ room: sanitizeRoomForPlayer(room, requester.id) });
         }
 
-        const story = storyEngine.getStory(room.gameId);
+        const requestedChapter =
+          Number.isInteger(body.gameSetupData?.chapterNumber) && body.gameSetupData.chapterNumber >= 1
+            ? Number(body.gameSetupData.chapterNumber)
+            : room.chapterNumber || 1;
+        const story =
+          storyEngine.getStoryChapter(room.gameId, requestedChapter) ||
+          storyEngine.getStory(room.gameId);
         if (!story) {
           return Response.json({ error: "NO_STORY_FOR_GAME" }, { status: 400 });
         }
+        room.chapterNumber = Number(story.chapterNumber || 1);
         if (room.players.length < (story.minPlayers || 4)) {
           return Response.json({ error: "NOT_ENOUGH_PLAYERS" }, { status: 400 });
         }
@@ -740,8 +767,7 @@ export class GameRoom {
         room.gameState.act = gs.view.act;
         room.gameState.storyLog.push(gs.view.title);
         room.status = "story_chapter";
-        const openingKind = isPlayerVoteView(gs.view) ? "vote" : "choice";
-        this.openPhase(room, openingKind, gs.view.interaction.deadlineSec);
+        this.openNodePhase(room, gs);
 
         await this.persistRoom(room);
         return Response.json({ room: sanitizeRoomForPlayer(room, requester.id) });
@@ -886,7 +912,7 @@ export class GameRoom {
           return Response.json({ room: sanitizeRoomForPlayer(room, playerId) });
         }
 
-        const story = storyEngine.getStory(room.gameId);
+        const story = this.activeStoryOf(room);
         const gs = room.gameState.graph;
         if (!story || !gs) {
           if (body.actionType === "drink") {
