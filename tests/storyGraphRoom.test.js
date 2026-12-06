@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { startTestServer } = require("./helpers/server");
+const { playCurrentChapterToBreakOrFinale } = require("./helpers/storyPlay");
 
 /**
  * End-to-End-Tests fuer Story-Engine v3 (`murder_express_v3`) im echten
@@ -365,11 +366,23 @@ test("GameRoom v3: court_treason_v3 (Intrige) & haunted_manor_v3 (8-Runden-Co-Op
     //    Host /next öffnet Wahl, und group_reconstruction-Fragmente bleiben strikt privat.
     {
       const { code, players } = await createRoomWithPlayers(srv.call, "murder_express_v3", 4, reg.token);
-      const started = await srv.call("POST", `/game-rooms/${code}/start`, {
+      // Ein Direktstart in Kapitel 2 (ohne Carryover) ist gesperrt: Start landet immer in Kapitel 1.
+      const kickoff = await srv.call("POST", `/game-rooms/${code}/start`, {
         playerToken: players[0].token,
-        gameSetupData: { gameId: "murder_express_v3", chapterNumber: 2 },
+        gameSetupData: { gameId: "murder_express_v3", campaignMode: true, chapterNumber: 2 },
+      });
+      assert.equal(kickoff.status, 200);
+      assert.equal(kickoff.json.room.campaign.chapterNumber, 1, "Kapitel 2 nur über die Kampagne");
+
+      const break1 = await playCurrentChapterToBreakOrFinale(srv.call, code, players);
+      assert.equal(break1.status, "chapter_break");
+      const started = await srv.call("POST", `/game-rooms/${code}/action`, {
+        playerToken: players[0].token,
+        actionType: "continue_campaign",
+        payload: {},
       });
       assert.equal(started.status, 200);
+      assert.equal(started.json.room.campaign.chapterNumber, 2);
       assert.equal(started.json.room.gameState.phase.kind, "discuss", "R1 startet in der Sprechphase discuss");
       assert.equal(started.json.room.gameState.graphPublic.discuss.kind, "table_negotiation");
 

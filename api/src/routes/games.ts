@@ -453,6 +453,14 @@ gameRoutes.post("/:code/action", async (c) => {
         return c.json({ error: "Diese Antwort ist automatisch ungültig und braucht keine Stimme." }, 400);
       case "INVALID_SLOT":
         return c.json({ error: "Ungültiger Spieler-Platz für die Fortsetzung." }, 400);
+      case "CAMPAIGN_SAVE_FAILED":
+        return c.json(
+          {
+            error:
+              "Der Kampagnen-Stand konnte nicht gespeichert werden. Der Raum bleibt offen – bitte versuch es gleich noch einmal.",
+          },
+          503
+        );
       case "UNKNOWN_ACTION":
         return c.json({ error: "Diese Aktion gibt es in diesem Spiel nicht." }, 400);
       default:

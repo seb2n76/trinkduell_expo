@@ -297,11 +297,12 @@ export class GameRoom {
     }));
   }
 
+  /** Schreibt den Kampagnen-Stand nach D1. Gibt false zurueck, wenn das Speichern scheiterte. */
   private async saveCampaignSnapshot(
     room: RoomState,
     status: "active" | "paused" | "completed"
-  ): Promise<void> {
-    if (isSlfRoom(room) || !room.campaignMode || !room.campaignId) return;
+  ): Promise<boolean> {
+    if (isSlfRoom(room) || !room.campaignMode || !room.campaignId) return false;
     const host = room.players.find((p) => p.isHost) || room.players[0];
     const nextChapter =
       status === "completed"
@@ -326,11 +327,13 @@ export class GameRoom {
         recap,
         lastRoomCode: status === "paused" ? null : room.code,
       });
+      return true;
     } catch (err) {
       console.warn(
         "[GameRoom] Kampagnen-Snapshot in D1 fehlgeschlagen:",
         err instanceof Error ? err.message : err
       );
+      return false;
     }
   }
 
@@ -1144,13 +1147,10 @@ export class GameRoom {
           return Response.json({ room: sanitizeRoomForPlayer(room, requester.id) });
         }
 
-        const requestedChapter =
-          Number.isInteger(body.gameSetupData?.chapterNumber) && body.gameSetupData.chapterNumber >= 1
-            ? Number(body.gameSetupData.chapterNumber)
-            : room.chapterNumber || 1;
+        // Ein frischer Start beginnt immer mit Kapitel 1. Spaetere Kapitel gibt es
+        // nur ueber continue_campaign oder eine fortgesetzte Kampagne (mit Carryover).
         const story =
-          storyEngine.getStoryChapter(room.gameId, requestedChapter) ||
-          storyEngine.getStory(room.gameId);
+          storyEngine.getStoryChapter(room.gameId, 1) || storyEngine.getStory(room.gameId);
         if (!story) {
           return Response.json({ error: "NO_STORY_FOR_GAME" }, { status: 400 });
         }
@@ -1339,7 +1339,11 @@ export class GameRoom {
           }
           if (body.actionType === "pause_campaign") {
             const savedCode = room.campaignId;
-            await this.saveCampaignSnapshot(room, "paused");
+            // Raum nur schliessen, wenn der Stand wirklich in D1 liegt —
+            // sonst ginge die Kampagne mit einem toten Code verloren.
+            if (!(await this.saveCampaignSnapshot(room, "paused"))) {
+              return Response.json({ error: "CAMPAIGN_SAVE_FAILED" }, { status: 503 });
+            }
             await this.destroyRoom(room, "campaign_paused");
             return Response.json({
               success: true,

@@ -1,59 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { startTestServer, executeD1 } = require("./helpers/server");
+const { playCurrentChapterToBreakOrFinale } = require("./helpers/storyPlay");
 
 const UNAMBIGUOUS_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
-
-async function playCurrentChapterToBreakOrFinale(call, code, players) {
-  for (let guard = 0; guard < 40; guard++) {
-    const stateRes = await call("GET", `/game-rooms/${code}?playerToken=${players[0].token}`);
-    assert.equal(stateRes.status, 200);
-    const room = stateRes.json.room;
-    if (room.status === "chapter_break" || room.status === "finale") {
-      return room;
-    }
-
-    const phaseKind = room.gameState.phase?.kind;
-    if (phaseKind === "discuss" || phaseKind === "reveal") {
-      const adv = await call("POST", `/game-rooms/${code}/next`, {
-        playerToken: players[0].token,
-        expectedRevision: room.revision,
-      });
-      assert.equal(adv.status, 200);
-      continue;
-    }
-
-    const gPub = room.gameState.graphPublic;
-    const ia = gPub.interaction;
-    const isPlayerVote =
-      ia.mode === "suspect_vote" || (ia.mode === "council_vote" && ia.voteTarget === "player");
-
-    for (let i = 0; i < players.length; i++) {
-      const p = players[i];
-      if (isPlayerVote) {
-        const target = players[(i + 1) % players.length];
-        const res = await call("POST", `/game-rooms/${code}/action`, {
-          playerToken: p.token,
-          actionType: "vote",
-          payload: { targetPlayerId: target.id },
-        });
-        assert.equal(res.status, 200, `Vote fehlgeschlagen: ${JSON.stringify(res.json)}`);
-      } else {
-        const choice = ia.choices[i % ia.choices.length];
-        const res = await call("POST", `/game-rooms/${code}/action`, {
-          playerToken: p.token,
-          actionType: "choice",
-          payload: {
-            choiceId: choice.id,
-            ...(choice.requiresSipsOrJoker ? { payWith: "alternative" } : {}),
-          },
-        });
-        assert.equal(res.status, 200, `Choice fehlgeschlagen: ${JSON.stringify(res.json)}`);
-      }
-    }
-  }
-  throw new Error("Kapitel erreichte weder chapter_break noch finale innerhalb des Guards.");
-}
 
 async function createLobby(call, gameId, playerNames, authToken) {
   const created = await call(
@@ -170,6 +120,20 @@ test("Kampagne Express: Durchlauf Ch1->Pause->Ch2->Pause->Ch3->Finale, Spielerwe
 
       const break1 = await playCurrentChapterToBreakOrFinale(srv.call, code, players);
       assert.equal(break1.status, "chapter_break");
+
+      // Speichern in D1 schlägt fehl: Pause wird abgelehnt, Raum & Stand bleiben erhalten
+      executeD1(srv.persistDir, "ALTER TABLE story_campaigns RENAME TO story_campaigns_offline");
+      const failedPause = await srv.call("POST", `/game-rooms/${code}/action`, {
+        playerToken: players[0].token,
+        actionType: "pause_campaign",
+        payload: {},
+      });
+      executeD1(srv.persistDir, "ALTER TABLE story_campaigns_offline RENAME TO story_campaigns");
+      assert.equal(failedPause.status, 503);
+      assert.notEqual(failedPause.json.roomClosed, true);
+      const stillOpen = await srv.call("GET", `/game-rooms/${code}?playerToken=${players[0].token}`);
+      assert.equal(stillOpen.status, 200);
+      assert.equal(stillOpen.json.room.status, "chapter_break");
 
       // Host pausiert und schließt den Live-Raum
       const paused = await srv.call("POST", `/game-rooms/${code}/action`, {
