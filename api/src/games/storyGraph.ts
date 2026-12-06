@@ -1893,15 +1893,24 @@ export function extractCarryover(
     nextHookLine,
   ];
 
+  // Kompakte Kopie von casePublic/casePrivate (max. 120 Zeichen je Wert, damit Carryover sicher < 4 KB bleibt)
+  const trimRecord = (rec: Record<string, any> | undefined, maxValLen = 120): Record<string, string> => {
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(rec || {})) {
+      if (typeof v === "string") out[k] = v.slice(0, maxValLen);
+    }
+    return out;
+  };
+
   const carryover: CampaignCarryover = {
     fromChapter: chapterNumber,
     chapterEndingId: endingId,
     chapterEndingTitle: endingTitle,
     caseVariantId: gs.caseVariantId || null,
-    caseVariantTitle: gs.caseVariantTitle || null,
-    caseVariantSummary: gs.caseVariantSummary ? String(gs.caseVariantSummary).slice(0, 200) : null,
-    casePublic: { ...(gs.casePublic || {}) },
-    casePrivate: { ...(gs.casePrivate || {}) },
+    caseVariantTitle: gs.caseVariantTitle ? String(gs.caseVariantTitle).slice(0, 80) : null,
+    caseVariantSummary: gs.caseVariantSummary ? String(gs.caseVariantSummary).slice(0, 140) : null,
+    casePublic: trimRecord(gs.casePublic, 90),
+    casePrivate: trimRecord(gs.casePrivate, 90),
     manifestTraits: Array.isArray(gs.manifestTraits) ? [...gs.manifestTraits] : [],
     manifestByRole,
     killerTraits: gs.killerTraits ? { ...gs.killerTraits } : null,
@@ -1913,11 +1922,21 @@ export function extractCarryover(
     goalsMetByRole,
   };
 
-  // Harte 4-KB-Garantie: falls unerwartet groß, erst optionale Hinweise, dann Entscheidungen kürzen
-  while (JSON.stringify(carryover).length > MAX_CARRYOVER_BYTES) {
+  // Harte 4-KB-UTF-8-Garantie (Worker- & Node-kompatibel via TextEncoder)
+  const encoder = new TextEncoder();
+  const utf8Len = () => encoder.encode(JSON.stringify(carryover)).length;
+  while (utf8Len() >= MAX_CARRYOVER_BYTES) {
     const rolesWithClues = Object.keys(carryover.cluesByRole);
     if (rolesWithClues.length > 0) {
       delete carryover.cluesByRole[rolesWithClues[rolesWithClues.length - 1]];
+      continue;
+    }
+    if (Object.keys(carryover.casePrivate).length > 0) {
+      carryover.casePrivate = {};
+      continue;
+    }
+    if (Object.keys(carryover.casePublic).length > 0) {
+      carryover.casePublic = {};
       continue;
     }
     if (carryover.keyDecisions.length > 1) {

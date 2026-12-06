@@ -1,0 +1,1314 @@
+{
+  "id": "murder_express_v3_ch3",
+  "chapterNumber": 3,
+  "format": "graph",
+  "title": "Mord im Mitternachts-Express — Kapitel 3: Das Tribunal im Grand Hotel",
+  "subtitle": "Großes Kampagnen-Finale · Kapitel 3 von 3",
+  "genre": "Tribunal & Konfrontation",
+  "durationMinutes": 50,
+  "minPlayers": 4,
+  "maxPlayers": 8,
+  "totalRounds": 10,
+  "themeColor": "#0284c7",
+  "accentColor": "#38bdf8",
+  "icon": "train",
+  "tagline": "Im verschneiten Grand Hotel Alpenblick laufen alle Spuren aus Zug und Grenzdepot zum großen Tribunal zusammen.",
+  "description": "Im versiegelten Kaminzimmer des Grand Hotel Alpenblick warten Notar, Hoteldirektor und Tresorfach 17. Verbindet eure Hinweise aus Kapitel 1 und 2, übersteht das Kreuzverhör am Tisch und sprecht das endgültige Urteil über den Drahtzieher des Mitternachts-Express.",
+  "jokersPerPlayer": 2,
+  "mechanics": {
+    "mode": "deduction",
+    "compactText": true
+  },
+  "variables": {
+    "panik": 15,
+    "hinweise": 0,
+    "misstrauen": 20
+  },
+  "variableBounds": {
+    "panik": [0, 100],
+    "hinweise": [0, 10],
+    "misstrauen": [0, 100]
+  },
+  "carryoverFlags": [
+    "k1_taeter_gefasst",
+    "k1_taeter_entkommen",
+    "k1_entgleisung",
+    "notbremse_gezogen",
+    "akte_verbrannt",
+    "skandal_enthuellt",
+    "schmuggel_aufgedeckt",
+    "testament_offen",
+    "k2_erfolg",
+    "k2_gescheitert",
+    "c2_mappe_gesichert",
+    "c2_kurier_identifiziert",
+    "c2_ofen_gerettet",
+    "c2_weiche_blockiert",
+    "c2_sabotage_erfolgt"
+  ],
+  "clues": {
+    "c3_clue_tresor": {
+      "id": "c3_clue_tresor",
+      "title": "Tresorfach 17 — Überweisung",
+      "category": "spur",
+      "text": "Aus Tresorfach 17 stammt eine gestempelte Bankanweisung: 40.000 Franken gingen zwei Tage vor Abfahrt des Express an einen Vertrauten aus eurer Reisegruppe."
+    },
+    "c3_clue_notar": {
+      "id": "c3_clue_notar",
+      "title": "Geheimes Kodizill des Barons",
+      "category": "kontext",
+      "text": "Notar Dr. Seidel enthüllt das Nachtragsschreiben: Baron von Falkenstein wollte im Grand Hotel nicht kaufen, sondern den Drahtzieher öffentlich anzeigen."
+    },
+    "c3_clue_zeugin": {
+      "id": "c3_clue_zeugin",
+      "title": "Aussage der Etagendame",
+      "category": "spur",
+      "text": "Die Etagendame beobachtete im Morgengrauen, wie jemand aus eurer Runde heimlich einen zweiten Umschlag hinter dem Kaminspiegel verstaute."
+    },
+    "c3_clue_kontobuch": {
+      "id": "c3_clue_kontobuch",
+      "title": "Doppelte Buchführung",
+      "category": "spur",
+      "text": "Im roten Kontobuch des Hotels stimmen die Zeiten aus dem Zug und dem Grenzdepot exakt überein — ein einziger Kopf lenkte beide Nächte."
+    },
+    "c3_clue_beweiskette": {
+      "id": "c3_clue_beweiskette",
+      "title": "Geschlossene Beweiskette",
+      "category": "spur",
+      "text": "Express-Akte, Depot-Frachtbrief und Hotel-Tresor ergeben ein lückenloses Bild: Motiv, Zeitfenster und Fluchtweg zeigen auf einen Täter unter euch."
+    }
+  },
+  "roles": [
+    {
+      "id": "murderer",
+      "name": "Der Mörder",
+      "allegiance": "traitor",
+      "secretPrompt": "Im Kaminzimmer des Grand Hotel steht alles auf dem Spiel! Alle Spuren aus Zug und Depot laufen auf dich zu. Säe Zweifel im Kreuzverhör, sabotiere das Beweisdossier oder lenke das Tribunal auf einen unschuldigen Gast.",
+      "personalGoal": {
+        "label": "Das große Tribunal unbeschadet überstehen, ohne verurteilt zu werden.",
+        "conditions": [{ "endingNotAllegiance": "town" }],
+        "bonusPoints": 35
+      }
+    },
+    {
+      "id": "detective",
+      "name": "Meisterdetektiv",
+      "allegiance": "town",
+      "secretPrompt": "Dein großes Finale: Führe im Kaminzimmer alle Beweise aus Kapitel 1, 2 und 3 zusammen. Entlarve den wahren Täter im Tribunal und schließe die komplette Beweiskette!",
+      "personalGoal": {
+        "label": "Den Mörder im Tribunal überführen und mindestens 5 Hinweise vorlegen.",
+        "conditions": [{ "suspectRole": "murderer" }, { "var": "hinweise", "atLeast": 5 }],
+        "bonusPoints": 35
+      }
+    },
+    {
+      "id": "doctor",
+      "name": "Der Leibarzt",
+      "allegiance": "town",
+      "secretPrompt": "Die Nerven im Grand Hotel liegen nach zwei schlaflosen Nächten blank. Bewahre einen kühlen Kopf, halte die Panik niedrig und hilf dem Tribunal zu einem sauberen Urteil.",
+      "personalGoal": {
+        "label": "Das Tribunal ruhig abschließen (Panik unter 65) und den Täter verurteilen.",
+        "conditions": [{ "suspectAllegiance": "traitor" }, { "var": "panik", "atMost": 64 }],
+        "bonusPoints": 30
+      }
+    },
+    {
+      "id": "heiress",
+      "name": "Die Erbin",
+      "allegiance": "town",
+      "secretPrompt": "Das Grand Hotel Alpenblick war einst Stammhaus deiner Familie. Nutze deinen Einfluss auf Notar und Hoteldirektor, um Tresorfach 17 zu öffnen — und bleib dabei selbst unbescholten.",
+      "personalGoal": {
+        "label": "Das gesamte Tribunal überstehen, ohne jemals als Hauptverdächtige gewählt zu werden.",
+        "conditions": [{ "neverSuspected": true }],
+        "bonusPoints": 30
+      }
+    },
+    {
+      "id": "conductor",
+      "name": "Der Schaffner",
+      "allegiance": "town",
+      "minPlayers": 5,
+      "secretPrompt": "Dein Dienstprotokoll aus dem Express und dem Grenzbahnhof ist Gold wert. Prüfe jede Zeitangabe im Kreuzverhör eiskalt auf Widersprüche und hilf, den wahren Schuldigen zu stellen.",
+      "personalGoal": {
+        "label": "Für ein gerechtes Urteil gegen den Täter sorgen und Panik unter 70 halten.",
+        "conditions": [{ "suspectAllegiance": "traitor" }, { "var": "panik", "atMost": 69 }],
+        "bonusPoints": 30
+      }
+    },
+    {
+      "id": "accomplice",
+      "name": "Der Komplize",
+      "allegiance": "traitor",
+      "minPlayers": 6,
+      "secretPrompt": "Der letzte Akt für dich und {{rolePlayer:murderer|den Mörder}}! Decke {{rolePlayer:murderer|deinen Partner}} in jedem Kreuzverhör, spalte das Zeugenbündnis in Runde 7 und verhindere ein sauberes Urteil.",
+      "personalGoal": {
+        "label": "Verhindern, dass das Tribunal zugunsten der Ermittler endet.",
+        "conditions": [{ "endingNotAllegiance": "town" }],
+        "bonusPoints": 35
+      }
+    },
+    {
+      "id": "reporter",
+      "name": "Die Reporterin",
+      "allegiance": "neutral",
+      "minPlayers": 7,
+      "secretPrompt": "Deine Titelstory wartet im Kaminzimmer! Wenn du in Runde 7 oder 8 den großen Skandal öffentlich machst und alle Beweise vorliegen, gehörst du zu den großen Gewinnern dieser Kampagne.",
+      "personalGoal": {
+        "label": "Den großen Skandal öffentlich machen und mindestens 4 Hinweise sichern.",
+        "conditions": [{ "flag": "c3_skandal_oeffentlich" }, { "var": "hinweise", "atLeast": 4 }],
+        "bonusPoints": 45
+      }
+    },
+    {
+      "id": "smuggler",
+      "name": "Der Schmuggler",
+      "allegiance": "town",
+      "minPlayers": 8,
+      "secretPrompt": "Du kennst die geheimen Hintertreppen des Grand Hotel wie deine Westentasche. Fange manipulierte Belege ab und hilf den Ermittlern, das echte Dossier bis zum Schlussurteil zu schützen.",
+      "personalGoal": {
+        "label": "Die Beweiskette komplett sichern und den Täter verurteilen.",
+        "conditions": [{ "flag": "c3_beweiskette_komplett" }, { "suspectAllegiance": "traitor" }],
+        "bonusPoints": 35
+      }
+    }
+  ],
+  "startNodeId": "c3_r1_foyer",
+  "nodes": {
+    "c3_r1_foyer": {
+      "id": "c3_r1_foyer",
+      "round": 1,
+      "act": 1,
+      "title": "Einlass im Kaminzimmer",
+      "publicNarrative": "Schwere Eichentüren fallen hinter euch ins Schloss, als der Direktor des Grand Hotel Alpenblick das Kaminzimmer verriegelt. Auf dem Marmortisch liegen der Schlüssel zu Tresorfach 17, ein versiegeltes Kuvert des Barons und eure Akten aus dem Nachtzug sowie dem Grenzdepot. Notar Dr. Seidel blickt ernst in die Runde: Nur wer heute Morgen alle drei Teile der Geschichte zusammenfügt, überführt den wahren Drahtzieher — öffnet ihr zuerst den Tresor oder vernehmt ihr den Notar?",
+      "privateInsights": [
+        {
+          "requiresFlag": "c2_mappe_gesichert",
+          "secretText": "Da ihr im Grenzdepot die versiegelte Beweismappe gerettet habt, passen eure Quittungen exakt zum Schloss von Tresorfach 17."
+        },
+        {
+          "requiresFlag": "k1_taeter_gefasst",
+          "secretText": "Schon im Nachtzug habt ihr einen Volltreffer gelandet — im Hotel sucht ihr jetzt den endgültigen Beweis für den Auftraggeber und das Motiv."
+        },
+        {
+          "requiresFlag": "k1_taeter_entkommen",
+          "secretText": "Der ungesühnte Mord im Express hängt schwer über diesem Raum: Der Täter sitzt noch immer direkt neben euch am Kamin."
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Alle nehmen Platz am Kamin — stoßt mit Wasser oder eurem Getränk auf das große Finale an!",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Kurz mit dem Glas anstoßen"
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 75,
+        "discussionPrompt": "Womit eröffnet ihr das Tribunal im Grand Hotel Alpenblick?",
+        "choices": [
+          { "id": "tresor_oeffnen", "label": "Tresorfach 17 sofort gemeinsam öffnen" },
+          { "id": "notar_befragen", "label": "Notar Dr. Seidel zuerst zum Testament befragen" }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c3_r1_tresor",
+          "trigger": { "type": "choice_majority", "choiceId": "tresor_oeffnen" },
+          "resolutionText": "Der Messingschlüssel dreht sich schwer im Stahlfach hinter der Holzvertäfelung. Heraus fällt eine versiegelte Bankanweisung über 40.000 Franken, datiert zwei Tage vor Abfahrt des Mitternachts-Express — ein Name wurde sauber mit Tinte geschwärzt!",
+          "callbackHint": "Die geschwärzte Bankanweisung aus Tresorfach 17 lenkt das ganze Verhör.",
+          "keyDecision": "Die Gruppe öffnete als Erstes Tresorfach 17 und fand die 40.000-Franken-Anweisung.",
+          "impactWeight": 2,
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "grantClues": [{ "to": "all", "clueId": "c3_clue_tresor", "source": "Tresorfach 17" }]
+          },
+          "nextNodeId": "c3_r2_tresor"
+        },
+        {
+          "id": "c3_r1_notar",
+          "trigger": { "type": "choice_majority", "choiceId": "notar_befragen" },
+          "resolutionText": "Notar Dr. Seidel zieht mit zitternder Hand ein versiegeltes Kodizill aus seiner Aktentasche: Der Baron wollte im Grand Hotel keineswegs Geschäfte machen, sondern einen Erpresser aus eurer eigenen Reisegruppe öffentlich anzeigen!",
+          "callbackHint": "Das Kodizill des Notars offenbart das wahre Ziel des Barons.",
+          "keyDecision": "Die Gruppe befragte Notar Seidel zuerst und deckte das geheime Kodizill auf.",
+          "impactWeight": 2,
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": 5,
+            "grantClues": [{ "to": "all", "clueId": "c3_clue_notar", "source": "Notar Seidel" }]
+          },
+          "nextNodeId": "c3_r2_salon"
+        },
+        {
+          "id": "c3_r1_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Stimmen prallen im Kaminzimmer aufeinander, bis der Hoteldirektor energisch mit dem Schlüsselbund auf den Marmortisch schlägt. Gemeinsam öffnet ihr widerwillig Tresorfach 17, doch das erste Misstrauen liegt bereits wie Rauch im Raum.",
+          "stateChanges": {
+            "panikDelta": 5,
+            "misstrauenDelta": 10,
+            "grantClues": [{ "to": "all", "clueId": "c3_clue_tresor", "source": "Tresorfach 17" }]
+          },
+          "nextNodeId": "c3_r2_tresor"
+        }
+      ]
+    },
+    "c3_r2_tresor": {
+      "id": "c3_r2_tresor",
+      "round": 2,
+      "act": 1,
+      "title": "Die geschwärzte Bankanweisung",
+      "publicNarrative": "Unter der Tischlampe schimmert unter der schwarzen Tinte der Bankanweisung noch die Prägung einer Schreibmaschine — genau jenes Modell, das im Gepäckbüro des Bahnhofs stand. Der Hoteldirektor erinnert sich plötzlich an eine junge Etagendame, die heute im Morgengrauen einen Gast am Kaminspiegel überrascht hat. Doch zuerst blicken alle auf einen aus eurer Runde: Warum passen Zeitstempel und Quittung so genau zusammen?",
+      "privateInsights": [
+        {
+          "forRole": "heiress",
+          "secretText": "Du erkennst die Kontonummer aus dem Bankhaus deiner Familie — eine Zahlung wurde ohne deine Unterschrift über den Kurier umgeleitet."
+        }
+      ],
+      "drinkingHook": {
+        "type": "interrogation_bailout",
+        "publicInstruction": "Im Eröffnungs-Spotlight: Beantworte die Rückfrage der Runde klar am Tisch — oder nimm 1 Schluck zum Ausweichen.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Alibi laut und offen schildern"
+      },
+      "discuss": {
+        "kind": "interrogation_spotlight",
+        "seconds": 60,
+        "title": "Eröffnungsplädoyer am Kamin",
+        "prompt": "60 Sekunden Verhör-Spotlight: Die markierte Person legt ihr Alibi für Zug und Grenzdepot offen. Die Runde prüft gemeinsam, ob ein Detail wackelt!"
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 75,
+        "discussionPrompt": "Hört ihr die Etagendame sofort an oder überprüft ihr zuerst das rote Kontobuch der Hotelrezeption?",
+        "choices": [
+          { "id": "zeugin_holen", "label": "Etagendame sofort ins Kaminzimmer rufen" },
+          { "id": "kontobuch_pruefen", "label": "Rotes Kontobuch der Rezeption beschlagnahmen" }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c3_r2t_zeugin",
+          "trigger": { "type": "choice_majority", "choiceId": "zeugin_holen" },
+          "resolutionText": "Die Etagendame betritt nervös das Kaminzimmer und deutet auf den großen Wandspiegel. Dort steckt tatsächlich ein halb zerrissener Umschlag mit dem Wachssiegel des Barons — jemand aus eurer Runde war kurz vor dem Tribunal allein hier drin!",
+          "callbackHint": "Der versteckte Umschlag hinter dem Spiegel verschärft den Druck.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "grantClues": [{ "to": "all", "clueId": "c3_clue_zeugin", "source": "Etagendame" }]
+          },
+          "nextNodeId": "c3_r3_zeugin"
+        },
+        {
+          "id": "c3_r2t_konto",
+          "trigger": { "type": "choice_majority", "choiceId": "kontobuch_pruefen" },
+          "resolutionText": "Im schweren roten Kontobuch der Rezeption kleben zwei Telegramm-Quittungen aus dem Grenzdepot. Die Uhrzeiten passen sekundengenau zur Sabotage im Bahnhof — jetzt fehlt nur noch die Unterschrift des Auftraggebers!",
+          "callbackHint": "Das rote Kontobuch verknüpft Grenzdepot und Grand Hotel untrennbar.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "grantClues": [{ "to": "all", "clueId": "c3_clue_kontobuch", "source": "Kontobuch" }]
+          },
+          "nextNodeId": "c3_r3_kontobuch"
+        },
+        {
+          "id": "c3_r2t_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Während ihr lautstark über das Alibi streitet, rutscht dem Hoteldirektor das rote Kontobuch aus der Hand. Lose Quittungen verteilen sich auf dem Teppich und bringen immerhin eine verdächtige Buchung ans Licht.",
+          "stateChanges": { "misstrauenDelta": 10, "panikDelta": 5 },
+          "nextNodeId": "c3_r3_kontobuch"
+        }
+      ]
+    },
+    "c3_r2_salon": {
+      "id": "c3_r2_salon",
+      "round": 2,
+      "act": 1,
+      "title": "Das Kodizill des Notars",
+      "publicNarrative": "Dr. Seidel liest die entscheidende Passage laut vor: Baron von Falkenstein hatte bereits vor Wochen Beweise gegen einen Vertrauten gesammelt und wollte sie heute Morgen im Grand Hotel dem Staatsanwalt übergeben. Stille senkt sich über den Salon, während das Kaminfeuer knistert. Bevor ihr den nächsten Zeugen ruft, muss einer aus eurer Mitte am Tisch Farbe bekennen!",
+      "privateInsights": [
+        {
+          "forRole": "detective",
+          "secretText": "Der Notar verschweigt einen Namen aus Angst vor einem Skandal. Achte genau darauf, wer jetzt versucht, das rote Kontobuch rasch wegzuschließen."
+        }
+      ],
+      "drinkingHook": {
+        "type": "interrogation_bailout",
+        "publicInstruction": "Im Eröffnungs-Spotlight: Erkläre laut am Tisch deine Verbindung zum Baron — oder nimm 1 Schluck zum Ausweichen.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Verbindung zum Baron offen erklären"
+      },
+      "discuss": {
+        "kind": "interrogation_spotlight",
+        "seconds": 60,
+        "title": "Eröffnungsplädoyer im Salon",
+        "prompt": "60 Sekunden Verhör-Spotlight: Die markierte Person erklärt, welches Motiv ihr nach dem Kodizill unterstellt werden könnte — und entkräftet es laut am Tisch!"
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 75,
+        "discussionPrompt": "Verhört ihr als Nächstes die nervöse Etagendame oder durchsucht ihr das rote Kontobuch des Hotels?",
+        "choices": [
+          { "id": "salon_zeugin", "label": "Etagendame zum Morgengrauen befragen" },
+          { "id": "salon_kontobuch", "label": "Rotes Kontobuch der Hotelkasse prüfen" }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c3_r2s_zeugin",
+          "trigger": { "type": "choice_majority", "choiceId": "salon_zeugin" },
+          "resolutionText": "Die Etagendame bestätigt mit leiser Stimme, dass kurz vor Sonnenaufgang jemand im langen Mantel am Kaminspiegel hantierte. Dahinter entdeckt ihr tatsächlich einen zerrissenen Umschlag mit dem Wachssiegel des Barons!",
+          "callbackHint": "Die Aussage der Etagendame bringt neue Bewegung ins Tribunal.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "grantClues": [{ "to": "all", "clueId": "c3_clue_zeugin", "source": "Etagendame" }]
+          },
+          "nextNodeId": "c3_r3_zeugin"
+        },
+        {
+          "id": "c3_r2s_konto",
+          "trigger": { "type": "choice_majority", "choiceId": "salon_kontobuch" },
+          "resolutionText": "Im roten Kontobuch klebt eine Eilquittung aus dem Grenzbahnhof — unterschrieben mit derselben krakeligen Initiale, die auch auf dem Kodizill des Notars vermerkt ist. Das Netz zieht sich spürbar enger!",
+          "callbackHint": "Das rote Kontobuch überführt die Verbindung zum Grenzdepot.",
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "grantClues": [{ "to": "all", "clueId": "c3_clue_kontobuch", "source": "Kontobuch" }]
+          },
+          "nextNodeId": "c3_r3_kontobuch"
+        },
+        {
+          "id": "c3_r2s_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Hitzige Zwischenrufe spalten den Salon, bis die Etagendame verschreckt an die Tür klopft und selbst das Wort ergreift. Ihr Hinweis auf das Versteck am Spiegel rettet immerhin den Fortgang der Anhörung.",
+          "stateChanges": { "panikDelta": 5, "misstrauenDelta": 10 },
+          "nextNodeId": "c3_r3_zeugin"
+        }
+      ]
+    },
+    "c3_r3_zeugin": {
+      "id": "c3_r3_zeugin",
+      "round": 3,
+      "act": 1,
+      "title": "Der Umschlag hinter dem Spiegel",
+      "publicNarrative": "Auf dem Marmortisch liegt der zerrissene Umschlag aus dem Spiegelversteck — darin stecken zwei halb angesengte Papierstreifen und ein vergoldeter Gepäckschein. Die Etagendame zittert, als sie einen Gast direkt ansieht, doch jemand schlägt vor, den gesamten Stapel sofort im Protokoll zu versiegeln. Während sich alle über den Tisch beugen, reicht ein unbemerkter Griff, um das wichtigste Beweisstück verschwinden zu lassen.",
+      "privateInsights": [
+        {
+          "forRole": "murderer",
+          "secretText": "Im Gedränge am Marmortisch kannst du den entscheidenden Papierstreifen heimlich durch einen harmlosen Hotelbeleg ersetzen!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Alle schauen beim Prüfen des Umschlags gleichzeitig auf die Tischmitte.",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Kurz auf die Tischmitte zeigen"
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 75,
+        "discussionPrompt": "Wie sichert ihr die Beweisstücke aus dem Spiegelversteck?",
+        "choices": [
+          { "id": "beleg_protokoll", "label": "Streifen laut vorlesen & im Protokoll abheften" },
+          { "id": "zeugin_schuetzen", "label": "Etagendame unter Schutz stellen & Handschrift vergleichen" },
+          {
+            "id": "sabotage_beleg",
+            "label": "Geheim: Beweisstreifen unbemerkt vertauschen",
+            "onlyForRole": "murderer",
+            "coverAs": "beleg_protokoll"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c3_r3z_sab",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "sabotage_beleg" },
+          "resolutionText": "Als Notar Seidel den abgehefteten Streifen noch einmal ins Licht hält, stockt ihm der Atem: Plötzlich liegt dort nur eine gewöhnliche Wäschereiquittung! Direkt vor euren Augen hat jemand das wichtigste Beweisstück ausgetauscht!",
+          "callbackHint": "Der dreiste Beweistausch am Marmortisch sorgt für frostige Stimmung.",
+          "keyDecision": "Im Kaminzimmer wurde ein Beweisstreifen direkt am Tisch heimlich ausgetauscht.",
+          "impactWeight": 3,
+          "stateChanges": { "misstrauenDelta": 15, "panikDelta": 10, "setFlags": ["c3_beweis_manipuliert"] },
+          "nextNodeId": "c3_r4_zwischenverhoer"
+        },
+        {
+          "id": "c3_r3z_proto",
+          "trigger": { "type": "choice_majority", "choiceId": "beleg_protokoll" },
+          "resolutionText": "Unter vier wachsamen Augenpaaren lest ihr jeden einzelnen Satz laut vor und heftet den Streifen fest ins Protokoll. Die Handschrift entspricht exakt dem Telegramm aus dem Grenzdepot — ein massiver Schlag gegen die Verschwörung!",
+          "callbackHint": "Das sauber gesicherte Protokoll trägt euch ins Zwischenverhör.",
+          "keyDecision": "Die Gruppe protokollierte den Beweisstreifen aus dem Spiegelversteck lückenlos.",
+          "impactWeight": 2,
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": -5, "setFlags": ["c3_protokoll_sauber"] },
+          "nextNodeId": "c3_r4_zwischenverhoer"
+        },
+        {
+          "id": "c3_r3z_schutz",
+          "trigger": { "type": "choice_majority", "choiceId": "zeugin_schuetzen" },
+          "resolutionText": "Ihr stellt die Etagendame unter euren Schutz und vergleicht ruhig die Schriftzüge. Sie fasst neuen Mut und flüstert noch eine genaue Uhrzeit ins Protokoll, die das Alibi eines Gastes schwer erschüttert.",
+          "callbackHint": "Der Schutz für die Etagendame zahlte sich durch ihre Zusatz-Aussage aus.",
+          "stateChanges": { "hinweiseDelta": 1, "misstrauenDelta": -5 },
+          "nextNodeId": "c3_r4_zwischenverhoer"
+        },
+        {
+          "id": "c3_r3z_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Über die Frage, wer die Papiere halten darf, geraten zwei Stimmen heftig aneinander. Schließlich schließt der Notar den Umschlag eilig weg, bevor noch mehr Unruhe ausbricht — eine Chance auf Klarheit verstreicht ungenutzt.",
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 10 },
+          "nextNodeId": "c3_r4_zwischenverhoer"
+        }
+      ]
+    },
+    "c3_r3_kontobuch": {
+      "id": "c3_r3_kontobuch",
+      "round": 3,
+      "act": 1,
+      "title": "Doppelte Buchführung",
+      "publicNarrative": "Auf Seite 42 des roten Kontobuchs stehen zwei spiegelbildliche Kolonnen: offizielle Hotelrechnungen links, geheime Schmiergeld-Zahlungen rechts — bis hin zum Nachtzug und zum Grenzdepot! Der Hoteldirektor wischt sich nervös die Stirn, als ihr die Seite aufschlagt. Bevor ihr die Kolonnen abgleicht, drängen sich alle dicht um das Buch — ein perfekter Moment für flinke Finger.",
+      "privateInsights": [
+        {
+          "forRole": "murderer",
+          "secretText": "Wenn du beim Umblättern heimlich ein Tintenfass kippst, werden die genauen Datumszeilen unleserlich und die Gruppe verdächtigt den Hoteldirektor!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Alle halten kurz beide Hände sichtbar über der Tischkante.",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Beide Hände sichtbar auf die Tischkante legen"
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 75,
+        "discussionPrompt": "Wie wertet ihr Seite 42 des roten Kontobuchs aus?",
+        "choices": [
+          { "id": "seite_abschreiben", "label": "Alle Zahlen laut vorlesen & doppelt abschreiben" },
+          { "id": "direktor_druecken", "label": "Hoteldirektor direkt mit den Zahlungen konfrontieren" },
+          {
+            "id": "sabotage_tinte",
+            "label": "Geheim: Tintenfass über die Datumszeilen stoßen",
+            "onlyForRole": "murderer",
+            "coverAs": "seite_abschreiben"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c3_r3k_sab",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "sabotage_tinte" },
+          "resolutionText": "Klirr! Das schwere Kristall-Tintenfass kippt mitten über Seite 42 und tränkt die entscheidenden Datumszeilen in tiefem Blau! Entsetzte Blicke kreuzen sich am Tisch — niemand stand dem Fass so nah wie ein Mitglied eurer eigenen Runde!",
+          "callbackHint": "Die verschüttete Tinte beweist Sabotage direkt im Kaminzimmer.",
+          "keyDecision": "Über das rote Kontobuch wurde mitten im Tribunal heimlich Tinte verschüttet.",
+          "impactWeight": 3,
+          "stateChanges": { "misstrauenDelta": 15, "panikDelta": 10, "setFlags": ["c3_beweis_manipuliert"] },
+          "nextNodeId": "c3_r4_zwischenverhoer"
+        },
+        {
+          "id": "c3_r3k_copy",
+          "trigger": { "type": "choice_majority", "choiceId": "seite_abschreiben" },
+          "resolutionText": "Ihr schreibt alle Beträge und Zeiten sauber ab und vergleicht sie mit euren Notizen aus Zug und Depot. Die Quittungssumme passt exakt zum Motiv des Barons — jetzt hat niemand mehr Ausreden!",
+          "callbackHint": "Die doppelte Abschrift sichert euch eine harte Zahlenspur.",
+          "keyDecision": "Die Gruppe sicherte die doppelte Buchführung sauber in zwei Abschriften.",
+          "impactWeight": 2,
+          "stateChanges": { "hinweiseDelta": 1, "setFlags": ["c3_protokoll_sauber"] },
+          "nextNodeId": "c3_r4_zwischenverhoer"
+        },
+        {
+          "id": "c3_r3k_dir",
+          "trigger": { "type": "choice_majority", "choiceId": "direktor_druecken" },
+          "resolutionText": "Unter eurem vereinten Druck knickt der nervöse Hoteldirektor endlich ein und gesteht leise, dass er vor einer Stunde noch ein schweres, versiegeltes Paket für einen Gast aus dem Mitternachts-Express entgegengenommen hat.",
+          "callbackHint": "Das Geständnis des Hoteldirektors verschärft den Verdacht unter euch.",
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": 5 },
+          "nextNodeId": "c3_r4_zwischenverhoer"
+        },
+        {
+          "id": "c3_r3k_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Zwischen lauten Vorwürfen gegen den Hoteldirektor und tiefem Misstrauen untereinander schlägt jemand das rote Kontobuch wütend zu. Die entscheidende Seite bleibt halb ungesichtet, während die Atmosphäre im Kaminzimmer spürbar kippt.",
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 10 },
+          "nextNodeId": "c3_r4_zwischenverhoer"
+        }
+      ]
+    },
+    "c3_r4_zwischenverhoer": {
+      "id": "c3_r4_zwischenverhoer",
+      "round": 4,
+      "act": 2,
+      "title": "Erste Abstimmung des Tribunals",
+      "publicNarrative": "Notar Dr. Seidel erhebt sich und klopft an das Kristallglas: Die Voruntersuchung im Grand Hotel ist abgeschlossen. Bevor die große Zeugen-Rekonstruktion beginnt, muss das Tribunal eine erste vorläufige Verdächtigung aussprechen! Wer aus eurer eigenen Runde hat sich seit dem Nachtzug und dem Grenzdepot am meisten in Widersprüche verstrickt? Eure Wahl bestimmt, ob das Tribunal den Täter in die Enge treibt oder im Skandal versinkt!",
+      "privateInsights": [],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Vor der ersten Tribunal-Abstimmung: Streiche dreimal ruhig über dein Kinn und schau prüfend in die Runde.",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Dreimal ruhig über das Kinn streichen"
+      },
+      "interaction": {
+        "mode": "suspect_vote",
+        "deadlineSec": 90,
+        "discussionPrompt": "Wen benennt das Tribunal als vorläufigen Hauptverdächtigen der gesamten Verschwörung?",
+        "choices": []
+      },
+      "branches": [
+        {
+          "id": "c3_r4_hit",
+          "trigger": { "type": "suspect_has_allegiance", "allegiance": "traitor" },
+          "resolutionText": "Volltreffer im Kaminzimmer! {{suspect|Der Verdächtige}} verliert für einen kurzen, verräterischen Augenblick die Fassung, als die Mehrheit den Finger hebt. Der Notar notiert die Aussage fett unterstrichen — jetzt steht der Drahtzieher mit dem Rücken zur Wand!",
+          "callbackHint": "Euer scharfes Zwischenurteil setzt den wahren Täter massiv unter Druck.",
+          "keyDecision": "Im Zwischenverhör des Tribunals traf die Gruppe den wahren Täter ins Mark.",
+          "impactWeight": 3,
+          "stateChanges": { "hinweiseDelta": 1, "misstrauenDelta": -10, "setFlags": ["c3_zwischenurteil_treffer"] },
+          "nextNodeId": "c3_r5_gestaendnis_druck"
+        },
+        {
+          "id": "c3_r4_skandal",
+          "trigger": { "type": "suspect_has_allegiance", "allegiance": "neutral" },
+          "resolutionText": "Die Stimmen treffen {{suspect|eine neutrale Stimme}}, und im Kaminzimmer explodiert sofort ein öffentlicher Eklat! Stühle rücken laut über das Parkett, während draußen im Foyer bereits Hotelgäste und Reporter die Ohren an die Eichentür pressen!",
+          "callbackHint": "Der laute Eklat lockte bereits neugierige Ohren ins Hotelfoyer.",
+          "keyDecision": "Die Zwischenabstimmung löste einen lauten Skandal bis ins Hotelfoyer aus.",
+          "impactWeight": 2,
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 10, "setFlags": ["c3_skandal_oeffentlich"] },
+          "nextNodeId": "c3_r5_skandal_bricht_los"
+        },
+        {
+          "id": "c3_r4_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Der Verdacht fällt auf {{suspect|einen Unschuldigen}}, der fassungslos seine Unschuld beteuert! Ein spöttisches Lächeln huscht kaum sichtbar durch den Raum, während die Fronten verhärten und euch wertvolle Klarheit entgleitet.",
+          "callbackHint": "Die falsche Beschuldigung spaltet das Kaminzimmer.",
+          "keyDecision": "Im Zwischenverhör beschuldigte das Tribunal eine unschuldige Person.",
+          "impactWeight": 2,
+          "stateChanges": { "misstrauenDelta": 15, "panikDelta": 10 },
+          "nextNodeId": "c3_r5_falscher_angeklagter"
+        }
+      ]
+    },
+    "c3_r5_gestaendnis_druck": {
+      "id": "c3_r5_gestaendnis_druck",
+      "round": 5,
+      "act": 2,
+      "title": "Rekonstruktion: Drei Kapitel, eine Kette",
+      "publicNarrative": "Unter schwerem Druck zieht der Verdächtige eine kühne Gegenbehauptung aus dem Ärmel: Die Zeitabfolge zwischen dem Mord im Express, der Jagd im Grenzdepot und Tresorfach 17 passe angeblich gar nicht zusammen! Jetzt schlägt eure große Stunde am Tisch: Jeder von euch hat ein präzises Zeit-Fragment aus allen drei Kapiteln auf dem Bildschirm. Setzt die wahre Kette laut zusammen und widerlegt die Ausrede!",
+      "privateInsights": [],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Kein Glas nötig — rekonstruiert laut am Tisch die genaue Reihenfolge aus allen drei Kapiteln!",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Zeit-Fragment laut vortragen"
+      },
+      "discuss": {
+        "kind": "group_reconstruction",
+        "seconds": 75,
+        "title": "Drei-Kapitel-Rekonstruktion",
+        "prompt": "Jeder sieht ein eigenes Fragment aus Zug, Depot oder Hotel. Lest sie laut vor und bestimmt gemeinsam, welcher Übergang die lückenlose Beweiskette schließt!",
+        "privateFragments": [
+          { "roleId": "detective", "text": "K1-Fragment: Im Salonwagen wurde der Baron vor Mitternacht gestoppt, weil er bereits die Kontonummer aus dem Grand Hotel bei sich trug." },
+          { "roleId": "doctor", "text": "K2-Fragment: Um 00:55 Uhr übernahm der Kurier am Grenzbahnhof nur das Hauptbuch — die Quittung war bereits vorher nach Tresorfach 17 gegangen." },
+          { "roleId": "heiress", "text": "K3-Fragment: Die 40.000-Franken-Überweisung trug das Datum zwei Tage vor Zugabfahrt — also plante der Drahtzieher Mord und Depot-Vernichtung gemeinsam." },
+          { "text": "Zeugen-Fragment: Der Hoteldirektor bestätigte, dass die Buchung für die Salon Suite direkt per Eiltelegramm aus dem Abfahrtsbahnhof kam." }
+        ]
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 75,
+        "discussionPrompt": "Welcher Schluss widerlegt das Schein-Alibi endgültig?",
+        "choices": [
+          { "id": "kette_vorab", "label": "Überweisung vor Abfahrt beweist langfristige Tatplanung" },
+          { "id": "kette_zufall", "label": "Depot-Kurier handelte erst nach dem Tunnelstopp spontan" }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c3_r5g_ok",
+          "trigger": { "type": "choice_majority", "choiceId": "kette_vorab" },
+          "resolutionText": "Eure gemeinsame Rekonstruktion schlägt ein wie ein Blitz! Die 40.000-Franken-Überweisung zwei Tage vor Abfahrt zertrümmert jedes spontane Alibi — Zug, Grenzdepot und Grand Hotel waren von Anfang an ein einziger, eiskalter Plan!",
+          "callbackHint": "Die lückenlose Drei-Kapitel-Kette liegt jetzt unerschütterlich auf dem Tisch.",
+          "keyDecision": "Die Gruppe bewies per Rekonstruktion die geplante Kette über alle drei Kapitel.",
+          "impactWeight": 3,
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "setFlags": ["c3_beweiskette_komplett"],
+            "grantClues": [{ "to": "all", "clueId": "c3_clue_beweiskette", "source": "Rekonstruktion" }]
+          },
+          "nextNodeId": "c3_r6_konfrontation_ost"
+        },
+        {
+          "id": "c3_r5g_zufall",
+          "trigger": { "type": "choice_majority", "choiceId": "kette_zufall" },
+          "resolutionText": "Ihr folgt der falschen Fährte eines spontanen Kurier-Einsatzes — und genau in diese Lücke stößt die Gegenpartei sofort hinein! Der Notar runzelt skeptisch die Stirn, weil der Übergang zwischen Zug und Hotel plötzlich wackelt.",
+          "callbackHint": "Die wackelige Rekonstruktion kostete euch wertvolles Momentum.",
+          "stateChanges": { "misstrauenDelta": 10, "panikDelta": 5 },
+          "nextNodeId": "c3_r6_konfrontation_west"
+        },
+        {
+          "id": "c3_r5g_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Eure Stimmen überkreuzen sich bei der genauen zeitlichen Reihenfolge, sodass zwei wichtige Querverbindungen zwischen Nachtzug und Depot im Protokoll offenbleiben. Notar Seidel bittet eindringlich um volle Konzentration für die anstehende Gegenüberstellung.",
+          "stateChanges": { "misstrauenDelta": 10, "panikDelta": 5 },
+          "nextNodeId": "c3_r6_konfrontation_west"
+        }
+      ]
+    },
+    "c3_r5_skandal_bricht_los": {
+      "id": "c3_r5_skandal_bricht_los",
+      "round": 5,
+      "act": 2,
+      "title": "Aufruhr vor den Eichentüren",
+      "publicNarrative": "Draußen im Hotelfoyer drängen sich neugierige Gäste und ein rasender Zeitungsfotograf an die Flügeltüren! Der Hoteldirektor fleht euch an, den Skandal im Raum zu halten — doch ohne eine saubere Rekonstruktion der Ereignisse aus Zug, Grenzdepot und Tresorfach wird morgen früh halb Europa falsche Namen lesen. Legt jetzt eure geheimen Zeit-Fragmente laut am Tisch zusammen!",
+      "privateInsights": [],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Kein Glas nötig — lest eure Fragmente ruhig und präzise laut vor!",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Fragment laut vorlesen"
+      },
+      "discuss": {
+        "kind": "group_reconstruction",
+        "seconds": 75,
+        "title": "Beweiskette gegen das Gerücht",
+        "prompt": "Kombiniert eure vier geheimen Fragmente laut am Tisch, um Wahrheit und Gerücht aus Zug, Depot und Hotel sauber zu trennen!",
+        "privateFragments": [
+          { "roleId": "detective", "text": "K1-Fragment: Der Baron trug bereits im Mitternachts-Express die Durchschrift der Hotel-Reservierung in seiner Brusttasche." },
+          { "roleId": "doctor", "text": "K2-Fragment: Am Grenzbahnhof wurde gezielt nach dem Hauptbuch gesucht, weil dort die Kontoverbindung zum Grand Hotel stand." },
+          { "roleId": "heiress", "text": "K3-Fragment: Die Zahlung aus Tresorfach 17 lief bereits 48 Stunden vor dem Mord über ein verdecktes Kurierkonto." },
+          { "text": "Zeugen-Fragment: Der Zeitungsfotograf draußen wurde anonym per Telegramm aus dem Grenzbahnhof hierherbestellt — als Ablenkung!" }
+        ]
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 75,
+        "discussionPrompt": "Wie reagiert ihr auf den Aufruhr vor der Tür und eure neuen Erkenntnisse?",
+        "choices": [
+          { "id": "fakten_dicht", "label": "Türen verriegelt halten & die geplante Geldspur protokollieren" },
+          { "id": "presse_einlassen", "label": "Skandal bewusst offenlegen & Druck auf den Drahtzieher erhöhen" }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c3_r5s_ok",
+          "trigger": { "type": "choice_majority", "choiceId": "fakten_dicht" },
+          "resolutionText": "Ihr lasst euch vom Lärm im Foyer nicht beirren, verriegelt den Riegel doppelt und fügt alle vier Fragmente sauber zur kompletten Beweiskette zusammen. Die frühe 48-Stunden-Überweisung spricht eine unmissverständliche Sprache!",
+          "callbackHint": "Eure ruhige Hand trotz Skandal schloss die Beweiskette.",
+          "keyDecision": "Trotz Aufruhr im Foyer sicherte die Gruppe die lückenlose Beweiskette.",
+          "impactWeight": 3,
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "panikDelta": -5,
+            "setFlags": ["c3_beweiskette_komplett"],
+            "grantClues": [{ "to": "all", "clueId": "c3_clue_beweiskette", "source": "Rekonstruktion" }]
+          },
+          "nextNodeId": "c3_r6_konfrontation_ost"
+        },
+        {
+          "id": "c3_r5s_presse",
+          "trigger": { "type": "choice_majority", "choiceId": "presse_einlassen" },
+          "resolutionText": "Blitzlichter zucken durch den Türspalt, als ihr erste Fakten über den Mord im Express und das Grenzdepot nach außen gebt! Der Skandal ist nicht mehr aufzuhalten — doch im Raum bricht sofort hektisches Fingerzeigen aus.",
+          "callbackHint": "Die eingeschaltete Presse treibt das Tribunal auf Messers Schneide.",
+          "keyDecision": "Die Gruppe gab brisante Fakten an die Presse im Foyer weiter.",
+          "impactWeight": 2,
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 10, "setFlags": ["c3_skandal_oeffentlich"] },
+          "nextNodeId": "c3_r6_konfrontation_west"
+        },
+        {
+          "id": "c3_r5s_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Zwischen Türklopfen und lauten Wortgefechten geht die Hälfte eurer Rekonstruktion unter. Erst der entschlossene Griff des Notars zur Glocke stellt wieder genug Ruhe für die nächste Gegenüberstellung her.",
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 10 },
+          "nextNodeId": "c3_r6_konfrontation_west"
+        }
+      ]
+    },
+    "c3_r5_falscher_angeklagter": {
+      "id": "c3_r5_falscher_angeklagter",
+      "round": 5,
+      "act": 2,
+      "title": "Riss im Tribunal",
+      "publicNarrative": "Nach dem falschen Zwischenurteil droht das Tribunal auseinanderzubrechen! Der zu Unrecht Verdächtigte fordert lautstark, endlich alle Fakten aus Nachtzug, Grenzdepot und Grand Hotel sauber nebeneinanderzulegen, statt weiter im Nebel zu stochern. Jeder von euch hat ein konkretes Puzzleteil auf dem Handy — lest sie laut am Tisch vor und findet den wahren gemeinsamen Nenner!",
+      "privateInsights": [],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Kein Glas nötig — bringt eure Fragmente laut und klar auf den Tisch!",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Puzzleteil laut vorlesen"
+      },
+      "discuss": {
+        "kind": "group_reconstruction",
+        "seconds": 75,
+        "title": "Spuren neu ordnen",
+        "prompt": "Nach dem Irrtum zählt jedes Wort: Lest eure vier geheimen Fragmente laut vor und findet heraus, welches Detail den wahren Täter verrät!",
+        "privateFragments": [
+          { "roleId": "detective", "text": "K1-Fragment: Der echte Täter musste bereits vor dem Tunnelstopp wissen, welches Dokument der Baron bei sich trug." },
+          { "roleId": "doctor", "text": "K2-Fragment: Im Grenzdepot wusste jemand exakt, in welchem Sektor das Hauptbuch verbrannt werden sollte — das war Insiderwissen." },
+          { "roleId": "heiress", "text": "K3-Fragment: Nur eine Person mit Zugang zu Tresorfach 17 konnte die 40.000-Franken-Überweisung zwei Tage vorher autorisieren." },
+          { "text": "Zeugen-Fragment: Der zu Unrecht Beschuldigte saß laut Schaffner-Buch zur fraglichen Minute im völlig falschen Wagen." }
+        ]
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 75,
+        "discussionPrompt": "Korrigiert ihr euren Kurs sauber über die Beweiskette oder haltet ihr am alten Verdacht fest?",
+        "choices": [
+          { "id": "kurs_korrigieren", "label": "Irrtum einräumen & Beweiskette über Tresorfach 17 neu aufrollen" },
+          { "id": "druck_behalten", "label": "Am bisherigen Verdacht festhalten & Geständnis erzwingen" }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c3_r5f_ok",
+          "trigger": { "type": "choice_majority", "choiceId": "kurs_korrigieren" },
+          "resolutionText": "Größe zeigt sich im Irrtum: Ihr nehmt den falschen Vorwurf zurück, entschuldigt euch knapp und schmiedet aus den vier Fragmenten eine stahlharte Beweiskette. Plötzlich schwitzt eine ganz andere Person am Kamin!",
+          "callbackHint": "Die ehrliche Kurskorrektur brachte euch zurück auf die richtige Fährte.",
+          "keyDecision": "Die Gruppe korrigierte ihr Fehlurteil und schloss die Beweiskette neu.",
+          "impactWeight": 3,
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "misstrauenDelta": -10,
+            "setFlags": ["c3_beweiskette_komplett"],
+            "grantClues": [{ "to": "all", "clueId": "c3_clue_beweiskette", "source": "Kurskorrektur" }]
+          },
+          "nextNodeId": "c3_r6_konfrontation_ost"
+        },
+        {
+          "id": "c3_r5f_stur",
+          "trigger": { "type": "choice_majority", "choiceId": "druck_behalten" },
+          "resolutionText": "Statt umzudenken, bohrt ihr weiter in die falsche Richtung. Der Beschuldigte wirft seine Notizen wütend auf den Tisch und verweigert jede weitere Mitarbeit, während der echte Täter tief durchatmet.",
+          "callbackHint": "Das sture Festhalten am Irrtum vertiefte die Gräben.",
+          "stateChanges": { "misstrauenDelta": 15, "panikDelta": 10 },
+          "nextNodeId": "c3_r6_konfrontation_west"
+        },
+        {
+          "id": "c3_r5f_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Niemand will den eigenen Irrtum laut zugeben, und so vertagt ihr die Einigung auf die nächste Anhörung. Draußen heult der Bergwind gegen die hohen Fenster des Grand Hotel.",
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 10 },
+          "nextNodeId": "c3_r6_konfrontation_west"
+        }
+      ]
+    },
+    "c3_r6_konfrontation_ost": {
+      "id": "c3_r6_konfrontation_ost",
+      "round": 6,
+      "act": 2,
+      "title": "Das Telegramm von der Grenze",
+      "publicNarrative": "Plötzlich klopft der Hotelpage dreimal kurz an die Tür und schiebt ein versiegeltes Telegramm der Grenzpolizei herein! Es enthält den vollständigen Abschlussbericht vom Grenzbahnhof — inklusive der Fingerabdrücke auf dem Kurier-Umschlag und der genauen Weichenstellung. Mit eurer geschlossenen Beweiskette könnt ihr jetzt entweder die Bundespolizei telefonisch einschalten oder zuerst das Geständnis im Raum erzwingen.",
+      "privateInsights": [
+        {
+          "requiresFlag": "c2_weiche_blockiert",
+          "secretText": "Da ihr im Grenzdepot die Weiche rechtzeitig blockiert habt, fand die Grenzpolizei im gestoppten Postwagen sogar noch die zweite Unterschrift des Drahtziehers!"
+        },
+        {
+          "requiresFlag": "c2_sabotage_erfolgt",
+          "secretText": "Der Grenzbericht meldet ausdrücklich Spuren bewusster Sabotage im Depot — das engt den Kreis im Kaminzimmer drastisch ein."
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Alle heben kurz den Zeigefinger — der Grenzbericht verändert das Spiel!",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Kurz mit dem Finger auf die Tischmitte tippen"
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 75,
+        "discussionPrompt": "Wie nutzt ihr das Telegramm der Grenzpolizei im Kaminzimmer?",
+        "choices": [
+          { "id": "polizei_verbinden", "label": "Grenzbericht laut verlesen & Bundespolizei alarmieren" },
+          { "id": "gestaendnis_falle", "label": "Bericht halb verdeckt halten & dem Täter eine Falle stellen" }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c3_r6o_pol",
+          "trigger": { "type": "choice_majority", "choiceId": "polizei_verbinden" },
+          "resolutionText": "Jedes Wort des Grenzberichts fällt wie ein Hammerschlag in die Stille. Der Hoteldirektor ruft über die Standleitung die Bundespolizei ins Tal — in dreißig Minuten stehen die Beamten vor der Tür, niemand entkommt mehr unbemerkt!",
+          "callbackHint": "Die Bundespolizei ist auf dem Weg — die Uhr für den Täter läuft ab.",
+          "keyDecision": "Die Gruppe verlas den Grenzbericht offen und alarmierte die Bundespolizei.",
+          "impactWeight": 2,
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": -5, "setFlags": ["c3_polizei_unterwegs"] },
+          "nextNodeId": "c3_r7_pakt_der_zeugen"
+        },
+        {
+          "id": "c3_r6o_falle",
+          "trigger": { "type": "choice_majority", "choiceId": "gestaendnis_falle" },
+          "resolutionText": "Ihr blufft geschickt mit dem halb verdeckten Telegramm und beobachtet jede Regung am Kamin. Tatsächlich verhaspelt sich eine Stimme bei der Frage nach Gleis 4 — doch der Bluff treibt zugleich die Anspannung hoch.",
+          "callbackHint": "Euer geschickter Telegramm-Bluff hat einen wunden Punkt getroffen.",
+          "stateChanges": { "hinweiseDelta": 1, "misstrauenDelta": 5 },
+          "nextNodeId": "c3_r7_pakt_der_zeugen"
+        },
+        {
+          "id": "c3_r6o_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Über den Umgang mit dem Grenztelegramm könnt ihr euch nicht rasch genug einigen, sodass der Notar das Papier vorerst neutral auf dem Kaminims ablegt. Alle Blicke wandern bereits zur kommenden Verhandlung.",
+          "stateChanges": { "panikDelta": 5, "misstrauenDelta": 5 },
+          "nextNodeId": "c3_r7_pakt_der_zeugen"
+        }
+      ]
+    },
+    "c3_r6_konfrontation_west": {
+      "id": "c3_r6_konfrontation_west",
+      "round": 6,
+      "act": 2,
+      "title": "Dunkle Stunde im Grand Hotel",
+      "publicNarrative": "Ein verspätetes Telegramm der Grenzpolizei flattert unter der Tür hindurch, doch die darin fehlenden Absätze spiegeln genau die Lücken wider, die euch seit dem Grenzdepot verfolgen! Der Hoteldirektor flüstert nervös, dass der Stromgenerator im Keller stottert und die Passstraße vereist ist. Bevor jemand das Chaos ausnutzt: Zieht ihr alle verfügbaren Notizen offen zusammen oder setzt ihr auf eine letzte geheimdienstliche Kontrolle der Türen?",
+      "privateInsights": [
+        {
+          "requiresFlag": "c2_mappe_gesichert",
+          "secretText": "Zum Glück habt ihr im Grenzdepot die Beweismappe gesichert — ihre Quittungsnummern schließen jetzt die Lücke im Telegramm!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Alle klopfen einmal auf Holz — das Licht im Kaminzimmer flackert bedrohlich.",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Einmal auf Holz klopfen"
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 75,
+        "discussionPrompt": "Wie fangt ihr das wackelnde Tribunal wieder ein?",
+        "choices": [
+          { "id": "notizen_offen", "label": "Alle Notizen aus Kapitel 1 & 2 offen auf den Tisch legen" },
+          { "id": "tueren_sichern", "label": "Notgenerator & Ausgänge sichern, bevor jemand flieht" }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c3_r6w_offen",
+          "trigger": { "type": "choice_majority", "choiceId": "notizen_offen" },
+          "resolutionText": "Zum ersten Mal liegen alle Akten aus dem Mitternachts-Express, dem Grenzdepot und dem Hotel nebeneinander auf dem grünen Filz. Die fehlenden Puzzleteile rasten hörbar ein — ihr rettet die Beweiskette buchstäblich in letzter Sekunde!",
+          "callbackHint": "Die gemeinsame Offenlegung schloss eure größte Beweislücke.",
+          "keyDecision": "Die Gruppe legte alle Notizen aus Kapitel 1 und 2 offen zusammen.",
+          "impactWeight": 2,
+          "stateChanges": { "hinweiseDelta": 1, "misstrauenDelta": -5, "setFlags": ["c3_beweiskette_komplett"] },
+          "nextNodeId": "c3_r7_pakt_der_zeugen"
+        },
+        {
+          "id": "c3_r6w_tuer",
+          "trigger": { "type": "choice_majority", "choiceId": "tueren_sichern" },
+          "resolutionText": "Ihr sichert die Flügeltüren und lasst den Hausmeister den Generator stabilisieren. Zwar gewinnt ihr keine neue Spur, aber wenigstens verhindert ihr, dass jemand im dunklen Flur mit den Akten verschwindet.",
+          "callbackHint": "Die gesicherten Ausgänge dämpften die drohende Panik im Hotel.",
+          "stateChanges": { "panikDelta": -10 },
+          "nextNodeId": "c3_r7_pakt_der_zeugen"
+        },
+        {
+          "id": "c3_r6w_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Die große Deckenleuchte flackert dreimal kurz im Sturm, und im plötzlichen Halbdunkel raschelt hektisch Papier über den Teppich. Als das warme Licht stabil zurückkehrt, ist die Stimmung im Kaminzimmer zum Schneiden dick.",
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 10 },
+          "nextNodeId": "c3_r7_pakt_der_zeugen"
+        }
+      ]
+    },
+    "c3_r7_pakt_der_zeugen": {
+      "id": "c3_r7_pakt_der_zeugen",
+      "round": 7,
+      "act": 2,
+      "title": "Bündnis vor der Beweisaufnahme",
+      "publicNarrative": "Drei Runden vor dem endgültigen Urteil liegt das gesamte Dossier der drei Nächte vor euch. Jetzt geht es nicht mehr nur um die Schuldfrage, sondern um die politische Sprengkraft dahinter: Übergebt ihr die komplette Akte diskret dem Staatsanwalt für ein sauberes Gerichtsurteil — oder schlagt ihr die Türen auf und übergebt den gesamten Mitternachts-Express-Skandal schon jetzt der wartenden Presse im Foyer?",
+      "privateInsights": [
+        {
+          "forRole": "reporter",
+          "secretText": "Das ist deine große Stunde! Wenn die Gruppe den Skandal jetzt der Presse übergibt, hast du die Titelstory des Jahrzehnts sicher."
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Verhandelt erst laut am Tisch — wer sein Wort gibt, hebt kurz die offene Hand.",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Offene Hand als Wortgabe heben"
+      },
+      "discuss": {
+        "kind": "table_negotiation",
+        "seconds": 75,
+        "title": "Offene Verhandlung am Kamin",
+        "prompt": "75 Sekunden Tisch-Verhandlung: Schließt ihr ein stilles Zeugenbündnis für die Staatsanwaltschaft oder zündet ihr den großen Presseskandal im Foyer? Einigt euch — oder erkennt, wer dagegenhält!"
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 75,
+        "discussionPrompt": "Welchen Weg geht euer Zeugenbündnis für den Schlussakt?",
+        "choices": [
+          { "id": "staatsanwalt_weg", "label": "Stilles Zeugenbündnis — Akte wasserdicht für das Gericht sichern" },
+          { "id": "skandal_weg", "label": "Flucht nach vorn — Presseskandal im Grand Hotel auslösen" }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c3_r7_gericht",
+          "trigger": { "type": "choice_majority", "choiceId": "staatsanwalt_weg" },
+          "resolutionText": "Ihr schließt ein nüchternes, entschlossenes Bündnis: Keine reißerischen Schlagzeilen, keine faulen Deals — nur harte Beweise für den Staatsanwalt! Notar Seidel versiegelt das komplette Dossier mit rotem Lack vor aller Augen.",
+          "callbackHint": "Euer stilles Zeugenbündnis hält das Verfahren sauber und konzentriert.",
+          "keyDecision": "Die Gruppe beschloss ein stilles Zeugenbündnis zugunsten eines sauberen Gerichtsurteils.",
+          "impactWeight": 3,
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": -5, "misstrauenDelta": -5 },
+          "nextNodeId": "c3_r8_beweiskette"
+        },
+        {
+          "id": "c3_r7_skandal",
+          "trigger": { "type": "choice_majority", "choiceId": "skandal_weg" },
+          "resolutionText": "Ihr öffnet einen Flügel der Eichentür und werft die ersten brisanten Abschriften ins Blitzlichtgewitter des Foyers! Sofort bricht ohrenbetäubender Tumult los — der Skandal ist nicht mehr einzufangen, und im Raum zittern mehrere Hände!",
+          "callbackHint": "Der entfesselte Presseskandal setzt alle Beteiligten massiv unter Druck.",
+          "keyDecision": "Die Gruppe löste im Foyer des Grand Hotel den großen Presseskandal aus.",
+          "impactWeight": 3,
+          "stateChanges": { "panikDelta": 15, "misstrauenDelta": 10, "setFlags": ["c3_skandal_oeffentlich"] },
+          "nextNodeId": "c3_r8_erpressung"
+        },
+        {
+          "id": "c3_r7_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Eure offene Verhandlung endet leider im Patt — die eine Hälfte verlangt strenge Diskretion, die andere sofortige Öffentlichkeit. Während ihr noch hitzig debattiert, sickern bereits halbe Namen durch den Türspalt ins Hotelfoyer.",
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 10 },
+          "nextNodeId": "c3_r8_erpressung"
+        }
+      ]
+    },
+    "c3_r8_beweiskette": {
+      "id": "c3_r8_beweiskette",
+      "round": 8,
+      "act": 3,
+      "title": "Schutz für das versiegelte Dossier",
+      "publicNarrative": "Das rot versiegelte Hauptdossier ruht auf dem Kaminsims, während draußen bereits das Motorengeräusch der anrückenden Polizeiwagen den Berg heraufdringt. Doch bis zum Schlussurteil trennt euch nur noch ein einziger Moment der Unachtsamkeit — als der Kellner heißen Kaffee serviert und kurz die Vorhänge zuzieht, nähern sich Hände dem Kaminsims. Bewacht ihr das Dossier doppelt oder verriegelt ihr den Nebeneingang?",
+      "privateInsights": [
+        {
+          "forRole": "murderer",
+          "secretText": "Deine letzte Chance vor dem großen Urteil: Du kannst heimlich das rote Siegel lösen und die entscheidende Seite ins Kaminfeuer schnippen!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Alle behalten das Dossier scharf im Blick — niemand verlässt kurz den Platz!",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Blick fest auf die Tischmitte richten"
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 75,
+        "discussionPrompt": "Wie schützt ihr das versiegelte Hauptdossier vor dem letzten Zugriff?",
+        "choices": [
+          { "id": "dossier_bewachen", "label": "Dossier mitten auf den Tisch legen & zu zweit bewachen" },
+          { "id": "nebentuer_sperren", "label": "Nebeneingang zum Treppenhaus sofort doppelt abschließen" },
+          {
+            "id": "sabotage_dossier",
+            "label": "Geheim: Hauptseite aus dem Dossier ins Kaminfeuer schnippen",
+            "onlyForRole": "murderer",
+            "coverAs": "dossier_bewachen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c3_r8b_sab",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "sabotage_dossier" },
+          "resolutionText": "Ein grelles Aufflackern im Kamin! Bevor jemand zugreifen kann, verglüht das Deckblatt des Dossiers in der Glut — jemand am Tisch hat das Wachssiegel blitzschnell gebrochen! Die Panik kocht hoch, doch genau diese Verzweiflungstat verrät viel.",
+          "callbackHint": "Das verbrannte Deckblatt beweist, wie verzweifelt der Täter jetzt ist.",
+          "keyDecision": "Kurz vor dem Urteil wurde das Deckblatt des Hauptdossiers ins Kaminfeuer geworfen.",
+          "impactWeight": 3,
+          "stateChanges": { "panikDelta": 15, "misstrauenDelta": 15, "clearFlags": ["c3_beweiskette_komplett"] },
+          "nextNodeId": "c3_r9_kreuzverhoer"
+        },
+        {
+          "id": "c3_r8b_ok",
+          "trigger": { "type": "choice_majority", "choiceId": "dossier_bewachen" },
+          "resolutionText": "Unter gekreuzten Blicken liegt das versiegelte Dossier unantastbar in der Tischmitte. Kein einziges Blatt geht verloren — die komplette Beweiskette aus drei Kapiteln übersteht auch den letzten Schattenangriff unbeschadet!",
+          "callbackHint": "Das unversehrte Dossier gibt eurem Schlussurteil volles Gewicht.",
+          "keyDecision": "Die Gruppe bewachte das versiegelte Hauptdossier erfolgreich bis zum Finale.",
+          "impactWeight": 2,
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": -5, "setFlags": ["c3_beweiskette_komplett"] },
+          "nextNodeId": "c3_r9_kreuzverhoer"
+        },
+        {
+          "id": "c3_r8b_tuer",
+          "trigger": { "type": "choice_majority", "choiceId": "nebentuer_sperren" },
+          "resolutionText": "Der schwere Eisenriegel der verborgenen Nebentür schnappt beruhigend ins Schloss. Kein einziger Fluchtweg über die steile Diensttreppe steht mehr offen — der wahre Täter sitzt nun endgültig mit euch im Kaminzimmer fest!",
+          "callbackHint": "Jeder Fluchtweg aus dem Grand Hotel ist nun abgeschnitten.",
+          "stateChanges": { "panikDelta": -5 },
+          "nextNodeId": "c3_r9_kreuzverhoer"
+        },
+        {
+          "id": "c3_r8b_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Während kurz alle durcheinanderreden, kippt eine heiße Kaffeetasse gefährlich nah neben das versiegelte Dossier. Notar Seidel reißt die wertvolle Mappe gerade noch rechtzeitig hoch, doch die Nerven aller liegen blank.",
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 5 },
+          "nextNodeId": "c3_r9_kreuzverhoer"
+        }
+      ]
+    },
+    "c3_r8_erpressung": {
+      "id": "c3_r8_erpressung",
+      "round": 8,
+      "act": 3,
+      "title": "Sturm im Blitzlichtgewitter",
+      "publicNarrative": "Durch den Tumult im Foyer dröhnen Rufe von Reportern und aufgeregten Hotelgästen bis ins Kaminzimmer. Der Hoteldirektor droht zusammenzubrechen, während das offene Dossier ungeschützt neben dem Kamin liegt! Eine dunkle Gestalt könnte den Lärm nutzen, um den Hauptschalter an der Wand umzulegen oder Beweise verschwinden zu lassen — übernehmt ihr das Kommando im Raum oder räumt ihr zuerst das Foyer?",
+      "privateInsights": [
+        {
+          "forRole": "murderer",
+          "secretText": "Im Blitzlicht-Chaos kannst du den Sicherungsschalter an der Tür umlegen und im kurzen Dunkel die belastenden Seiten verschwinden lassen!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Trotz Aufruhr im Foyer: Alle klopfen einmal ruhig auf den Tisch für Ordnung!",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Einmal ruhig auf den Tisch klopfen"
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 75,
+        "discussionPrompt": "Wie bändigt ihr das Chaos kurz vor dem finalen Kreuzverhör?",
+        "choices": [
+          { "id": "ordnung_erzwingen", "label": "Eichentür zuschlagen & Dossier geschlossen in die Mitte nehmen" },
+          { "id": "foyer_raeumen", "label": "Hotelpersonal anweisen, das Foyer sofort zu räumen" },
+          {
+            "id": "sabotage_licht",
+            "label": "Geheim: Sicherung kippen & belastende Seiten verschwinden lassen",
+            "onlyForRole": "murderer",
+            "coverAs": "ordnung_erzwingen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c3_r8e_sab",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "sabotage_licht" },
+          "resolutionText": "Klack! Das Kaminzimmer versinkt für fünf endlose Sekunden in völliger Dunkelheit! Schreie hallen auf, und als die Notkerzen aufflammen, fehlen zwei Schlüsselblätter aus dem offenen Dossier — ein letzter Sabotageakt unter euch!",
+          "callbackHint": "Der gezielte Stromausfall riss noch einmal tiefe Panik in die Runde.",
+          "keyDecision": "Im Kaminzimmer wurde kurz vor dem Finale der Strom abgeschaltet und Akten gestohlen.",
+          "impactWeight": 3,
+          "stateChanges": { "panikDelta": 20, "misstrauenDelta": 15, "clearFlags": ["c3_beweiskette_komplett"] },
+          "nextNodeId": "c3_r9_kreuzverhoer"
+        },
+        {
+          "id": "c3_r8e_ok",
+          "trigger": { "type": "choice_majority", "choiceId": "ordnung_erzwingen" },
+          "resolutionText": "Mit vereinter Entschlossenheit drückt ihr die schwere Eichentür ins Schloss und sichert das komplette Dossier in der Tischmitte. Endlich kehrt schneidende Ruhe ein — jetzt zählt nur noch das finale Kreuzverhör!",
+          "callbackHint": "Eure Entschlossenheit holte die Kontrolle ins Kaminzimmer zurück.",
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": -10, "setFlags": ["c3_beweiskette_komplett"] },
+          "nextNodeId": "c3_r9_kreuzverhoer"
+        },
+        {
+          "id": "c3_r8e_foyer",
+          "trigger": { "type": "choice_majority", "choiceId": "foyer_raeumen" },
+          "resolutionText": "Der Hoteldirektor scheucht mit zwei Portiers die Reporter zurück in die Halle. Draußen verebbt der Lärm, doch drinnen blicken alle mit glühenden Augen auf den letzten großen Showdown.",
+          "callbackHint": "Das geräumte Foyer verschaffte euch Luft für das Schlussverhör.",
+          "stateChanges": { "panikDelta": -5 },
+          "nextNodeId": "c3_r9_kreuzverhoer"
+        },
+        {
+          "id": "c3_r8e_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Lautes Geschrei im Hotelfoyer und scharfe gegenseitige Vorwürfe im Kaminzimmer schaukeln sich bedrohlich hoch, bis Notar Seidel mit heiserer Stimme die letzte Verhörrunde vor der endgültigen Anklage des Tribunals eröffnet.",
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 10 },
+          "nextNodeId": "c3_r9_kreuzverhoer"
+        }
+      ]
+    },
+    "c3_r9_kreuzverhoer": {
+      "id": "c3_r9_kreuzverhoer",
+      "round": 9,
+      "act": 3,
+      "title": "Das letzte Kreuzverhör",
+      "publicNarrative": "Die hohe Standuhr im Kaminzimmer schlägt zehnmal. Alle Spuren aus dem Mitternachts-Express, dem verschneiten Grenzdepot und Tresorfach 17 sind verhandelt — in wenigen Minuten fällt das endgültige Urteil über eure gesamte Kampagne! Vor dem Urteil bekommt noch einmal das direkte Kreuzverhör das Wort am Tisch. Hört genau hin: Wer redet sich jetzt um Kopf und Kragen, und wer zieht die letzten losen Fäden zusammen?",
+      "privateInsights": [],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Letzte Nervenprobe vor dem Urteil: Nimm 1 Schluck auf ein gerechtes Urteil oder halte drei Sekunden schweigend Blickkontakt mit deinem Hauptverdächtigen.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "3 Sekunden schweigender Blickkontakt"
+      },
+      "discuss": {
+        "kind": "interrogation_spotlight",
+        "seconds": 75,
+        "title": "Schlussplädoyer & Kreuzverhör",
+        "prompt": "75 Sekunden letztes Kreuzverhör am Tisch: Die markierte Person hält ihr Schlussplädoyer über alle drei Kapitel — danach darf jeder am Tisch genau einen letzten Satz zur Anklage sagen!"
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 75,
+        "discussionPrompt": "Wie eröffnet ihr die finale Abstimmung des Tribunals?",
+        "choices": [
+          { "id": "beweise_verlesen", "label": "Alle Schlüsselbeweise der drei Kapitel noch einmal zusammenfassen" },
+          { "id": "sofort_urteil", "label": "Keine Ausflüchte mehr — direkt zur geheimen Anklage schreiten" }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c3_r9_sum",
+          "trigger": { "type": "choice_majority", "choiceId": "beweise_verlesen" },
+          "resolutionText": "Klar, ruhig und unerbittlich fasst ihr noch einmal jedes entscheidende Detail aus Nachtzug, Grenzdepot und Grand Hotel zusammen. Kein Ausweg bleibt mehr offen — Notar Seidel legt die Stimmzettel für das endgültige Urteil aus.",
+          "callbackHint": "Die klare Zusammenfassung schärft den Blick für das Schlussurteil.",
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": -5 },
+          "nextNodeId": "c3_r10_tribunal"
+        },
+        {
+          "id": "c3_r9_direkt",
+          "trigger": { "type": "choice_majority", "choiceId": "sofort_urteil" },
+          "resolutionText": "Ohne weitere Vorrede fordert ihr sofort das Urteil ein! Die Stille im Kaminzimmer ist eisig, als jeder seinen Stift greift und die Entscheidung über drei lange Nächte fällt.",
+          "callbackHint": "Ohne Aufschub geht es direkt in das große Kampagnen-Urteil.",
+          "stateChanges": { "misstrauenDelta": 5 },
+          "nextNodeId": "c3_r10_tribunal"
+        },
+        {
+          "id": "c3_r9_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Die letzte Debatte reißt bis zum Glockenschlag nicht ab, bis der Notar schließlich unnachgiebig die Wahlurne in die Mitte des Marmortischs stellt. Jetzt gibt es kein Zurück mehr.",
+          "stateChanges": { "panikDelta": 5 },
+          "nextNodeId": "c3_r10_tribunal"
+        }
+      ]
+    },
+    "c3_r10_tribunal": {
+      "id": "c3_r10_tribunal",
+      "round": 10,
+      "act": 3,
+      "title": "Das Urteil im Grand Hotel",
+      "publicNarrative": "Es ist so weit: Im Kaminzimmer des Grand Hotel Alpenblick fällt das endgültige Urteil der gesamten Kampagne! Draußen warten die Beamten der Bundespolizei im Schnee, während alle Notizen aus dem Mitternachts-Express, dem Grenzdepot und Tresorfach 17 offen vor euch liegen. Hebt jetzt eure Stimme gegen die eine Person, hinter der das ganze Komplott steckt — euer Urteil entscheidet über Triumph, Skandal oder den Sieg der Schatten!",
+      "privateInsights": [],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Alle heben gemeinsam ihr Glas auf das Ende einer großen Drei-Kapitel-Reise!",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Gemeinsam auf das Finale applaudieren"
+      },
+      "interaction": {
+        "mode": "suspect_vote",
+        "deadlineSec": 120,
+        "discussionPrompt": "Endgültige Anklage des Tribunals: Wer ist der wahre Täter und Drahtzieher hinter dem Mitternachts-Express?",
+        "choices": []
+      },
+      "branches": [
+        {
+          "id": "c3_r10_murderer",
+          "trigger": { "type": "suspect_has_role", "roleId": "murderer" },
+          "resolutionText": "Die Stimmen fallen klar und unerbittlich gegen {{suspect|den Täter}}! Als die schweren Eichentüren aufschwingen und die Beamten der Bundespolizei eintreten, fällt jede Maske — drei Kapitel voller Täuschungen finden endlich ihren Meister!",
+          "keyDecision": "Das Tribunal im Grand Hotel verurteilte den wahren Mörder.",
+          "impactWeight": 5,
+          "stateChanges": { "panikDelta": -10 },
+          "nextNodeId": "EVALUATE_ENDING"
+        },
+        {
+          "id": "c3_r10_traitor",
+          "trigger": { "type": "suspect_has_allegiance", "allegiance": "traitor" },
+          "resolutionText": "Eure gemeinsame Anklage trifft {{suspect|den Komplizen}} mitten ins Herz der ganzen Verschwörung! Im sofortigen Polizeiverhör der anrückenden Beamten bricht das gesamte Lügengebäude von Nachtzug, Grenzdepot und Grand Hotel endgültig zusammen!",
+          "keyDecision": "Das Tribunal enttarnte ein Mitglied der Verschwörung.",
+          "impactWeight": 4,
+          "stateChanges": { "panikDelta": -5 },
+          "nextNodeId": "EVALUATE_ENDING"
+        },
+        {
+          "id": "c3_r10_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Ein eisiger Schauer läuft durch das Kaminzimmer, als das Urteil verlesen wird. Draußen heult der Bergsturm, während der wahre Täter still sein Glas abstellt und die Geschichte des Mitternachts-Express eine finstere Wendung nimmt.",
+          "keyDecision": "Das Tribunal im Grand Hotel verfehlte den wahren Täter.",
+          "impactWeight": 4,
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 10 },
+          "nextNodeId": "EVALUATE_ENDING"
+        }
+      ]
+    }
+  },
+  "endings": [
+    {
+      "id": "vollstaendige_aufklaerung",
+      "title": "Vollständige Aufklärung — Triumph über alle drei Kapitel",
+      "winnerTeam": "Die Meister-Ermittler",
+      "winnerAllegiance": "town",
+      "conditions": [
+        { "suspectRole": "murderer" },
+        { "var": "hinweise", "atLeast": 5 },
+        { "flag": "c3_beweiskette_komplett" },
+        { "var": "panik", "atMost": 65 }
+      ],
+      "endingReason": "Der wahre Mörder wurde überführt, die Drei-Kapitel-Beweiskette ist lückenlos, mindestens 5 Hinweise liegen vor und die Panik blieb unter Kontrolle.",
+      "summary": "Ein meisterhafter Sieg nach einer legendären Nacht! {{condemned}} wird noch im Kaminzimmer des Grand Hotel Alpenblick mit den lückenlosen Beweisen aus Nachtzug, Grenzdepot und Tresorfach 17 konfrontiert und bricht zusammen. Das gesamte Netz hinter dem Mord an Baron von Falkenstein fliegt auf — euer Name geht in die Kriminalgeschichte ein!",
+      "penalties": [{ "who": "allegiance:traitor", "sips": 2, "reason": "Über alle drei Kapitel lückenlos überführt!" }],
+      "rewards": [{ "who": "winners", "points": 100 }]
+    },
+    {
+      "id": "doppelter_triumph",
+      "title": "Doppelter Triumph — Vom Express bis ins Grand Hotel",
+      "winnerTeam": "Die Ermittler",
+      "winnerAllegiance": "town",
+      "conditions": [
+        { "suspectAllegiance": "traitor" },
+        { "flag": "k1_taeter_gefasst" },
+        { "flag": "c2_mappe_gesichert" }
+      ],
+      "endingReason": "Ihr habt schon im Nachtzug getroffen, die Depot-Mappe gerettet und nun auch das Tribunal im Grand Hotel gewonnen!",
+      "summary": "Vom ersten Tatort im Hochgebirgstunnel über den Schneesturm im Grenzdepot bis ins Kaminzimmer habt ihr keinen einzigen Schritt verschenkt. {{condemned}} hat angesichts eurer gesicherten Depot-Mappe keine Ausflucht mehr — die Bundespolizei legt die Handschellen an, und der Mitternachts-Express fährt endlich wieder in Frieden!",
+      "penalties": [{ "who": "allegiance:traitor", "sips": 1, "reason": "Durchgängige Ermittlungsarbeit aus Kapitel 1, 2 und 3!" }],
+      "rewards": [{ "who": "winners", "points": 85 }]
+    },
+    {
+      "id": "spaete_gerechtigkeit",
+      "title": "Späte Gerechtigkeit im Kaminzimmer",
+      "winnerTeam": "Die Ermittler",
+      "winnerAllegiance": "town",
+      "conditions": [
+        { "suspectAllegiance": "traitor" },
+        { "var": "panik", "atMost": 79 }
+      ],
+      "endingReason": "Trotz Rückschlägen auf dem Weg habt ihr im entscheidenden Tribunal die richtige Person gestellt.",
+      "summary": "Der Weg durch Tunnel und Grenzdepot war steinig, doch im entscheidenden Moment behieltet ihr den klaren Blick! {{condemned}} verheddert sich im letzten Kreuzverhör und muss vor den Beamten kapitulieren. Auch wenn einige Akten im Schnee verloren gingen, siegt am Ende die Gerechtigkeit.",
+      "penalties": [{ "who": "allegiance:traitor", "sips": 1, "reason": "Im großen Finale doch noch gestellt!" }],
+      "rewards": [{ "who": "winners", "points": 70 }]
+    },
+    {
+      "id": "presse_skandal",
+      "title": "Schlagzeile im Morgengrauen — Der große Skandal",
+      "winnerTeam": "Die Öffentlichkeit & Reporterin",
+      "winnerAllegiance": "neutral",
+      "conditions": [
+        { "flag": "c3_skandal_oeffentlich" },
+        { "var": "misstrauen", "atLeast": 45 }
+      ],
+      "endingReason": "Der Presseskandal sprengte das stille Tribunal, und tiefes Misstrauen zeriss den Saal.",
+      "summary": "Noch bevor ein Richter einen einzigen Namen liest, drucken die Morgenzeitungen in Wien, Prag und Zürich die ganze Geschichte auf Seite eins! Im Blitzlichtgewitter des Grand Hotel gibt es keine stillen Sieger mehr — das Imperium des Barons stürzt ein, und {{traitor}} taucht im allgemeinen Aufruhr ab.",
+      "penalties": [],
+      "rewards": [
+        { "who": "role:reporter", "points": 90 },
+        { "who": "allegiance:traitor", "points": 45 }
+      ]
+    },
+    {
+      "id": "hotel_im_chaos",
+      "title": "Blackout im Grand Hotel — Flucht in den Schneesturm",
+      "winnerTeam": "Die Verschwörung",
+      "winnerAllegiance": "traitor",
+      "conditions": [{ "var": "panik", "atLeast": 80 }],
+      "endingReason": "Die Panik im Grand Hotel überschritt den Siedepunkt — das Tribunal brach im Chaos zusammen.",
+      "summary": "Geschrei, flackernde Lampen und ein gesprengter Notausgang: Im völligen Tumult des Grand Hotel Alpenblick verliert das Tribunal jede Kontrolle! Als die Bundespolizei die eingeschneite Bergstraße endlich erreicht, ist {{traitor}} längst mit einem Motorschlitten über den Pass verschwunden.",
+      "penalties": [{ "who": "allegiance:town", "sips": 1, "reason": "Die Panik zerstörte das Tribunal." }],
+      "rewards": [{ "who": "allegiance:traitor", "points": 85 }]
+    },
+    {
+      "id": "justizirrtum_am_tribunal",
+      "title": "Bitterer Justizirrtum — Ein Unschuldiger zahlt",
+      "winnerTeam": "Die Verschwörung",
+      "winnerAllegiance": "traitor",
+      "conditions": [{ "suspectAllegiance": "town" }],
+      "endingReason": "Das Tribunal verurteilte eine unschuldige Person aus den eigenen Reihen.",
+      "summary": "Fassungslos lässt sich {{condemned}} von den Beamten abführen, während am Kamin ein fast unmerkliches Lächeln aufblitzt. {{traitor}} hat euch über drei komplette Kapitel an der Nase herumgeführt, verlässt das Grand Hotel durch den Haupteingang — und hebt im Morgengrauen ein stilles Glas auf den perfekten Plan.",
+      "penalties": [{ "who": "allegiance:town", "sips": 1, "reason": "Fehlurteil im großen Finale." }],
+      "rewards": [{ "who": "allegiance:traitor", "points": 80 }]
+    },
+    {
+      "id": "schatten_siegt",
+      "title": "Die Schatten des Mitternachts-Express leben weiter",
+      "winnerTeam": "Die Verschwörung",
+      "winnerAllegiance": "traitor",
+      "conditions": [],
+      "endingReason": "Das Tribunal fand keine klare Mehrheit — die Beweiskette blieb offen.",
+      "summary": "Ohne klares Urteil löst sich das Tribunal im fahlen Morgenlicht des Grand Hotel Alpenblick auf. Die Akten wandern in verstaubte Archive, Tresorfach 17 bleibt ein ungelöstes Rätsel, und {{traitor}} besteigt ungestört den ersten Zug Richtung Süden. Der Mitternachts-Express behält sein dunkelstes Geheimnis.",
+      "penalties": [],
+      "rewards": [{ "who": "allegiance:traitor", "points": 65 }]
+    }
+  ]
+}

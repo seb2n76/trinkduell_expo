@@ -1503,3 +1503,119 @@ test("validateCampaign: lehnt identische Graph-Signaturen ab und akzeptiert dist
   assert.equal(graph.validateCampaign([]).ok, false);
   assert.equal(graph.validateCampaign([ch1, ch2Diff, ch2Diff, ch2Diff, ch2Diff]).ok, false);
 });
+
+// ─── Etappe 2: Express Kapitel 2 & 3 + 5-Graphen-Anti-Reskin + 3-Kapitel-Simulation ───
+
+test("Express Kampagne Kapitel 1–3: strictText 0 Fehler/Warnungen, nur Express hat Kampagne, 5 Graphen paarweise verschieden", () => {
+  const storyEngine = require("../api/src/games/storyEngine.ts");
+  const ch1 = require("../api/src/games/stories/murder_express_v3.json");
+  const ch2 = require("../api/src/games/stories/murder_express_v3_ch2.json");
+  const ch3 = require("../api/src/games/stories/murder_express_v3_ch3.json");
+  const court = require("../api/src/games/stories/court_treason_v3.json");
+  const manor = require("../api/src/games/stories/haunted_manor_v3.json");
+
+  assert.equal(storyEngine.hasCampaign("murder_express_v3"), true);
+  assert.equal(storyEngine.hasCampaign("court_treason_v3"), false);
+  assert.equal(storyEngine.hasCampaign("haunted_manor_v3"), false);
+  assert.equal(storyEngine.getCampaignChapters("murder_express_v3").length, 3);
+
+  const v2 = graph.validateGraph(ch2, { strictText: true });
+  assert.equal(v2.ok, true, v2.errors.join("\n"));
+  assert.deepEqual(v2.warnings, [], v2.warnings.join("\n"));
+
+  const v3 = graph.validateGraph(ch3, { strictText: true });
+  assert.equal(v3.ok, true, v3.errors.join("\n"));
+  assert.deepEqual(v3.warnings, [], v3.warnings.join("\n"));
+
+  const vc = graph.validateCampaign([ch1, ch2, ch3], { strictText: true });
+  assert.equal(vc.ok, true, vc.errors.join("\n"));
+
+  // 5-Graphen Anti-Reskin: alle 5 Graphen müssen paarweise verschiedene Signaturen haben
+  const allFive = [ch1, ch2, ch3, court, manor];
+  const sigs = allFive.map((s) => graph.graphSignature(s));
+  assert.equal(new Set(sigs).size, 5, `Alle 5 Graphen müssen paarweise verschieden sein:\n${sigs.join("\n")}`);
+
+  // Kapitel 2 muss sich mechanisch von Kapitel 1 unterscheiden (escape + room_split + discuss)
+  assert.equal(ch2.mechanics.mode, "escape");
+  assert.ok(Object.values(ch2.nodes).some((n) => n.interaction.mode === "room_split"));
+  assert.ok(Object.values(ch2.nodes).filter((n) => n.discuss).length >= 3);
+
+  // Kapitel 3: mindestens 6 Enden + letztes bedingungslos + mind. 3 discuss-Knoten
+  assert.ok(ch3.endings.length >= 6, `Kapitel 3 braucht >= 6 Enden (hat ${ch3.endings.length})`);
+  assert.equal((ch3.endings[ch3.endings.length - 1].conditions || []).length, 0);
+  assert.ok(Object.values(ch3.nodes).filter((n) => n.discuss).length >= 3);
+
+  // Apple 1.4.3: pro neuem Kapitel max. 3 freiwillige Trink-Hooks (sips > 0), max 2 Schlucke, immer Joker + Alternative
+  for (const ch of [ch2, ch3]) {
+    const drinkingNodes = Object.values(ch.nodes).filter((n) => n.drinkingHook && n.drinkingHook.sips > 0);
+    assert.ok(
+      drinkingNodes.length <= 3,
+      `${ch.id}: höchstens 3 Trink-Hooks pro Kapitel (hat ${drinkingNodes.length})`
+    );
+    for (const n of Object.values(ch.nodes)) {
+      if (!n.drinkingHook) continue;
+      assert.ok(n.drinkingHook.sips <= 2, `${ch.id}/${n.id}: max 2 Schlucke`);
+      assert.equal(n.drinkingHook.jokerAllowed, true, `${ch.id}/${n.id}: jokerAllowed muss true sein`);
+      assert.ok(
+        typeof n.drinkingHook.alternativeLabel === "string" && n.drinkingHook.alternativeLabel.length > 0,
+        `${ch.id}/${n.id}: alternativeLabel erforderlich`
+      );
+    }
+  }
+});
+
+test("Express Kampagne 3-Kapitel-Simulation (4, 6 und 8 Spieler): Ch1 -> Carryover -> Ch2 -> Carryover -> Ch3 -> Finale", () => {
+  const ch1 = require("../api/src/games/stories/murder_express_v3.json");
+  const ch2 = require("../api/src/games/stories/murder_express_v3_ch2.json");
+  const ch3 = require("../api/src/games/stories/murder_express_v3_ch3.json");
+
+  function playChapter(story, players, seatOrder, caseSetup, carryover) {
+    const gs = graph.createGraphState(story, players, seatOrder, caseSetup, carryover);
+    const total = graph.totalRoundsOf(story);
+    let fin = null;
+    for (let r = 1; r <= total; r++) {
+      const pub = graph.publicNodeState(gs, players);
+      const mode = pub.interaction.mode;
+      const isPlayerVote = mode === "suspect_vote" || (mode === "council_vote" && pub.interaction.voteTarget === "player");
+      for (const p of players) {
+        if (isPlayerVote) {
+          const target = players.find((x) => x.roleId === "murderer") || players[0];
+          const pick = target.id === p.id ? players.find((x) => x.id !== p.id) : target;
+          graph.submitChoice(story, gs, players, p.id, { targetPlayerId: pick.id });
+        } else {
+          const choices = pub.interaction.choices;
+          const pick = mode === "room_split" ? choices[players.indexOf(p) % choices.length] : choices[0];
+          graph.submitChoice(story, gs, players, p.id, { choiceId: pick.id });
+        }
+      }
+      graph.resolveNode(story, gs, players);
+      const adv = graph.advanceGraph(story, gs, players);
+      if (adv.ended) fin = adv.ending;
+    }
+    assert.ok(fin && fin.endingId, `${story.id}: muss mit gültigem Ende abschließen`);
+    return { gs, ending: fin };
+  }
+
+  for (const n of [4, 6, 8]) {
+    const players = Array.from({ length: n }, (_, i) => ({
+      id: `p${i + 1}`,
+      name: `Gast${i + 1}`,
+      points: 0,
+      sipsTaken: 0,
+    }));
+    const { assignments, seatOrder, caseSetup } = graph.assignGraphRoles(ch1, players);
+    for (const a of assignments) Object.assign(players.find((p) => p.id === a.playerId), a);
+
+    const res1 = playChapter(ch1, players, seatOrder, caseSetup, null);
+    const co1 = graph.extractCarryover(ch1, res1.gs, players, res1.ending, 1);
+    assert.ok(Buffer.byteLength(JSON.stringify(co1), "utf8") < 4096);
+
+    const res2 = playChapter(ch2, players, seatOrder, caseSetup, co1);
+    const co2 = graph.extractCarryover(ch2, res2.gs, players, res2.ending, 2);
+    assert.ok(Buffer.byteLength(JSON.stringify(co2), "utf8") < 4096);
+    assert.ok(co2.flags.some((f) => f.startsWith("k1_")), "Kapitel-1-Flags bleiben bis Kapitel 3 erhalten");
+
+    const res3 = playChapter(ch3, players, seatOrder, caseSetup, co2);
+    assert.ok(res3.ending.endingId, `n=${n}: Kapitel 3 erreicht Kampagnen-Finale (${res3.ending.endingId})`);
+  }
+});
