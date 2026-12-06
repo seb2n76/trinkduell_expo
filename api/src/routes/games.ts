@@ -207,10 +207,13 @@ gameRoutes.post("/:code/start", async (c) => {
     if (data.error === "ROOM_NOT_FOUND") return c.json({ error: "Raum nicht gefunden." }, 404);
     if (data.error === "NOT_HOST") return c.json({ error: "Nur der Host kann das Spiel starten." }, 403);
     if (data.error === "NOT_ENOUGH_PLAYERS") {
-      return c.json({ error: "Es werden mehr Spieler für diese Story benötigt." }, 400);
+      return c.json({ error: "Es werden mehr Spieler für dieses Spiel benötigt." }, 400);
     }
     if (data.error === "TOO_MANY_PLAYERS") {
-      return c.json({ error: "Für diese Story sind zu viele Spieler in der Lobby." }, 400);
+      return c.json({ error: "Für dieses Spiel sind zu viele Spieler in der Lobby." }, 400);
+    }
+    if (doRes.status >= 400 && doRes.status < 500) {
+      return c.json({ error: "Spiel konnte mit diesen Einstellungen nicht gestartet werden." }, doRes.status as 400);
     }
     return c.json(
       { error: "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut." },
@@ -291,6 +294,40 @@ gameRoutes.post("/:code/action", async (c) => {
         return c.json({ error: "Dieser Pakt ist nicht mehr verfügbar." }, 400);
       case "GAME_OVER":
         return c.json({ error: "Die Runde ist bereits beendet." }, 409);
+      case "NOT_HOST":
+        return c.json({ error: "Nur die Spielleitung darf diese Einstellung ändern." }, 403);
+      case "INVALID_CATEGORY":
+        return c.json({ error: "Kategorie muss 2 bis 30 Zeichen lang sein." }, 400);
+      case "CATEGORY_BLOCKED":
+        return c.json({ error: "Diese Kategorie verstößt gegen unsere Inhaltsregeln." }, 400);
+      case "INVALID_CATEGORIES_COUNT":
+        return c.json({ error: "Bitte wähle 4 bis 8 Kategorien aus." }, 400);
+      case "INVALID_ROUNDS":
+        return c.json({ error: "Erlaubt sind 3 bis 10 Runden." }, 400);
+      case "INVALID_ROUND_SECONDS":
+        return c.json({ error: "Zeitlimit muss 60, 90 oder 120 Sekunden sein." }, 400);
+      case "INVALID_REVIEW_SECONDS":
+        return c.json({ error: "Prüfzeit muss 30, 45, 60 oder 90 Sekunden sein." }, 400);
+      case "TOO_FEW_LETTERS":
+        return c.json({ error: "Zu viele Buchstaben ausgeschlossen — es fehlen Buchstaben für alle Runden." }, 400);
+      case "CATEGORY_ALREADY_ACTIVE":
+        return c.json({ error: "Diese Kategorie ist bereits ausgewählt." }, 409);
+      case "SUGGESTION_EXISTS":
+        return c.json({ error: "Dieser Vorschlag steht bereits auf der Liste." }, 409);
+      case "SUGGESTION_LIMIT":
+        return c.json({ error: "Maximal 16 Vorschläge pro Lobby möglich." }, 409);
+      case "SUGGESTION_NOT_FOUND":
+        return c.json({ error: "Dieser Vorschlag ist nicht mehr vorhanden." }, 400);
+      case "INVALID_ANSWERS":
+        return c.json({ error: "Ungültige Antworten." }, 400);
+      case "INCOMPLETE_ANSWERS":
+        return c.json({ error: "Für „Stopp!“ müssen erst alle Kategorien ausgefüllt sein." }, 400);
+      case "ALREADY_STOPPED":
+        return c.json({ error: "Jemand hat bereits „Stopp!“ gedrückt — Nachlauf läuft." }, 409);
+      case "CANNOT_VOTE_OWN":
+        return c.json({ error: "Du kannst deine eigene Antwort nicht bewerten." }, 400);
+      case "ENTRY_AUTO_INVALID":
+        return c.json({ error: "Diese Antwort ist automatisch ungültig und braucht keine Stimme." }, 400);
       case "UNKNOWN_ACTION":
         return c.json({ error: "Diese Aktion gibt es in diesem Spiel nicht." }, 400);
       default:
