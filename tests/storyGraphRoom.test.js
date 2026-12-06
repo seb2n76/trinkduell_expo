@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { startTestServer } = require("./helpers/server");
+const { playCurrentChapterToBreakOrFinale } = require("./helpers/storyPlay");
 
 /**
  * End-to-End-Tests fuer Story-Engine v3 (`murder_express_v3`) im echten
@@ -298,7 +299,7 @@ test("GameRoom v3: court_treason_v3 (Intrige) & haunted_manor_v3 (8-Runden-Co-Op
       assert.equal(started.status, 200);
       assert.equal(started.json.room.gameState.graphPublic.mode, "escape");
       assert.equal(started.json.room.gameState.graphPublic.totalRounds, 8);
-      assert.equal(started.json.room.gameState.graphPublic.resources.licht, 80);
+      assert.equal(started.json.room.gameState.graphPublic.resources.licht, 70);
 
       // Pakte gibt es im Co-Op-Modus nicht: sauberer 400 statt Serverfehler
       const pactInEscape = await srv.call("POST", `/game-rooms/${code}/action`, {
@@ -359,6 +360,102 @@ test("GameRoom v3: court_treason_v3 (Intrige) & haunted_manor_v3 (8-Runden-Co-Op
       assert.equal(finRes.json.room.status, "finale");
       assert.equal(finRes.json.room.gameState.finale.endingId, "fluch_gebrochen");
       assert.equal(finRes.json.room.gameState.finale.escapeReport.escapedNames.length, 4);
+    }
+
+    // 3. Etappe 3: Sprechphase `discuss` (Express Kapitel 2) — blockt Wahl mit 409,
+    //    Host /next öffnet Wahl, und group_reconstruction-Fragmente bleiben strikt privat.
+    {
+      const { code, players } = await createRoomWithPlayers(srv.call, "murder_express_v3", 4, reg.token);
+      // Ein Direktstart in Kapitel 2 (ohne Carryover) ist gesperrt: Start landet immer in Kapitel 1.
+      const kickoff = await srv.call("POST", `/game-rooms/${code}/start`, {
+        playerToken: players[0].token,
+        gameSetupData: { gameId: "murder_express_v3", campaignMode: true, chapterNumber: 2 },
+      });
+      assert.equal(kickoff.status, 200);
+      assert.equal(kickoff.json.room.campaign.chapterNumber, 1, "Kapitel 2 nur über die Kampagne");
+
+      const break1 = await playCurrentChapterToBreakOrFinale(srv.call, code, players);
+      assert.equal(break1.status, "chapter_break");
+      const started = await srv.call("POST", `/game-rooms/${code}/action`, {
+        playerToken: players[0].token,
+        actionType: "continue_campaign",
+        payload: {},
+      });
+      assert.equal(started.status, 200);
+      assert.equal(started.json.room.campaign.chapterNumber, 2);
+      assert.equal(started.json.room.gameState.phase.kind, "discuss", "R1 startet in der Sprechphase discuss");
+      assert.equal(started.json.room.gameState.graphPublic.discuss.kind, "table_negotiation");
+
+      // Während discuss sind choice & vote strikt gesperrt (409 PHASE_CLOSED)
+      const blockedChoice = await srv.call("POST", `/game-rooms/${code}/action`, {
+        playerToken: players[0].token,
+        actionType: "choice",
+        payload: { choiceId: "plan_machen" },
+      });
+      assert.equal(blockedChoice.status, 409);
+      assert.equal(blockedChoice.json.error, "Diese Phase ist vorbei.");
+
+      // Nicht-Host darf discuss nicht abkürzen
+      const guestNext = await srv.call("POST", `/game-rooms/${code}/next`, {
+        playerToken: players[1].token,
+        expectedRevision: started.json.room.revision,
+      });
+      assert.equal(guestNext.status, 403);
+
+      // Host schaltet discuss -> choice frei
+      const opened = await srv.call("POST", `/game-rooms/${code}/next`, {
+        playerToken: players[0].token,
+        expectedRevision: started.json.room.revision,
+      });
+      assert.equal(opened.status, 200);
+      assert.equal(opened.json.room.gameState.phase.kind, "choice");
+
+      // Bis Runde 4 (group_reconstruction) durchspielen und Fragment-Geheimhaltung prüfen
+      for (let round = 1; round <= 4; round++) {
+        let stateRes = await srv.call("GET", `/game-rooms/${code}?playerToken=${players[0].token}`);
+        let room = stateRes.json.room;
+        if (round === 4) {
+          assert.equal(room.gameState.phase.kind, "discuss");
+          assert.equal(room.gameState.graphPublic.discuss.kind, "group_reconstruction");
+          const pubJson = JSON.stringify(room.gameState.graphPublic);
+          const fragments = [];
+          for (const p of players) {
+            const pv = await srv.call("GET", `/game-rooms/${code}?playerToken=${p.token}`);
+            const frag = pv.json.room.gameState.graphPrivate.discussFragment;
+            assert.ok(typeof frag === "string" && frag.length > 10, "Jeder Spieler erhält sein privates Fragment");
+            assert.ok(!pubJson.includes(frag), "Privates Fragment darf nie in graphPublic auftauchen");
+            fragments.push(frag);
+          }
+          assert.equal(new Set(fragments).size, 4, "Alle 4 Spieler erhalten distinkte private Fragmente");
+          break;
+        }
+        if (room.gameState.phase.kind === "discuss") {
+          const skip = await srv.call("POST", `/game-rooms/${code}/next`, {
+            playerToken: players[0].token,
+            expectedRevision: room.revision,
+          });
+          assert.equal(skip.status, 200);
+          stateRes = await srv.call("GET", `/game-rooms/${code}?playerToken=${players[0].token}`);
+          room = stateRes.json.room;
+        }
+        const ia = room.gameState.graphPublic.interaction;
+        for (let i = 0; i < players.length; i++) {
+          const choice = ia.choices[i % ia.choices.length];
+          const res = await srv.call("POST", `/game-rooms/${code}/action`, {
+            playerToken: players[i].token,
+            actionType: "choice",
+            payload: { choiceId: choice.id },
+          });
+          assert.equal(res.status, 200);
+        }
+        const revState = await srv.call("GET", `/game-rooms/${code}?playerToken=${players[0].token}`);
+        assert.equal(revState.json.room.gameState.phase.kind, "reveal");
+        const adv = await srv.call("POST", `/game-rooms/${code}/next`, {
+          playerToken: players[0].token,
+          expectedRevision: revState.json.room.revision,
+        });
+        assert.equal(adv.status, 200);
+      }
     }
   } finally {
     await srv.stop();

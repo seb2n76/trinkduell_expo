@@ -1,0 +1,1253 @@
+{
+  "id": "murder_express_v3_ch2",
+  "chapterNumber": 2,
+  "format": "graph",
+  "title": "Mord im Mitternachts-Express — Kapitel 2: Jagd durch das Grenzdepot",
+  "subtitle": "Verfolgung im Schneesturm · Kapitel 2 von 3",
+  "genre": "Verfolgung & Spurensicherung",
+  "durationMinutes": 45,
+  "minPlayers": 4,
+  "maxPlayers": 8,
+  "totalRounds": 9,
+  "themeColor": "#0284c7",
+  "accentColor": "#38bdf8",
+  "icon": "train",
+  "tagline": "Schneesturm am Grenzbahnhof: Teilt euch auf, rettet die Beweismappe und stoppt den Kurier vor 02:30 Uhr.",
+  "description": "Der Nachtzug hat den Grenzbahnhof erreicht, doch eine Eildepesche schlägt ein: Der Mord im Salonwagen war erst der Anfang. Teilt euch auf Kurierdepot, Telegrafenamt, Zollhaus und Lokschuppen auf, bevor der 02:30-Uhr-Güterzug die Beweise verschwinden lässt.",
+  "jokersPerPlayer": 2,
+  "mechanics": {
+    "mode": "escape",
+    "visibleResources": ["panik", "hinweise"],
+    "compactText": true
+  },
+  "variables": {
+    "panik": 20,
+    "hinweise": 0,
+    "misstrauen": 15
+  },
+  "variableBounds": {
+    "panik": [0, 100],
+    "hinweise": [0, 10],
+    "misstrauen": [0, 100]
+  },
+  "carryoverFlags": [
+    "k1_taeter_gefasst",
+    "k1_taeter_entkommen",
+    "k1_entgleisung",
+    "notbremse_gezogen",
+    "akte_verbrannt",
+    "skandal_enthuellt",
+    "schmuggel_aufgedeckt",
+    "testament_offen",
+    "tatort_gesichert",
+    "obduktion_gruendlich"
+  ],
+  "rooms": [
+    {
+      "id": "bahnsteig",
+      "name": "Grenzbahnhof",
+      "floor": "Gleis 1",
+      "description": "Verschneiter Bahnsteig direkt vor dem blockierten Express."
+    },
+    {
+      "id": "kurierdepot",
+      "name": "Kurierdepot",
+      "floor": "Nordflügel",
+      "description": "Kistenstapel, ein rauchender Kanonenofen und gesiegelte Postsäcke."
+    },
+    {
+      "id": "telegrafenamt",
+      "name": "Telegrafenamt",
+      "floor": "Obergeschoss",
+      "description": "Klackernde Morsetasten, verschlüsselte Depeschen und vereiste Leitungen."
+    },
+    {
+      "id": "zollhaus",
+      "name": "Zollhaus-Archiv",
+      "floor": "Südtrakt",
+      "description": "Frachtregister, Grenzpässe und versiegelte Dienstakten."
+    },
+    {
+      "id": "lokschuppen",
+      "name": "Lokschuppen",
+      "floor": "Gleis 4",
+      "description": "Dampfende Reservelok, vereiste Weichen und Fluchtweg Richtung Grenze."
+    }
+  ],
+  "clues": {
+    "c2_clue_frachtbrief": {
+      "id": "c2_clue_frachtbrief",
+      "title": "Depot-Frachtbrief Nr. 17",
+      "category": "spur",
+      "text": "Halb verkohlter Lieferschein aus dem Kurierdepot: Empfänger ist Tresorfach 17 im Grand Hotel Alpenblick, quittiert kurz nach dem Tunnelstopp."
+    },
+    "c2_clue_depesche": {
+      "id": "c2_clue_depesche",
+      "title": "Abgefangene Eildepesche",
+      "category": "spur",
+      "text": "Morsestreifen aus dem Telegrafenamt: 'Ware aus dem Express gesichert. Verbrenne Hauptbuch vor 02:30. Übergabe im Grand Hotel bei Morgengrauen.'"
+    },
+    "c2_clue_zollstempel": {
+      "id": "c2_clue_zollstempel",
+      "title": "Gefälschter Zollstempel",
+      "category": "kontext",
+      "text": "Im Zollhaus fehlt ein Dienststempel für diplomatisches Gepäck. Ein zweiter Kurier im Pelzmantel passierte die Schranke genau um 00:55 Uhr."
+    },
+    "c2_clue_weichenplan": {
+      "id": "c2_clue_weichenplan",
+      "title": "Manipulation am Stellwerk",
+      "category": "spur",
+      "text": "Jemand stellte Gleis 4 manuell auf Ausfahrt. Am Hebel kleben frische Stofffasern und ein abgerissenes Etikett mit dem Vermerk 'Alpenblick'."
+    },
+    "c2_clue_hotelkarte": {
+      "id": "c2_clue_hotelkarte",
+      "title": "Reservierung Grand Hotel",
+      "category": "spur",
+      "text": "Aus der Manteltasche des Kuriers fiel eine vergoldete Zimmerkarte: Salon Suite im Grand Hotel Alpenblick — gebucht auf einen Namen aus eurem Zug."
+    },
+    "c2_clue_sabotage": {
+      "id": "c2_clue_sabotage",
+      "title": "Verkohltes Telegramm-Fragment",
+      "category": "kontext",
+      "text": "Zwischen der Asche liegt ein unleserlicher Name mit Querverweis auf den Salonwagen. Jemand aus eurer eigenen Runde schützt den Drahtzieher."
+    }
+  },
+  "roles": [
+    {
+      "id": "murderer",
+      "name": "Der Mörder",
+      "allegiance": "traitor",
+      "secretPrompt": "Der Drahtzieher wartet im Grand Hotel — du musst verhindern, dass die Gruppe im Grenzdepot die komplette Beweismappe sichert! Nutze gezielte Sabotage in Runde 3 und 8 oder treibe die Panik hoch, ohne dich beim Kreuzverhör zu verraten.",
+      "personalGoal": {
+        "label": "Mindestens eine Sabotage im Depot durchziehen oder die Panik über 70 treiben.",
+        "conditions": [{ "flag": "c2_sabotage_erfolgt" }],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "detective",
+      "name": "Meisterdetektiv",
+      "allegiance": "town",
+      "secretPrompt": "Der Mord im Express war nur der Auftakt. Koordiniere die Aufteilung im Grenzdepot, damit kein Sektor blind bleibt, und sichere die Beweismappe mit dem Zielort des wahren Drahtziehers.",
+      "personalGoal": {
+        "label": "Die Beweismappe im Depot retten und mindestens 4 Hinweise sichern.",
+        "conditions": [{ "flag": "c2_mappe_gesichert" }, { "var": "hinweise", "atLeast": 4 }],
+        "bonusPoints": 30
+      }
+    },
+    {
+      "id": "doctor",
+      "name": "Der Leibarzt",
+      "allegiance": "town",
+      "secretPrompt": "Bei minus zwölf Grad im Schneesturm zählen ruhige Nerven. Halte die Panik im Grenzdepot unter Kontrolle und hilf eingeschlossenen Gefährten rechtzeitig aus der Kälte.",
+      "personalGoal": {
+        "label": "Das Depot ohne zurückgelassene Gefährten verlassen und Panik unter 65 halten.",
+        "conditions": [{ "trappedCountAtMost": 0 }, { "var": "panik", "atMost": 64 }],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "heiress",
+      "name": "Die Erbin",
+      "allegiance": "town",
+      "secretPrompt": "In den Frachtpapieren des Grenzdepots tauchen Konten deiner Familie auf. Prüfe Zollhaus und Kurierdepot gründlich und bleib bei der Abstimmung in Runde 6 unverdächtig.",
+      "personalGoal": {
+        "label": "Mindestens zwei verschiedene Depot-Sektoren selbst erkunden.",
+        "conditions": [{ "visitedRoomsAtLeast": 2 }],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "conductor",
+      "name": "Der Schaffner",
+      "allegiance": "town",
+      "minPlayers": 5,
+      "secretPrompt": "Du kennst das Gleisbild am Grenzbahnhof auswendig. Verhindere, dass der 02:30-Uhr-Güterzug unkontrolliert ausläuft, und führe die Gruppe sicher durch den Lokschuppen.",
+      "personalGoal": {
+        "label": "Die Ausfahrt im Depot kontrollieren und mindestens 3 Hinweise sichern.",
+        "conditions": [{ "var": "hinweise", "atLeast": 3 }, { "var": "panik", "atMost": 70 }],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "accomplice",
+      "name": "Der Komplize",
+      "allegiance": "traitor",
+      "minPlayers": 6,
+      "secretPrompt": "Du deckst {{rolePlayer:murderer|den Mörder}} auch am Grenzbahnhof! Lenke beim Aufteilen in leere Sektoren, schüre Zweifel in der Rekonstruktion und hilf dem Kurier, rechtzeitig zu entkommen.",
+      "personalGoal": {
+        "label": "Verhindern, dass die Gruppe mit ruhiger Hand den Depot-Triumph feiert.",
+        "conditions": [{ "endingNotAllegiance": "town" }],
+        "bonusPoints": 25
+      }
+    },
+    {
+      "id": "reporter",
+      "name": "Die Reporterin",
+      "allegiance": "neutral",
+      "minPlayers": 7,
+      "secretPrompt": "Im Telegrafenamt wartet die Verbindung zur Hauptstadt! Sammle brisante Dokumente aus dem Depot, damit du im Grand Hotel alle Namen schwarz auf weiß vorlegen kannst.",
+      "personalGoal": {
+        "label": "Die Grand-Hotel-Spur sichern und mindestens zwei Sektoren durchsuchen.",
+        "conditions": [{ "visitedRoomsAtLeast": 2 }, { "var": "hinweise", "atLeast": 3 }],
+        "bonusPoints": 35
+      }
+    },
+    {
+      "id": "smuggler",
+      "name": "Der Schmuggler",
+      "allegiance": "town",
+      "minPlayers": 8,
+      "secretPrompt": "Du kennst jeden Schleichweg zwischen Zollhaus und Lokschuppen. Nutze dein Wissen über versteckte Durchgänge, um den Kurier einzukreisen und die Beweismappe abzufangen.",
+      "personalGoal": {
+        "label": "Den Kurier identifizieren und unverletzt aus dem Grenzdepot entkommen.",
+        "conditions": [{ "trappedCountAtMost": 0 }, { "flag": "c2_kurier_identifiziert" }],
+        "bonusPoints": 30
+      }
+    }
+  ],
+  "startNodeId": "c2_r1_bahnsteig",
+  "nodes": {
+    "c2_r1_bahnsteig": {
+      "id": "c2_r1_bahnsteig",
+      "round": 1,
+      "act": 1,
+      "clockTime": "01:05 Uhr",
+      "title": "Alarm am vereisten Bahnsteig",
+      "publicNarrative": "Schneeböen peitschen über Gleis 1 des Grenzbahnhofs, als der Nachtzug endlich knirschend hält. Kaum öffnet {{player:1|jemand}} die Wagentür, stolpert ein atemloser Telegrafist mit einer Eildepesche heran: Der Mord im Salonwagen war nur ein Ablenkungsmanöver. Ein zweiter Kurier im Pelzmantel verbrennt gerade das Hauptbuch im Kurierdepot und will um 02:30 Uhr mit dem Güterzug über die Grenze fliehen. Drei dunkle Gebäude ragen im Schneetreiben auf — bleibt ihr zusammen oder stürmt ihr direkt vor?",
+      "privateInsights": [
+        {
+          "requiresFlag": "k1_taeter_gefasst",
+          "secretText": "Obwohl der Täter im Zug gestellt wurde, beweist die Depesche: Ein zweiter Kopf lenkte den Mord aus dem Schatten und wartet hinter der Grenze."
+        },
+        {
+          "requiresFlag": "k1_taeter_entkommen",
+          "secretText": "Nach dem ungelösten Mord im Zug ist der Täter noch mitten unter euch — und hat am Grenzbahnhof bereits seinen Kontaktmann alarmiert."
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Alle heben kurz ihr Glas auf die eisige Nacht am Grenzbahnhof — oder klopfen dreimal laut auf den Tisch, bevor die Jagd beginnt.",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Dreimal auf den Tisch klopfen"
+      },
+      "discuss": {
+        "kind": "table_negotiation",
+        "seconds": 60,
+        "title": "Krisenrat am Bahnsteig",
+        "prompt": "Sprecht 60 Sekunden laut am Tisch: Wer traut wem nach Kapitel 1 noch? Plant kurz, wie ihr euch gleich auf Kurierdepot, Telegrafenamt und Zollhaus aufteilen wollt!"
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 75,
+        "discussionPrompt": "Sichert ihr zuerst den Bahnsteig und den Fahrplan oder stürmt ihr sofort in die Dunkelheit des Geländes?",
+        "choices": [
+          { "id": "plan_machen", "label": "Laternen schnappen & geordnet vorrücken" },
+          { "id": "sofort_stuerme", "label": "Ohne Zögern ins Depot-Gelände sprinten" }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c2_r1_plan",
+          "trigger": { "type": "choice_majority", "choiceId": "plan_machen" },
+          "resolutionText": "Mit zwei Sturmlaternen und dem Lageplan des Bahnhofsvorstehers rückt ihr geschlossen bis zur Drehscheibe vor. Ihr verliert zwei kostbare Minuten, doch jede Laterne brennt ruhig und ihr erkennt frische Stiefelabdrücke in drei verschiedene Richtungen.",
+          "callbackHint": "Euer geordneter Aufbruch am Bahnsteig spart Nerven im Schneesturm.",
+          "keyDecision": "Die Gruppe sicherte am Bahnsteig zuerst Laternen und den Depot-Lageplan.",
+          "impactWeight": 2,
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": -5, "setFlags": ["c2_lageplan_gesichert"] },
+          "nextNodeId": "c2_r2_auftakt"
+        },
+        {
+          "id": "c2_r1_sturm",
+          "trigger": { "type": "choice_majority", "choiceId": "sofort_stuerme" },
+          "resolutionText": "Ihr rennt kopfüber durch den kniehohen Schnee über die vereisten Schwellen. Im Schneetreiben verliert ihr kurz den Sichtkontakt zueinander, gewinnt aber wertvollen Vorsprung auf die rauchende Gestalt, die gerade durch das Nordtor huscht.",
+          "callbackHint": "Der überstürzte Sprint hat euch früh in Atem gehalten.",
+          "keyDecision": "Die Gruppe stürmte ohne Vorbereitung direkt ins verschneite Depot-Gelände.",
+          "impactWeight": 2,
+          "stateChanges": { "panikDelta": 10, "hinweiseDelta": 1 },
+          "nextNodeId": "c2_r2_auftakt"
+        },
+        {
+          "id": "c2_r1_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Am Bahnsteig streitet ihr kurz über die Richtung, während der Wind die Depesche fast davonreißt. Erst das schrille Pfeifen der Rangierlok treibt alle gleichzeitig über die Gleise hinein ins verschneite Grenzdepot.",
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 5 },
+          "nextNodeId": "c2_r2_auftakt"
+        }
+      ]
+    },
+    "c2_r2_auftakt": {
+      "id": "c2_r2_auftakt",
+      "round": 2,
+      "act": 1,
+      "clockTime": "01:15 Uhr",
+      "title": "Aufteilen im Schneetreiben",
+      "publicNarrative": "An der verschneiten Drehscheibe gabelt sich der Weg in drei Gebäude. Aus dem Schornstein des Kurierdepots quillt schwarzer Papierrauch. Im Obergeschoss des Telegrafenamts flackert noch Licht hinter vereisten Scheiben. Und die schwere Eichentür des Zollhauses steht einen Spalt breit offen. Wenn ein Gebäude leer bleibt, entgeht euch dort jede Spur — entscheidet jetzt, wer wohin geht!",
+      "privateInsights": [
+        {
+          "forRole": "detective",
+          "secretText": "Wenn alle denselben Raum wählen, bleiben zwei wertvolle Gebäude ungesehen. Achte darauf, wer gezielt allein ins Kurierdepot will."
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Alle tippen auf den Tisch und entscheiden, in welches Gebäude des Grenzdepots sie aufbrechen.",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Kurz auf den Tisch tippen"
+      },
+      "interaction": {
+        "mode": "room_split",
+        "deadlineSec": 75,
+        "discussionPrompt": "Wähle geheim oder nach Absprache dein erstes Gebäude auf dem Depot-Gelände!",
+        "choices": [
+          {
+            "id": "go_depot_r2",
+            "label": "Ins Kurierdepot (Papierrauch prüfen)",
+            "roomId": "kurierdepot",
+            "roomInsight": "Neben dem heißen Kanonenofen liegt ein halb verkohlter Frachtbrief mit Verweis auf Tresorfach 17 im Grand Hotel Alpenblick.",
+            "roomClueId": "c2_clue_frachtbrief"
+          },
+          {
+            "id": "go_telegraf_r2",
+            "label": "Ins Telegrafenamt (Morsestreifen sichern)",
+            "roomId": "telegrafenamt",
+            "roomInsight": "Die Morsetaste tickt noch nach: Der Kurier erhielt Befehl, das Hauptbuch vor 02:30 Uhr zu vernichten und im Grand Hotel zu übergeben.",
+            "roomClueId": "c2_clue_depesche"
+          },
+          {
+            "id": "go_zoll_r2",
+            "label": "Ins Zollhaus-Archiv (Schranken-Buch prüfen)",
+            "roomId": "zollhaus",
+            "roomInsight": "Im Wachbuch fehlt die letzte Seite, doch ein nasser Abdruck zeigt: Um 00:55 Uhr passierte ein Kurier im Pelzmantel mit Diplomatenstempel.",
+            "roomClueId": "c2_clue_zollstempel"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c2_r2_depot",
+          "trigger": { "type": "choice_majority", "choiceId": "go_depot_r2" },
+          "resolutionText": "Die meisten von euch stürzen durch das knarrende Tor ins Kurierdepot. Beißender Rauch schlägt euch aus dem Kanonenofen entgegen — im Feuer knistern bereits gebundene Seiten, während hinter den Kisten hastige Schritte verklingen.",
+          "callbackHint": "Der Rauch im Kurierdepot zieht nun die gesamte Jagd dorthin.",
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": 5 },
+          "nextNodeId": "c2_r3_depotbrand"
+        },
+        {
+          "id": "c2_r2_telegraf",
+          "trigger": { "type": "choice_majority", "choiceId": "go_telegraf_r2" },
+          "resolutionText": "Der Schwerpunkt eurer Suche landet im Telegrafenamt. Der alte Apparat klackert eine letzte verschlüsselte Folge, bevor draußen jemand mit einer Zange am Hauptkabel zerrt und die Glühbirne flackert.",
+          "callbackHint": "Die abgefangene Depesche lenkt euch direkt an die Leitungen.",
+          "stateChanges": { "hinweiseDelta": 1, "misstrauenDelta": 5 },
+          "nextNodeId": "c2_r3_funkspur"
+        },
+        {
+          "id": "c2_r2_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Ihr schwärmt weit verteilt über alle drei Gebäude aus und tauscht eure Funde über schneeverwehte Zurufe aus. Plötzlich schlägt eine helle Stichflamme aus dem Schornstein des Kurierdepots und zwingt euch zum sofortigen Eingreifen.",
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": 5 },
+          "nextNodeId": "c2_r3_depotbrand"
+        }
+      ]
+    },
+    "c2_r3_depotbrand": {
+      "id": "c2_r3_depotbrand",
+      "round": 3,
+      "act": 1,
+      "clockTime": "01:25 Uhr",
+      "title": "Glut im Kanonenofen",
+      "publicNarrative": "Im Kurierdepot lodern ledergebundene Seiten im offenen Kanonenofen. Mit einer eisernen Schürstange ließe sich das halb verbrannte Hauptbuch noch herausziehen, doch zugleich klirrt am hinteren Fenster Glas: Der Kurier im Pelzmantel klettert über das vereiste Vordach Richtung Stellwerk! {{player:2|Jemand}} ruft warnend, dass die Kisten am Ofen bereits Feuer fangen. Rettet ihr die Akten aus der Glut oder verfolgt ihr den Schatten sofort?",
+      "privateInsights": [
+        {
+          "forRole": "murderer",
+          "secretText": "Im Durcheinander am Ofen kannst du heimlich die entscheidenden Seiten tief in die Glut stoßen — die Gruppe hält es für einen Löschversuch."
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Wer gerade im Kurierdepot steht, zeigt kurz seine freien Hände — alle anderen zählen laut bis drei.",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Laut bis drei zählen"
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 75,
+        "discussionPrompt": "Rettet ihr das brennende Hauptbuch oder hetzt ihr dem Kurier sofort nach?",
+        "choices": [
+          { "id": "akten_retten", "label": "Hauptbuch aus dem Ofen ziehen & löschen" },
+          { "id": "kurier_nach", "label": "Durchs Hintertor dem Kurier nachsetzen" },
+          {
+            "id": "sabotage_ofen",
+            "label": "Geheim: Restseiten tief in die Glut stoßen",
+            "onlyForRole": "murderer",
+            "coverAs": "akten_retten"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c2_r3_sab",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "sabotage_ofen" },
+          "resolutionText": "Während alle mit Schneeeimern am Ofen hantieren, rutscht die eiserne Schürstange verdächtig tief in die Glut. Eine Stichflamme frisst die wichtigsten Namenszeilen in Sekunden — nur ein versengter Hotel-Stempel bleibt übrig. War das ein Unfall oder gezielte Sabotage?",
+          "callbackHint": "Die zerstörten Seiten aus dem Ofen fehlen euch noch schmerzlich.",
+          "keyDecision": "Im Kurierdepot gingen entscheidende Seiten des Hauptbuchs verdächtig schnell in Flammen auf.",
+          "impactWeight": 3,
+          "stateChanges": {
+            "panikDelta": 15,
+            "misstrauenDelta": 15,
+            "setFlags": ["c2_sabotage_erfolgt"],
+            "grantClues": [{ "to": "role:detective", "clueId": "c2_clue_sabotage", "source": "Kanonenofen" }]
+          },
+          "nextNodeId": "c2_r4_stellwerk"
+        },
+        {
+          "id": "c2_r3_ret",
+          "trigger": { "type": "choice_majority", "choiceId": "akten_retten" },
+          "resolutionText": "Mit vereinten Kräften schlagt ihr die Flammen mit nassem Schnee nieder und zieht das angesengte Hauptbuch aus der Glut. Zwei Seiten sind noch lesbar: ein verschlüsselter Zeitplan für den 02:30-Uhr-Güterzug und das Wappen des Grand Hotel Alpenblick!",
+          "callbackHint": "Das gerettete Hauptbuch aus dem Ofen hält eure Spur warm.",
+          "keyDecision": "Ihr habt das angesengte Hauptbuch rechtzeitig aus dem Ofen im Kurierdepot gerettet.",
+          "impactWeight": 3,
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": -5, "setFlags": ["c2_ofen_gerettet"] },
+          "nextNodeId": "c2_r4_stellwerk"
+        },
+        {
+          "id": "c2_r3_kurier",
+          "trigger": { "type": "choice_majority", "choiceId": "kurier_nach" },
+          "resolutionText": "Ihr jagt durch das Hintertor hinaus auf den verschneiten Zollhof und folgt den frischen Stiefelspuren im Schneetreiben. Der Kurier gewinnt zwar einige Meter Vorsprung, verliert aber beim Sprung über die Barriere einen zerrissenen Zolldurchlass direkt vor euren Füßen.",
+          "callbackHint": "Der zerrissene Zolldurchlass führt euch nun geradewegs über den Zollhof.",
+          "keyDecision": "Die Gruppe ließ den Ofen zurück und verfolgte den Kurier direkt über den Zollhof.",
+          "impactWeight": 2,
+          "stateChanges": { "panikDelta": 5, "hinweiseDelta": 1 },
+          "nextNodeId": "c2_r4_zollhof"
+        },
+        {
+          "id": "c2_r3_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Im dichten Qualm des Depots zögert ihr einen Moment zu lange, bevor ihr durch das Hintertor auf den verschneiten Zollhof stürmt. Vom Kurier bleibt nur eine verwehte Spur zwischen den Frachtkisten und ein versengter Papierfetzen im Schnee.",
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 5 },
+          "nextNodeId": "c2_r4_zollhof"
+        }
+      ]
+    },
+    "c2_r3_funkspur": {
+      "id": "c2_r3_funkspur",
+      "round": 3,
+      "act": 1,
+      "clockTime": "01:25 Uhr",
+      "title": "Durchtrennte Leitung",
+      "publicNarrative": "Im Telegrafenamt reißt die Morsezeile mitten im Namen des Auftraggebers ab! Durch das vereiste Fenster seht ihr unten an der Hauswand eine geduckte Gestalt, die gerade mit einer Drahtzange verschwindet. Der erschrockene Beamte deutet auf den Reserve-Apparat im Nebenzimmer: Wenn jemand die Notleitung anklemmt, könnt ihr den Gegenspruch aus der Stadt noch auffangen — doch draußen entkommt der Saboteur Richtung Zollhof.",
+      "privateInsights": [
+        {
+          "forRole": "murderer",
+          "secretText": "Wenn du beim Anklemmen der Notleitung heimlich den Kontakt kurzhältst, bleibt der Name des Auftraggebers stumm."
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Klopft gemeinsam kurz ein SOS auf die Tischplatte, bevor ihr entscheidet!",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Kurz ein SOS auf den Tisch klopfen"
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 75,
+        "discussionPrompt": "Klemmt ihr die Notleitung an oder jagt ihr dem Saboteur auf den Zollhof hinterher?",
+        "choices": [
+          { "id": "notleitung_anklemmen", "label": "Notleitung flicken & Gegenspruch empfangen" },
+          { "id": "saboteur_jagen", "label": "Treppe hinunter & den Hof abriegeln" },
+          {
+            "id": "sabotage_kabel",
+            "label": "Geheim: Notleitung unbemerkt kurzschließen",
+            "onlyForRole": "murderer",
+            "coverAs": "notleitung_anklemmen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c2_r3f_sab",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "sabotage_kabel" },
+          "resolutionText": "Ein blauer Funke schießt aus dem Messingkasten — der Reserve-Apparat verstummt endgültig mit verbranntem Geruch. Der Beamte starrt euch fassungslos an: Die Kontakte waren sauber, bis eine Hand im Halbdunkel nachgeholfen hat!",
+          "callbackHint": "Der mysteriöse Kurzschluss im Telegrafenamt schürt tiefes Misstrauen.",
+          "keyDecision": "Die Notleitung im Telegrafenamt wurde durch einen verdächtigen Kurzschluss zerstört.",
+          "impactWeight": 3,
+          "stateChanges": {
+            "misstrauenDelta": 15,
+            "panikDelta": 10,
+            "setFlags": ["c2_sabotage_erfolgt"],
+            "grantClues": [{ "to": "role:detective", "clueId": "c2_clue_sabotage", "source": "Telegrafenamt" }]
+          },
+          "nextNodeId": "c2_r4_zollhof"
+        },
+        {
+          "id": "c2_r3f_ok",
+          "trigger": { "type": "choice_majority", "choiceId": "notleitung_anklemmen" },
+          "resolutionText": "Mit klammen Fingern schraubt ihr den Kupferdraht fest — und tatsächlich klackert der Streifen wieder! Die Gegenstelle bestätigt eine nächtliche Zimmerbuchung im Grand Hotel Alpenblick und nennt Gleis 4 als geplanten Fluchtweg des Kuriers.",
+          "callbackHint": "Der gerettete Morsestreifen nennt euch Gleis 4 als Fluchtroute.",
+          "keyDecision": "Ihr habt die Notleitung im Telegrafenamt geflickt und Gleis 4 als Fluchtweg entlarvt.",
+          "impactWeight": 3,
+          "stateChanges": { "hinweiseDelta": 1, "setFlags": ["c2_ofen_gerettet"] },
+          "nextNodeId": "c2_r4_stellwerk"
+        },
+        {
+          "id": "c2_r3f_jagen",
+          "trigger": { "type": "choice_majority", "choiceId": "saboteur_jagen" },
+          "resolutionText": "Ihr poltert die Holztreppe hinunter auf den dunklen Hof und riegelt die Ausfahrt ab. Vom Täter an der Hauswand fehlt zwar jede Spur, doch im Schnee liegen frisch abisolierte Kupferdrähte, die schnurstracks Richtung Zollhaus und Lokschuppen führen.",
+          "callbackHint": "Die Kupferdrähte im Schnee weisen den Weg über den Zollhof.",
+          "stateChanges": { "panikDelta": 5, "hinweiseDelta": 1 },
+          "nextNodeId": "c2_r4_zollhof"
+        },
+        {
+          "id": "c2_r3f_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Uneinigkeit im engen Telegrafenamt kostet euch kostbare Sekunden, bis der Beamte euch schließlich hinaus auf den vereisten Zollhof schickt. Im Schneetreiben glimmen nur noch die Laternen des Nachbargebäudes als vager Anhaltspunkt.",
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 5 },
+          "nextNodeId": "c2_r4_zollhof"
+        }
+      ]
+    },
+    "c2_r4_stellwerk": {
+      "id": "c2_r4_stellwerk",
+      "round": 4,
+      "act": 2,
+      "clockTime": "01:35 Uhr",
+      "title": "Fährtenkreuz am Stellwerk",
+      "publicNarrative": "Vor dem alten Stellwerk kreuzen sich vier frische Spuren im Schneesturm. Irgendwo zwischen Zollhaus, Kurierdepot und Lokschuppen versteckt der Kurier die versiegelte Beweismappe für das Grand Hotel. Jeder von euch hat in den letzten Minuten ein kurzes Detail bemerkt — legt eure Beobachtungen zuerst laut am Tisch zusammen, bevor ihr euch erneut auf die Sektoren aufteilt!",
+      "privateInsights": [],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Kein Glas nötig — lest eure Fragmente laut und deutlich reihum vor!",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Fragment laut vorlesen"
+      },
+      "discuss": {
+        "kind": "group_reconstruction",
+        "seconds": 75,
+        "title": "Fluchtroute rekonstruieren",
+        "prompt": "Jeder hat ein eigenes Beobachtungs-Fragment auf dem Handy. Lest sie laut vor und kombiniert am Tisch, in welchem Sektor der Kurier seine Mappe wirklich deponiert hat!",
+        "privateFragments": [
+          { "roleId": "detective", "text": "Fragment A: Am Zollhaus-Tor hingen nur Fußspuren hinein, aber dieselben Stiefel gingen sofort weiter Richtung Gleis 4." },
+          { "roleId": "doctor", "text": "Fragment B: Aus dem Lokschuppen hörtest du vor drei Minuten das schwere metallische Klacken eines Werkzeugkastens." },
+          { "roleId": "heiress", "text": "Fragment C: Im Kurierdepot brannte zwar Papier, doch die lederne Beweismappe war zu dick für den kleinen Ofenschlitz." },
+          { "text": "Fragment D: Ein Bahnarbeiter schwor, dass der Pelzmantel einen schweren Messingschlüssel mit der Aufschrift 'Schuppen 4' trug." }
+        ]
+      },
+      "interaction": {
+        "mode": "room_split",
+        "deadlineSec": 75,
+        "discussionPrompt": "Nach eurer Rekonstruktion: Welchen Sektor durchkämmt ihr jetzt?",
+        "choices": [
+          {
+            "id": "r4s_lok",
+            "label": "Lokschuppen (Gleis 4 & Werkzeugkästen)",
+            "roomId": "lokschuppen",
+            "roomInsight": "Im Werkzeugkasten neben der Reservelok klemmt der manipulierte Weichenplan — jemand hat Gleis 4 heimlich auf Ausfahrt gestellt!",
+            "roomClueId": "c2_clue_weichenplan"
+          },
+          {
+            "id": "r4s_zoll",
+            "label": "Zollhaus-Archiv (Grenzstempel prüfen)",
+            "roomId": "zollhaus",
+            "roomInsight": "Zwischen den dicken Zollakten steckt eine frisch ausgestellte Passage-Genehmigung für zwei Personen Richtung Alpenblick mit heutigem Stempel.",
+            "roomClueId": "c2_clue_zollstempel"
+          },
+          {
+            "id": "r4s_depot",
+            "label": "Kurierdepot (Postsäcke durchsuchen)",
+            "roomId": "kurierdepot",
+            "roomInsight": "In einem aufgeschlitzten Postsack findest du nur alte Zeitungen als Attrappe — der Kurier hat die echte Mappe woanders versteckt.",
+            "roomClueId": "c2_clue_frachtbrief"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c2_r4s_lok",
+          "trigger": { "type": "choice_majority", "choiceId": "r4s_lok" },
+          "resolutionText": "Eure Rekonstruktion trifft ins Schwarze! Im dunklen Lokschuppen entdeckt ihr die frische Spur am Werkzeugkasten — doch plötzlich krachen die schweren Eisentore hinter einem Gefährten zu und der Riegel schnappt von außen ein!",
+          "callbackHint": "Die Falle am Lokschuppen hält einen von euch fest.",
+          "keyDecision": "Die Gruppe entlarvte den Lokschuppen als Versteck, geriet dort aber in eine Tor-Falle.",
+          "impactWeight": 3,
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": 10, "trapPlayer": "random_in_room:lokschuppen" },
+          "nextNodeId": "c2_r5_kesselhaus"
+        },
+        {
+          "id": "c2_r4s_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Ihr verteilt euch breit über das Gelände und stört den Kurier beim Umladen am Güterwagen. Im dichten Schneegestöber springt er über die Puffer und zieht die Kette einer verschlossenen Seitentür hinter sich zu.",
+          "stateChanges": { "panikDelta": 10, "hinweiseDelta": 1 },
+          "nextNodeId": "c2_r5_gueterwagen"
+        }
+      ]
+    },
+    "c2_r4_zollhof": {
+      "id": "c2_r4_zollhof",
+      "round": 4,
+      "act": 2,
+      "clockTime": "01:35 Uhr",
+      "title": "Schatten auf dem Zollhof",
+      "publicNarrative": "Auf dem verschneiten Zollhof stehen drei beladene Güterkarren, und der Wind verweht rasch jede Fußspur. Ein Nachtwächter murmelt verwirrt, er habe gleich zwei Gestalten im dunklen Mantel gesehen — eine mit Laterne, eine mit einer flachen Ledermappe. Legt jetzt eure einzelnen Beobachtungen laut am Tisch zusammen und teilt euch gezielt auf die Gebäude auf!",
+      "privateInsights": [],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Kein Glas nötig — teilt eure Beobachtungen laut am Tisch!",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Beobachtung laut teilen"
+      },
+      "discuss": {
+        "kind": "group_reconstruction",
+        "seconds": 75,
+        "title": "Doppelgänger-Spur zusammensetzen",
+        "prompt": "Jeder von euch sieht ein eigenes Puzzleteil. Lest sie laut vor und entscheidet gemeinsam, wo die echte Ledermappe verborgen liegt!",
+        "privateFragments": [
+          { "roleId": "detective", "text": "Fragment A: Die Gestalt mit der Laterne war ein Ablenkungsmanöver — sie lief im Kreis um das Zollhaus." },
+          { "roleId": "doctor", "text": "Fragment B: Aus dem Lokschuppen drang vor zwei Minuten frischer Kohledampf, obwohl keine Lok eingeplant war." },
+          { "roleId": "heiress", "text": "Fragment C: Der Nachtwächter sah die flache Ledermappe zuletzt beim Gleisübergang Richtung Schuppen 4." },
+          { "text": "Fragment D: Am Schloss des Kurierdepots hängt noch ein intaktes Bleisiegel von gestern Abend." }
+        ]
+      },
+      "interaction": {
+        "mode": "room_split",
+        "deadlineSec": 75,
+        "discussionPrompt": "Wohin schwärmt ihr nach der Spurenauswertung aus?",
+        "choices": [
+          {
+            "id": "r4z_lok",
+            "label": "Lokschuppen (Dampfende Reservelok prüfen)",
+            "roomId": "lokschuppen",
+            "roomInsight": "Auf dem Führerstand liegt der gestohlene Weichenplan für Gleis 4 — die Reservelok steht bereits unter vollem Dampf!",
+            "roomClueId": "c2_clue_weichenplan"
+          },
+          {
+            "id": "r4z_zoll",
+            "label": "Zollhaus (Schranken-Passierscheine prüfen)",
+            "roomId": "zollhaus",
+            "roomInsight": "Auf dem Schreibtisch liegt ein gestempelter Passierschein ohne Namen — unterschrieben mit den Initialen des Grand-Hotel-Direktors.",
+            "roomClueId": "c2_clue_zollstempel"
+          },
+          {
+            "id": "r4z_tel",
+            "label": "Telegrafenamt (Leitungsbuch durchsehen)",
+            "roomId": "telegrafenamt",
+            "roomInsight": "Das Leitungsbuch listet drei Eiltelegramme in dieser Nacht direkt an die Rezeption des Grand Hotel Alpenblick.",
+            "roomClueId": "c2_clue_depesche"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c2_r4z_lok",
+          "trigger": { "type": "choice_majority", "choiceId": "r4z_lok" },
+          "resolutionText": "Ihr stürmt gemeinsam in den dampfenden Lokschuppen und entdeckt die fahrbereite Reservelok. Doch ein herabfallender Sperrbalken schlägt hinter einem von euch krachend ins Schloss — jemand will euch aufhalten!",
+          "callbackHint": "Der verschlossene Lokschuppen fordert jetzt sofortige Teamarbeit.",
+          "keyDecision": "Im Lokschuppen schnappte ein Sperrbalken hinter einem Gefährten zu.",
+          "impactWeight": 3,
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": 10, "trapPlayer": "random_in_room:lokschuppen" },
+          "nextNodeId": "c2_r5_kesselhaus"
+        },
+        {
+          "id": "c2_r4z_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Eure Suche treibt den Kurier aus der Deckung zwischen zwei vereisten Güterwagen hervor. Im Laternenlicht blitzt kurz eine silberne Schnalle an seiner Ledermappe auf, bevor er hinter den Waggons abtaucht.",
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": 5 },
+          "nextNodeId": "c2_r5_gueterwagen"
+        }
+      ]
+    },
+    "c2_r5_kesselhaus": {
+      "id": "c2_r5_kesselhaus",
+      "round": 5,
+      "act": 2,
+      "clockTime": "01:45 Uhr",
+      "title": "Gefangen im Lokschuppen",
+      "publicNarrative": "Dichter Wasserdampf füllt den Lokschuppen, während der äußere Eisenriegel klemmt und ein Gefährte drinnen festsitzt! Draußen am Gleis 4 taucht plötzlich der Bahnhofsvorsteher mit einem blassen Zollbeamten auf — beide halten einen Mann im schweren Pelzmantel fest, der heftig protestiert. Brecht ihr sofort gemeinsam das vereiste Tor auf oder verhört ihr zuerst den verdächtigen Kurier, bevor er sich herausredet?",
+      "privateInsights": [
+        {
+          "onlyForTrapped": true,
+          "secretText": "Von innen siehst du einen losen Bolzen an der Wartungsklappe — du kannst dich selbst herauszwängen und dabei eine vergoldete Hotelkarte vom Boden aufheben!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Für den Kraftakt am vereisten Riegel: Nimm 1 Schluck oder drücke beide Handflächen fünf Sekunden fest zusammen.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Handflächen 5 Sekunden fest zusammendrücken"
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 75,
+        "discussionPrompt": "Befreit ihr zuerst den eingeschlossenen Gefährten oder haltet ihr den Mann im Pelzmantel fest?",
+        "choices": [
+          { "id": "tor_aufbrechen", "label": "Eisentor gemeinsam aufhebeln & Gefährten befreien" },
+          { "id": "kurier_festhalten", "label": "Mann im Pelzmantel sofort durchsuchen" },
+          {
+            "id": "selbst_ausbruch",
+            "label": "Von innen durch die Wartungsklappe ausbrechen",
+            "onlyForTrapped": true,
+            "escapeSelf": true,
+            "coverAs": "tor_aufbrechen"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c2_r5_ret",
+          "trigger": { "type": "choice_majority", "choiceId": "tor_aufbrechen" },
+          "resolutionText": "Mit einer Eisenstange sprengt ihr den vereisten Riegel auf und zieht euren Gefährten sicher aus dem Dampf. Gemeinsam riegelt ihr den Ausgang ab — der Mann im Pelzmantel steckt jetzt in der Zange und lässt eine Hotelkarte fallen!",
+          "callbackHint": "Niemand blieb im Lokschuppen zurück — das stärkt euer Vertrauen.",
+          "keyDecision": "Die Gruppe befreite ihren Gefährten aus dem Lokschuppen und stellte den Kontaktmann.",
+          "impactWeight": 2,
+          "stateChanges": {
+            "rescueAll": true,
+            "panikDelta": -10,
+            "hinweiseDelta": 1,
+            "setFlags": ["c2_kurier_identifiziert"],
+            "grantClues": [{ "to": "all", "clueId": "c2_clue_hotelkarte", "source": "Lokschuppen" }]
+          },
+          "nextNodeId": "c2_r6_verhoer_kontakt"
+        },
+        {
+          "id": "c2_r5_kurier",
+          "trigger": { "type": "choice_majority", "choiceId": "kurier_festhalten" },
+          "resolutionText": "Ihr stürzt euch sofort auf den Mann im Pelzmantel und entreißt ihm eine vergoldete Zimmerkarte des Grand Hotel Alpenblick, während drinnen hektisch gegen das Tor gehämmert wird. Erst Minuten später bekommt der Bahnhofsvorsteher den vereisten Riegel auf.",
+          "callbackHint": "Die schnelle Durchsuchung brachte die Hotelkarte, strapazierte aber das Vertrauen.",
+          "stateChanges": {
+            "rescueAll": true,
+            "panikDelta": 5,
+            "misstrauenDelta": 10,
+            "setFlags": ["c2_kurier_identifiziert"],
+            "grantClues": [{ "to": "all", "clueId": "c2_clue_hotelkarte", "source": "Kurier-Mantel" }]
+          },
+          "nextNodeId": "c2_r6_verhoer_kontakt"
+        },
+        {
+          "id": "c2_r5_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Zwischen dem klopfenden Tor und dem protestierenden Kurier teilt ihr euch hektisch auf. Am Ende ist euer Gefährte zwar frei und eine vergoldete Hotelkarte liegt im Schnee, doch die Nerven aller Beteiligten sind bis zum Zerreißen gespannt.",
+          "stateChanges": {
+            "rescueAll": true,
+            "panikDelta": 10,
+            "misstrauenDelta": 10,
+            "setFlags": ["c2_kurier_identifiziert"],
+            "grantClues": [{ "to": "all", "clueId": "c2_clue_hotelkarte", "source": "Lokschuppen" }]
+          },
+          "nextNodeId": "c2_r6_verhoer_kontakt"
+        }
+      ]
+    },
+    "c2_r5_gueterwagen": {
+      "id": "c2_r5_gueterwagen",
+      "round": 5,
+      "act": 2,
+      "clockTime": "01:45 Uhr",
+      "title": "Hinterhalt am Güterwagen",
+      "publicNarrative": "Zwischen den vereisten Waggons auf Gleis 3 stellt ihr endlich den Kurier im Pelzmantel! Er hebt überraschend ruhig die Hände und behauptet, er sei nur ein bezahlter Bote — den wahren Auftrag habe ihm jemand direkt aus eurem Nachtzug durch ein offenes Abteilfenster zugesteckt. Seine lederne Mappe ist leer, doch in seiner Brusttasche glänzt eine vergoldete Karte. Durchsucht ihr sofort den Waggon oder erzwingt ihr eine Aussage?",
+      "privateInsights": [
+        {
+          "forRole": "smuggler",
+          "secretText": "Du erkennst das Versteck unter der Waggon-Achse sofort — genau dort schieben Grenzschmuggler kleine Ledermappen ein."
+        }
+      ],
+      "drinkingHook": {
+        "type": "nerve_check",
+        "publicInstruction": "Eiskalte Nerven beim Stellen des Kuriers: Nimm 1 Schluck oder schau deinem Gegenüber fünf Sekunden ohne Blinzeln in die Augen.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "5 Sekunden Blickduell ohne Blinzeln"
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 75,
+        "discussionPrompt": "Sucht ihr das Waggon-Versteck ab oder bringt ihr den Kurier sofort ins warme Stationsbüro zum Verhör?",
+        "choices": [
+          { "id": "waggon_pruefen", "label": "Waggon-Achse & Gepäckfach gründlich absuchen" },
+          { "id": "kurier_abfueren", "label": "Kurier sofort ins Stationsbüro zum Verhör bringen" }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c2_r5g_ok",
+          "trigger": { "type": "choice_majority", "choiceId": "waggon_pruefen" },
+          "resolutionText": "Unter der vereisten Waggon-Achse klemmt zwar nicht die Hauptmappe, aber eine vergoldete Zimmerkarte des Grand Hotel Alpenblick samt Schlüsselanhänger. Der Kurier erbleicht und lässt sich widerstandslos ins Stationsbüro führen.",
+          "callbackHint": "Die Hotelkarte unter dem Waggon ist euer erster harter Beweis gegen den Drahtzieher.",
+          "keyDecision": "Am Güterwagen sicherte die Gruppe die Zimmerkarte des Grand Hotel Alpenblick.",
+          "impactWeight": 2,
+          "stateChanges": {
+            "hinweiseDelta": 1,
+            "setFlags": ["c2_kurier_identifiziert"],
+            "grantClues": [{ "to": "all", "clueId": "c2_clue_hotelkarte", "source": "Güterwagen" }]
+          },
+          "nextNodeId": "c2_r6_verhoer_kontakt"
+        },
+        {
+          "id": "c2_r5g_abfueren",
+          "trigger": { "type": "choice_majority", "choiceId": "kurier_abfueren" },
+          "resolutionText": "Ihr eskortiert den Kurier ins warme Stationsbüro und nehmt ihm seine Brieftasche ab. Darin steckt eine vergoldete Reservierungskarte für das Grand Hotel Alpenblick — doch er lächelt eiskalt und deutet an, dass sein Komplize direkt unter euch sitzt.",
+          "callbackHint": "Der Kurier schwieg draußen, gab aber im Büro die Hotelkarte preis.",
+          "stateChanges": {
+            "misstrauenDelta": 10,
+            "setFlags": ["c2_kurier_identifiziert"],
+            "grantClues": [{ "to": "all", "clueId": "c2_clue_hotelkarte", "source": "Stationsbüro" }]
+          },
+          "nextNodeId": "c2_r6_verhoer_kontakt"
+        },
+        {
+          "id": "c2_r5g_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Zwischen den vereisten Waggons diskutiert ihr kurz zu lange, bevor der Bahnhofsvorsteher euch samt dem Gefangenen ins warme Stationsbüro holt. Aus seiner Manteltasche rutscht immerhin eine vergoldete Hotelkarte auf die Holzdielen.",
+          "stateChanges": {
+            "panikDelta": 5,
+            "misstrauenDelta": 10,
+            "setFlags": ["c2_kurier_identifiziert"],
+            "grantClues": [{ "to": "all", "clueId": "c2_clue_hotelkarte", "source": "Stationsbüro" }]
+          },
+          "nextNodeId": "c2_r6_verhoer_kontakt"
+        }
+      ]
+    },
+    "c2_r6_verhoer_kontakt": {
+      "id": "c2_r6_verhoer_kontakt",
+      "round": 6,
+      "act": 2,
+      "clockTime": "01:55 Uhr",
+      "title": "Kreuzverhör im Stationsbüro",
+      "publicNarrative": "Unter der schwankenden Deckenlampe im Stationsbüro legt der Kurier die Karten halb auf den Tisch: Die dicke Beweismappe mit allen Kontonummern des Barons habe er bereits an einen Komplizen aus eurem Zug übergeben! In fünfunddreißig Minuten rollt der 02:30-Uhr-Güterzug über die Grenze. Schaut euch am Tisch genau in die Augen: Wer aus eurer eigenen Gruppe hat auffällig oft das falsche Gebäude gewählt oder Zeit geschunden?",
+      "privateInsights": [
+        {
+          "forRole": "detective",
+          "secretText": "Prüfe, wer im Kurierdepot oder Telegrafenamt verdächtig schnell am falschen Hebel stand. Eine präzise Verdächtigung öffnet jetzt die heiße Spur."
+        }
+      ],
+      "drinkingHook": {
+        "type": "interrogation_bailout",
+        "publicInstruction": "Die Person im Verhör-Spotlight antwortet klar auf die Frage am Tisch — oder nimmt 1 Schluck, um auszuweichen.",
+        "sips": 1,
+        "jokerAllowed": true,
+        "alternativeLabel": "Frage klar und ehrlich beantworten"
+      },
+      "discuss": {
+        "kind": "interrogation_spotlight",
+        "seconds": 60,
+        "title": "Verhör-Spotlight im Stationsbüro",
+        "prompt": "60 Sekunden direktes Kreuzverhör am Tisch: Die markierte Person erklärt laut ihren Weg durch das Grenzdepot — alle anderen dürfen genau eine spitze Rückfrage stellen!"
+      },
+      "interaction": {
+        "mode": "suspect_vote",
+        "deadlineSec": 75,
+        "discussionPrompt": "Wen aus eurer Runde verdächtigt ihr, mit dem Kurier im Grenzdepot gemeinsame Sache zu machen?",
+        "choices": []
+      },
+      "branches": [
+        {
+          "id": "c2_r6_hit",
+          "trigger": { "type": "suspect_has_allegiance", "allegiance": "traitor" },
+          "resolutionText": "Euer scharfer Blick trifft ins Schwarze! {{suspect|Der Verdächtige}} gerät im Kreuzverhör ins Stocken und verplappert sich bei der Gleisnummer. Der eingeschüchterte Kurier knickt ein und verrät, dass die Beweismappe noch im Nordtrakt versteckt liegt — eure Zangenbewegung beginnt!",
+          "callbackHint": "Das treffsichere Verhör im Stationsbüro hat den Kurier zum Reden gebracht.",
+          "keyDecision": "Im Stationsbüro überführte die Gruppe den Saboteur im Kreuzverhör.",
+          "impactWeight": 3,
+          "stateChanges": { "hinweiseDelta": 1, "misstrauenDelta": -10 },
+          "nextNodeId": "c2_r7_jagd_gleis"
+        },
+        {
+          "id": "c2_r6_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Der Verdacht trifft {{suspect|einen Unschuldigen}}, und im Stationsbüro bricht hitziger Streit aus! Der Kurier grinst hämisch, während draußen dichter Eisnebel aufzieht und irgendwo am Gleisfeld eine Lokpfeife heult — euch bleiben nur noch zwanzig Minuten!",
+          "callbackHint": "Der falsche Verdacht im Stationsbüro kostete kostbare Minuten.",
+          "keyDecision": "Im Stationsbüro zerstritt sich die Gruppe über einen falschen Verdacht.",
+          "impactWeight": 2,
+          "stateChanges": { "misstrauenDelta": 15, "panikDelta": 10 },
+          "nextNodeId": "c2_r7_nebel_falle"
+        }
+      ]
+    },
+    "c2_r7_jagd_gleis": {
+      "id": "c2_r7_jagd_gleis",
+      "round": 7,
+      "act": 2,
+      "clockTime": "02:05 Uhr",
+      "title": "Zangenbewegung vor der Ausfahrt",
+      "publicNarrative": "Mit dem Geständnis des Kuriers wisst ihr endlich Genaues: Die echte Beweismappe liegt in einem verschlossenen Dienstfach zwischen Zollhaus, Telegrafenamt und Lokschuppen — und draußen auf Gleis 4 baut der 02:30-Uhr-Güterzug bereits hörbar Bremsdruck auf! Teilt euch jetzt ein letztes Mal klug auf, damit ihr die Mappe sicher greift und gleichzeitig die vereiste Ausfahrtsweiche unter Kontrolle haltet!",
+      "privateInsights": [],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Alle tippen auf den Tisch, sobald ihr euch über die Aufteilung einig seid.",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Einmal kurz auf den Tisch tippen"
+      },
+      "interaction": {
+        "mode": "room_split",
+        "deadlineSec": 75,
+        "discussionPrompt": "Letzte Aufteilung: Wer holt die Beweismappe und wer sichert die Ausfahrt?",
+        "choices": [
+          {
+            "id": "r7j_zoll",
+            "label": "Zollhaus-Tresor (Beweismappe bergen)",
+            "roomId": "zollhaus",
+            "roomInsight": "Hinter dem doppelten Boden im Zollschrank liegt tatsächlich die versiegelte Beweismappe mit dem Siegel des Grand Hotel Alpenblick!",
+            "roomClueId": "c2_clue_zollstempel"
+          },
+          {
+            "id": "r7j_lok",
+            "label": "Lokschuppen (Ausfahrtsweiche sperren)",
+            "roomId": "lokschuppen",
+            "roomInsight": "Du sicherst den Weichenhebel an Gleis 4 und blockierst die schnelle Ausfahrt des Güterzugs — niemand flieht unbemerkt!",
+            "roomClueId": "c2_clue_weichenplan"
+          },
+          {
+            "id": "r7j_tel",
+            "label": "Telegrafenamt (Grenzpolizei rufen)",
+            "roomId": "telegrafenamt",
+            "roomInsight": "Über die Dienstleitung setzt du ein Warnsignal an die Talstation ab: Im Grand Hotel Alpenblick wird am Morgen kontrolliert.",
+            "roomClueId": "c2_clue_depesche"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c2_r7j_zoll",
+          "trigger": { "type": "choice_majority", "choiceId": "r7j_zoll" },
+          "resolutionText": "Ihr knackt das versteckte Dienstfach im Zollhaus und haltet endlich die dicke, versiegelte Ledermappe in den Händen! Darin stecken Quittungen, eine Liste aus dem Express und eine Einladung ins Grand Hotel Alpenblick. Jetzt schnell zur Weiche!",
+          "callbackHint": "Ihr tragt die komplette Beweismappe sicher bei euch.",
+          "keyDecision": "Die Gruppe barg die versiegelte Beweismappe aus dem Zollhaus-Tresor.",
+          "impactWeight": 3,
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": -5, "setFlags": ["c2_mappe_gesichert"] },
+          "nextNodeId": "c2_r8_weiche"
+        },
+        {
+          "id": "c2_r7j_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Eure Zangenbewegung greift: Während ein Teil die Mappe im Zollhaus aufspürt, sprinten die anderen bereits zur vereisten Signalbrücke. Im Scheinwerferlicht des Güterzugs taucht plötzlich eine vermummte Gestalt am Weichenhebel auf!",
+          "stateChanges": { "hinweiseDelta": 1, "setFlags": ["c2_mappe_gesichert"] },
+          "nextNodeId": "c2_r8_signalbruecke"
+        }
+      ]
+    },
+    "c2_r7_nebel_falle": {
+      "id": "c2_r7_nebel_falle",
+      "round": 7,
+      "act": 2,
+      "clockTime": "02:05 Uhr",
+      "title": "Suche im Eisnebel",
+      "publicNarrative": "Dichter, beißender Eisnebel schluckt die schwachen Laternen am Grenzbahnhof, und der Güterzug auf Gleis 4 lässt bereits zischend Dampf ab! Ohne das Geständnis des Kuriers müsst ihr die letzten drei Verstecke blind abklappern, bevor die Schranke endgültig hochgeht. Wenn ihr die versiegelte Beweismappe jetzt verpasst, betretet ihr das Grand Hotel morgen früh mit leeren Händen!",
+      "privateInsights": [],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Alle atmen einmal tief durch und wählen zügig ihren Sektor im Eisnebel.",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Einmal tief durchatmen"
+      },
+      "interaction": {
+        "mode": "room_split",
+        "deadlineSec": 75,
+        "discussionPrompt": "Wo sucht ihr im dichten Eisnebel nach der versteckten Beweismappe?",
+        "choices": [
+          {
+            "id": "r7n_zoll",
+            "label": "Zollhaus (Doppelten Boden im Archiv prüfen)",
+            "roomId": "zollhaus",
+            "roomInsight": "Im letzten Aktenschrank ertastest du das kalte Leder der Beweismappe — knapp gerettet vor dem Abtransport!",
+            "roomClueId": "c2_clue_zollstempel"
+          },
+          {
+            "id": "r7n_lok",
+            "label": "Lokschuppen (Führerstand durchkämmen)",
+            "roomId": "lokschuppen",
+            "roomInsight": "Auf dem Führerstand fehlt die Mappe, aber du blockierst den Dampfregler und kaufst dem Team entscheidende Minuten.",
+            "roomClueId": "c2_clue_weichenplan"
+          },
+          {
+            "id": "r7n_depot",
+            "label": "Kurierdepot (Verlade-Rampe absuchen)",
+            "roomId": "kurierdepot",
+            "roomInsight": "Auf der Rampe findest du nur frische Schlittenspuren Richtung Bergstraße — die Mappe wurde bereits umgeladen.",
+            "roomClueId": "c2_clue_frachtbrief"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c2_r7n_zoll",
+          "trigger": { "type": "choice_majority", "choiceId": "r7n_zoll" },
+          "resolutionText": "Trotz Eisnebel findet ihr das Geheimfach im Zollhaus und reißt die versiegelte Beweismappe an euch! Draußen schrillt das Ausfahrtssignal von Gleis 4 — jetzt trennt euch nur noch die vereiste Weiche vom Güterzug.",
+          "callbackHint": "Im letzten Moment habt ihr die Beweismappe doch noch gesichert.",
+          "keyDecision": "Im Eisnebel gelang es der Gruppe doch noch, die Beweismappe im Zollhaus zu bergen.",
+          "impactWeight": 3,
+          "stateChanges": { "hinweiseDelta": 1, "setFlags": ["c2_mappe_gesichert"] },
+          "nextNodeId": "c2_r8_weiche"
+        },
+        {
+          "id": "c2_r7n_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Der Nebel kostet euch zu viel Zeit: Als ihr wieder zusammenfindet, rollt der letzte Postwagen bereits langsam Richtung Signalbrücke. Ein paar lose Zettel flattern im Wind, doch die komplette Mappe ist noch nicht sicher in eurer Hand!",
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 5 },
+          "nextNodeId": "c2_r8_signalbruecke"
+        }
+      ]
+    },
+    "c2_r8_weiche": {
+      "id": "c2_r8_weiche",
+      "round": 8,
+      "act": 3,
+      "clockTime": "02:15 Uhr",
+      "title": "Kampf an Weiche Vier",
+      "publicNarrative": "Zehn Minuten vor 02:30 Uhr rattert der Güterzug langsam aus dem Schuppen! Der Lokführer winkt ahnungslos aus der Kabine, während vor euch die schwere Handweiche nach Gleis 4 im Schnee liegt. Wenn ihr die Weiche umlegt und das Haltesignal zieht, sitzt der komplette Schmuggel fest — doch im Halbdunkel drängen sich alle gleichzeitig an das Gestänge.",
+      "privateInsights": [
+        {
+          "forRole": "murderer",
+          "secretText": "Letzte Chance auf Sabotage im Depot: Du kannst heimlich den Sicherungsstift der Weiche ziehen, sodass der Zug trotzdem durchrollt!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Alle legen kurz eine Hand flach auf den Tisch — wie auf den schweren Weichenhebel.",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Eine Hand flach auf den Tisch legen"
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 75,
+        "discussionPrompt": "Legt ihr die Weiche auf das Abstellgleis um oder klettert ihr direkt auf den fahrenden Postwagen?",
+        "choices": [
+          { "id": "weiche_sperren", "label": "Weiche auf Abstellgleis sperren & Haltesignal ziehen" },
+          { "id": "postwagen_entern", "label": "Auf das Trittbrett des Postwagens springen" },
+          {
+            "id": "sabotage_weiche",
+            "label": "Geheim: Sicherungsstift ziehen & Ausfahrt freigeben",
+            "onlyForRole": "murderer",
+            "coverAs": "weiche_sperren"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c2_r8_sab",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "sabotage_weiche" },
+          "resolutionText": "Mit einem metallischen Knall springt der Sicherungsstift aus dem Gestänge! Die Weiche rastet auf freie Fahrt zurück, Funken sprühen unter den Rädern — jemand unter euch hat dem Güterzug absichtlich den Weg freigemacht!",
+          "callbackHint": "Die sabotierte Weiche beweist endgültig, dass der Verräter unter euch steht.",
+          "keyDecision": "An Weiche 4 wurde der Sicherungsstift heimlich entfernt — offene Sabotage!",
+          "impactWeight": 3,
+          "stateChanges": { "panikDelta": 15, "misstrauenDelta": 15, "setFlags": ["c2_sabotage_erfolgt"] },
+          "nextNodeId": "c2_r9_abfahrt"
+        },
+        {
+          "id": "c2_r8_ok",
+          "trigger": { "type": "choice_majority", "choiceId": "weiche_sperren" },
+          "resolutionText": "Mit voller Wucht rammt ihr den Hebel in die Sperre! Das rote Haltesignal kippt nach oben, die Bremsen des Güterzugs kreischen durch die Nacht, und der komplette Zug kommt meterknapp vor dem Grenzpfahl zum Stehen.",
+          "callbackHint": "Der gestoppte Güterzug schneidet dem Drahtzieher den Fluchtweg ab.",
+          "keyDecision": "Die Gruppe sperrte Weiche 4 und stoppte den 02:30-Uhr-Güterzug vor der Grenze.",
+          "impactWeight": 3,
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": -10, "setFlags": ["c2_weiche_blockiert"] },
+          "nextNodeId": "c2_r9_abfahrt"
+        },
+        {
+          "id": "c2_r8_entern",
+          "trigger": { "type": "choice_majority", "choiceId": "postwagen_entern" },
+          "resolutionText": "Im rutschigen Schnee springt ihr mutig auf das vereiste Trittbrett des anrollenden Postwagens und reißt noch eine versiegelte Kurierkassette herunter, bevor der Güterzug unter pfeifendem Dampf langsam an Geschwindigkeit gewinnt und im Schneetreiben verschwindet.",
+          "callbackHint": "Euer waghalsiger Sprung auf den Postwagen rettete die Kurierkassette.",
+          "stateChanges": { "panikDelta": 10, "hinweiseDelta": 1 },
+          "nextNodeId": "c2_r9_abfahrt"
+        },
+        {
+          "id": "c2_r8_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Im Durcheinander an Gleis 4 geratet ihr ins Rutschen, während die Lok langsam aus dem Schuppen rollt. Ein Bahnarbeiter wirft euch im letzten Augenblick noch ein versiegeltes Paket aus dem Postwagen in den Tiefschnee.",
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 5 },
+          "nextNodeId": "c2_r9_abfahrt"
+        }
+      ]
+    },
+    "c2_r8_signalbruecke": {
+      "id": "c2_r8_signalbruecke",
+      "round": 8,
+      "act": 3,
+      "clockTime": "02:15 Uhr",
+      "title": "Sturm auf der Signalbrücke",
+      "publicNarrative": "Hoch über den Gleisen schwankt die eiserne Signalbrücke im Schneesturm. Unter euch schiebt sich der Güterzug auf die Grenze zu, während der rote Nothebel direkt neben dem vereisten Geländer sitzt. Gleichzeitig winkt unten ein Grenzbeamter mit einer brennenden Fackel. Zieht ihr gemeinsam den Nothebel oder gebt ihr dem Grenzposten das Lichtsignal zur sofortigen Sperrung?",
+      "privateInsights": [
+        {
+          "forRole": "murderer",
+          "secretText": "Wenn du das Lichtsignal verdrehst, lässt der Grenzposten den Güterzug samt den restlichen Beweisen ungeprüft passieren!"
+        }
+      ],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Alle halten kurz beide Hände hoch, bevor ihr auf der Signalbrücke handelt.",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Kurz beide Hände heben"
+      },
+      "interaction": {
+        "mode": "role_sabotage_check",
+        "deadlineSec": 75,
+        "discussionPrompt": "Blockiert ihr den Zug über den Nothebel oder über das Lichtsignal zum Grenzposten?",
+        "choices": [
+          { "id": "nothebel_ziehen", "label": "Eisernen Nothebel auf der Brücke umlegen" },
+          { "id": "grenzsignal_geben", "label": "Rotes Fackelsignal an den Grenzposten funken" },
+          {
+            "id": "sabotage_signal",
+            "label": "Geheim: Grünes Freifahrt-Signal durchblitzen",
+            "onlyForRole": "murderer",
+            "coverAs": "grenzsignal_geben"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c2_r8s_sab",
+          "trigger": { "type": "choice_selected_by_any", "choiceId": "sabotage_signal" },
+          "resolutionText": "Statt Rot blitzt plötzlich ein klares grünes Freifahrt-Licht über die Gleise! Der Grenzposten zieht verwirrt die Schranke hoch — im Halbdunkel der Brücke hat jemand das Signalglas absichtlich vertauscht!",
+          "callbackHint": "Das gefälschte Grünsignal wirft lange Schatten auf eure Gruppe.",
+          "keyDecision": "Auf der Signalbrücke wurde heimlich grünes Freifahrt-Licht gegeben.",
+          "impactWeight": 3,
+          "stateChanges": { "panikDelta": 15, "misstrauenDelta": 15, "setFlags": ["c2_sabotage_erfolgt"] },
+          "nextNodeId": "c2_r9_abfahrt"
+        },
+        {
+          "id": "c2_r8s_ok",
+          "trigger": { "type": "choice_majority", "choiceId": "nothebel_ziehen" },
+          "resolutionText": "Das vereiste Gestänge ächzt, dann fällt der Signalarm krachend auf Halt! Der Güterzug bremst funkensprühend ab und blockiert die Ausfahrt — kein einziges Dokument verlässt heute Nacht unkontrolliert diesen Bahnhof.",
+          "callbackHint": "Der Halt auf der Signalbrücke sichert euch alle Spuren für morgen.",
+          "keyDecision": "Auf der Signalbrücke zwang die Gruppe den Güterzug zum sofortigen Halt.",
+          "impactWeight": 3,
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": -5, "setFlags": ["c2_weiche_blockiert"] },
+          "nextNodeId": "c2_r9_abfahrt"
+        },
+        {
+          "id": "c2_r8s_signal",
+          "trigger": { "type": "choice_majority", "choiceId": "grenzsignal_geben" },
+          "resolutionText": "Das rote Fackelsignal flackert deutlich durch den Schneesturm, doch der Grenzposten reagiert erst auf den letzten Metern. Immerhin wirft der Bahnhofsvorsteher die versiegelte Kurierkiste noch rechtzeitig vom letzten Trittbrett direkt vor eure Füße in den Schnee.",
+          "callbackHint": "Das rote Signal am Grenzposten rettete zumindest die Kurierkiste.",
+          "stateChanges": { "panikDelta": 5, "hinweiseDelta": 1 },
+          "nextNodeId": "c2_r9_abfahrt"
+        },
+        {
+          "id": "c2_r8s_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Auf der schwankenden Signalbrücke verliert ihr kostbare Sekunden im eisigen Wind. Der Güterzug passiert die erste Schranke, lässt aber am Bahnsteigende eine hastig abgeworfene Aktentasche mit Hotel-Stempel im Schnee zurück.",
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 5 },
+          "nextNodeId": "c2_r9_abfahrt"
+        }
+      ]
+    },
+    "c2_r9_abfahrt": {
+      "id": "c2_r9_abfahrt",
+      "round": 9,
+      "act": 3,
+      "clockTime": "02:25 Uhr",
+      "title": "02:25 Uhr — Der Brief ans Grand Hotel",
+      "publicNarrative": "Fünf Minuten vor der endgültigen Abfahrt kehrt plötzlich eisige Stille auf dem Grenzbahnhof ein. Auf dem Tisch des Stationsbüros liegt ein versiegelter Umschlag mit goldener Prägung: 'Grand Hotel Alpenblick — Kaminzimmer, morgen früh'. Ein Name aus eurer eigenen Reisegruppe steht als Zeuge und Zahlungsempfänger darauf! Bevor der erste Motorschlitten euch hoch ins Hotel bringt: Wie sichert ihr eure Erkenntnisse für das große Tribunal?",
+      "privateInsights": [],
+      "drinkingHook": {
+        "type": "alibi_toast",
+        "publicInstruction": "Alle stellen ihre Gläser in die Mitte — Kapitel 2 endet gleich mit einem großen Cliffhanger!",
+        "sips": 0,
+        "jokerAllowed": true,
+        "alternativeLabel": "Kurz mit dem Nachbarn abklatschen"
+      },
+      "discuss": {
+        "kind": "table_negotiation",
+        "seconds": 60,
+        "title": "Schwur vor dem Grand Hotel",
+        "prompt": "Sprecht 60 Sekunden laut am Tisch: Versiegelt ihr alle Beweise gemeinsam für das Tribunal im Grand Hotel oder geht ihr getrennt auf eigene Faust vor?"
+      },
+      "interaction": {
+        "mode": "majority_branch",
+        "deadlineSec": 90,
+        "discussionPrompt": "Eure letzte Entscheidung im Grenzdepot — wie zieht ihr weiter ins Grand Hotel Alpenblick?",
+        "choices": [
+          { "id": "beweise_versiegeln", "label": "Alle Depot-Beweise versiegeln & gemeinsam ins Grand Hotel fahren" },
+          { "id": "grenzpolizei_rufen", "label": "Grenzpolizei rufen & erst bei Tageslicht aufbrechen" }
+        ]
+      },
+      "branches": [
+        {
+          "id": "c2_r9_siegel",
+          "trigger": { "type": "choice_majority", "choiceId": "beweise_versiegeln" },
+          "resolutionText": "Ihr legt jedes Dokument, jeden Morsestreifen und die goldene Zimmerkarte in die versiegelte Ledermappe. Im kalten Licht des Motorschlittens schwört ihr euch: Im Kaminzimmer des Grand Hotel Alpenblick fliegt morgen früh jede Maske!",
+          "callbackHint": "Die versiegelte Akte begleitet euch direkt ins Kaminzimmer des Grand Hotel.",
+          "keyDecision": "Die Gruppe versiegelte alle Beweise aus dem Grenzdepot für das Tribunal im Grand Hotel.",
+          "impactWeight": 3,
+          "stateChanges": { "hinweiseDelta": 1, "panikDelta": -5, "setFlags": ["c2_mappe_gesichert"] },
+          "nextNodeId": "EVALUATE_ENDING"
+        },
+        {
+          "id": "c2_r9_polizei",
+          "trigger": { "type": "choice_majority", "choiceId": "grenzpolizei_rufen" },
+          "resolutionText": "Als die Grenzpolizei nach langem Warten endlich eintrifft, sind viele Spuren draußen im Schneesturm bereits verweht. Doch die goldene Einladung ins Grand Hotel Alpenblick lässt euch keine Wahl — im dämmrigen Morgenlicht brecht ihr bergauf zum Tribunal auf.",
+          "callbackHint": "Die Grenzpolizei sicherte das Protokoll, doch die Wahrheit wartet im Hotel.",
+          "stateChanges": { "panikDelta": 5, "misstrauenDelta": 5 },
+          "nextNodeId": "EVALUATE_ENDING"
+        },
+        {
+          "id": "c2_r9_fb",
+          "trigger": { "type": "fallback" },
+          "resolutionText": "Unentschlossenheit am Ende einer langen Nacht zehrt an allen Nerven, während der Wind gegen die Fenster des Stationsbüros drückt. Schließlich nehmt ihr die goldene Einladung an euch und besteigt schweigend den Motorschlitten Richtung Grand Hotel Alpenblick.",
+          "stateChanges": { "panikDelta": 10, "misstrauenDelta": 5 },
+          "nextNodeId": "EVALUATE_ENDING"
+        }
+      ]
+    }
+  },
+  "endings": [
+    {
+      "id": "depot_triumph",
+      "title": "Grenzdepot gesichert — Der Drahtzieher zittert",
+      "winnerTeam": "Die Ermittler",
+      "winnerAllegiance": "town",
+      "conditions": [
+        { "flag": "c2_mappe_gesichert" },
+        { "var": "hinweise", "atLeast": 4 },
+        { "var": "panik", "atMost": 65 }
+      ],
+      "endingReason": "Ihr habt die Beweismappe gerettet, mindestens 4 harte Spuren gesichert und die Panik im Griff behalten.",
+      "summary": "Im Schneesturm am Grenzbahnhof habt ihr Nerven wie Drahtseile bewiesen. Die versiegelte Beweismappe, der abgefangene Morsestreifen und die goldene Zimmerkarte zeigen klar ins Grand Hotel Alpenblick — der wahre Drahtzieher ahnt nicht, wie dicht ihr ihm auf den Fersen seid!",
+      "penalties": [{ "who": "allegiance:traitor", "sips": 1, "reason": "Eure Spuren im Grenzdepot wurden gesichert." }],
+      "rewards": [{ "who": "winners", "points": 55 }]
+    },
+    {
+      "id": "mappe_gerettet",
+      "title": "Knappe Beute im Schneetreiben",
+      "winnerTeam": "Die Ermittler",
+      "winnerAllegiance": "town",
+      "conditions": [
+        { "flag": "c2_mappe_gesichert" },
+        { "var": "panik", "atMost": 75 }
+      ],
+      "endingReason": "Die Beweismappe wurde gerettet, auch wenn der Schneesturm tiefe Spuren hinterließ.",
+      "summary": "Es war haarscharf am Grenzbahnhof, doch die wichtigste Ledermappe liegt in eurer Hand. Zwischen halb verkohlten Quittungen steht das Ziel des nächsten Kapitels: das Kaminzimmer des Grand Hotel Alpenblick. Dort wird jeder aus eurer Runde Farbe bekennen müssen.",
+      "penalties": [],
+      "rewards": [{ "who": "winners", "points": 40 }]
+    },
+    {
+      "id": "sturm_sabotage",
+      "title": "Chaos am Grenzbahnhof",
+      "winnerTeam": "Die Verschwörung",
+      "winnerAllegiance": "traitor",
+      "conditions": [{ "var": "panik", "atLeast": 75 }],
+      "endingReason": "Die Panik im Grenzdepot erreichte die kritische Marke — der Saboteur nutzte das Chaos.",
+      "summary": "Zwischen heulenden Lokpfeifen, Rauch und zerstrittenen Rufen riss der Faden im Grenzdepot. Ein Teil der Dokumente verschwand in der Nacht, doch die goldene Zimmerkarte des Grand Hotel Alpenblick blieb zurück — morgen früh zählt dort jedes einzelne Wort!",
+      "penalties": [],
+      "rewards": [{ "who": "allegiance:traitor", "points": 50 }]
+    },
+    {
+      "id": "kurier_entkommen",
+      "title": "Spuren im Nebel — Weiter zum Grand Hotel",
+      "winnerTeam": "Die Verschwörung",
+      "winnerAllegiance": "traitor",
+      "conditions": [],
+      "endingReason": "Der Kurier gewann im Schneesturm wertvolle Minuten und ließ euch nur Bruchstücke zurück.",
+      "summary": "Der 02:30-Uhr-Güterzug verschwindet pfeifend im Schneetreiben, und am Grenzbahnhof bleiben mehr Fragen als Antworten. Nur ein einziger Hinweis ist sicher: Alle Fäden laufen im Grand Hotel Alpenblick zusammen, wo im dritten Kapitel das große Tribunal wartet.",
+      "penalties": [],
+      "rewards": [{ "who": "allegiance:traitor", "points": 40 }]
+    }
+  ]
+}

@@ -1329,3 +1329,396 @@ test("Flucht-Engine: 8 Runden, room_split Geheimhaltung, leere Räume & aktive E
   assert.equal(fin.ending.endingId, "knapp_entkommen");
   assert.equal(fin.ending.escapeReport.escapedNames.length, 4);
 });
+
+// ─── Etappe 1: Kampagnen-Carryover, Sprechphase discuss & validateCampaign ───
+
+test("Kampagne Carryover: deterministisch, < 4 KB, gedämpfte Variablen, frische Joker & Rollen-Mapping bei Spielerwechsel", () => {
+  const ctx = setup(4, (s) => {
+    s.clues = {
+      c_key: { id: "c_key", title: "Messingschlüssel", category: "spur", text: "Passt zum Depot-Schrank." },
+      c_note: { id: "c_note", title: "Fahrplan-Notiz", category: "kontext", text: "Umleitung über Gleis 4." },
+    };
+    s.roles[0].startingClues = ["c_key"];
+    s.roles[1].startingClues = ["c_note"];
+  });
+
+  // Extremer Zustand am Ende von Kapitel 1
+  ctx.gs.variables.panik = 95;
+  ctx.gs.variables.misstrauen = 100;
+  ctx.gs.variables.hinweise = 9;
+  ctx.gs.flags.push("notbremse_gezogen", "brief_gesichert");
+  ctx.gs.jokers[ctx.players[0].id] = 0;
+  ctx.gs.jokers[ctx.players[1].id] = 0;
+
+  const fakeEnding = {
+    endingId: "taeter_gefasst",
+    outcomeKey: "taeter_gefasst",
+    title: "Täter gestellt",
+    winnerAllegiance: "town",
+    keyDecisions: [{ round: 6, nodeTitle: "Notbremse", text: "Die Gruppe zog die Notbremse." }],
+    roleReveals: [{ roleId: "detective", personalGoalMet: true }],
+  };
+
+  const co1 = graph.extractCarryover(ctx.story, ctx.gs, ctx.players, fakeEnding, 1);
+  const co2 = graph.extractCarryover(ctx.story, ctx.gs, ctx.players, fakeEnding, 1);
+  assert.deepEqual(co1, co2, "extractCarryover muss deterministisch sein");
+
+  const byteSize = Buffer.byteLength(JSON.stringify(co1), "utf8");
+  assert.ok(byteSize < 4096, `Carryover muss < 4 KB bleiben (war ${byteSize} B)`);
+
+  // Dämpfer prüfen
+  assert.ok(co1.variables.panik <= 40, `panik gedämpft <= 40 (war ${co1.variables.panik})`);
+  assert.ok(co1.variables.misstrauen <= 40, `misstrauen gedämpft <= 40 (war ${co1.variables.misstrauen})`);
+  assert.ok(co1.variables.hinweise <= 3, `hinweise gedämpft <= 3 (war ${co1.variables.hinweise})`);
+  assert.equal(co1.recapLines.length, 3, "Genau 3 Sätze für Was bisher geschah");
+  assert.ok(co1.flags.includes("k1_taeter_gefasst"));
+  assert.ok(co1.flags.includes("notbremse_gezogen"));
+
+  // Neues Kapitel mit gewechselten Spieler-IDs (Spielerwechsel am 2. Abend)
+  const ch2Story = miniGraph();
+  ch2Story.chapterNumber = 2;
+  ch2Story.carryoverFlags = ["k1_taeter_gefasst", "notbremse_gezogen"];
+  const ch2Players = ctx.players.map((p, idx) => ({
+    id: `night2_p${idx}`,
+    name: idx === 3 ? "NeuerGast" : p.name,
+    roleId: p.roleId,
+    role: p.role,
+    allegiance: p.allegiance,
+    points: 0,
+    sipsTaken: 0,
+  }));
+  const gs2 = graph.createGraphState(ch2Story, ch2Players, ch2Players.map((p) => p.id), null, co1);
+
+  assert.equal(gs2.variables.panik, co1.variables.panik);
+  assert.equal(gs2.variables.misstrauen, co1.variables.misstrauen);
+  assert.equal(gs2.variables.hinweise, co1.variables.hinweise);
+  assert.ok(gs2.flags.includes("k1_taeter_gefasst"));
+  assert.ok(gs2.flags.includes("notbremse_gezogen"));
+
+  // Frische Joker in Kapitel 2
+  for (const p of ch2Players) {
+    assert.equal(gs2.jokers[p.id], 2, "Jedes Kapitel startet mit frischen 2 Jokern");
+  }
+
+  // Spuren per Rolle auf den neuen Spieler gemappt
+  const detCh2 = ch2Players.find((p) => p.roleId === "detective");
+  const detPriv = graph.privateNodeState(gs2, ch2Players, detCh2.id);
+  assert.ok(
+    detPriv.clues.some((c) => c.clueId === "c_note"),
+    "Spuren aus Kapitel 1 werden über roleId ins nächste Kapitel übernommen"
+  );
+});
+
+test("Sprechphase discuss: Validator und strikte Fragment-Geheimhaltung bei group_reconstruction", () => {
+  // Ungültige discuss-Konfigurationen ablehnen
+  assert.match(
+    errorsOf((s) => {
+      s.nodes.n1.discuss = { kind: "unknown_kind", seconds: 60, title: "T", prompt: "P" };
+    }),
+    /unbekannter discuss\.kind/
+  );
+  assert.match(
+    errorsOf((s) => {
+      s.nodes.n1.discuss = { kind: "table_negotiation", seconds: 30, title: "T", prompt: "P" };
+    }),
+    /45–90 Sekunden/
+  );
+  assert.match(
+    errorsOf((s) => {
+      s.nodes.n1.discuss = {
+        kind: "group_reconstruction",
+        seconds: 60,
+        title: "Rekonstruktion",
+        prompt: "Legt eure Beobachtungen zusammen.",
+        privateFragments: [{ text: "Nur ein Fragment" }],
+      };
+    }),
+    /mindestens 3 privateFragments/
+  );
+  assert.match(
+    errorsOf((s) => {
+      s.nodes.n1.discuss = {
+        kind: "interrogation_spotlight",
+        seconds: 60,
+        title: "Verhör",
+        prompt: "Befragt {{rolePlayer:murderer}} sofort.",
+      };
+    }),
+    /privaten Platzhalter/
+  );
+
+  // Gültige group_reconstruction: Fragmente nur privat sichtbar, nie in publicNodeState
+  const ctx = setup(4, (s) => {
+    s.nodes.n1.discuss = {
+      kind: "group_reconstruction",
+      seconds: 60,
+      title: "Spuren zusammenlegen",
+      prompt: "Jeder von euch hat genau ein Puzzleteil — sprecht es laut aus.",
+      privateFragments: [
+        { roleId: "detective", text: "GEHEIM_FRAG_DET: Um 23:12 war der Gang leer." },
+        { roleId: "murderer", text: "GEHEIM_FRAG_MUR: Der Schaffner prüfte das Schloss." },
+        { text: "GEHEIM_FRAG_ALLG1: Ein Koffer stand offen am Ausgang." },
+        { text: "GEHEIM_FRAG_ALLG2: Die Uhr im Gang ging vier Minuten nach." },
+      ],
+    };
+  });
+
+  const v = graph.validateGraph(ctx.story);
+  assert.equal(v.ok, true, v.errors.join("\n"));
+
+  const pub = graph.publicNodeState(ctx.gs, ctx.players);
+  assert.ok(pub.discuss, "publicNodeState enthält discuss-Metadaten");
+  assert.equal(pub.discuss.kind, "group_reconstruction");
+  assert.equal(pub.discuss.seconds, 60);
+  const pubJson = JSON.stringify(pub);
+  assert.ok(!pubJson.includes("GEHEIM_FRAG_"), "Private Fragmente dürfen nie im öffentlichen State erscheinen");
+
+  // Jeder Spieler sieht nur sein eigenes Fragment
+  const seenFragments = new Set();
+  for (const p of ctx.players) {
+    const priv = graph.privateNodeState(ctx.gs, ctx.players, p.id);
+    assert.ok(typeof priv.discussFragment === "string" && priv.discussFragment.startsWith("GEHEIM_FRAG_"));
+    seenFragments.add(priv.discussFragment);
+  }
+  assert.equal(seenFragments.size, 4, "Alle 4 Spieler erhalten unterschiedliche Fragmente");
+});
+
+test("validateCampaign: lehnt identische Graph-Signaturen ab und akzeptiert distinkte Kapitel", () => {
+  const ch1 = miniGraph();
+  const ch2Same = miniGraph();
+  ch2Same.id = "mini_ch2_same";
+  ch2Same.chapterNumber = 2;
+
+  const bad = graph.validateCampaign([ch1, ch2Same]);
+  assert.equal(bad.ok, false, "Identische Graph-Signaturen müssen fehlschlagen");
+  assert.ok(bad.errors.some((e) => e.includes("identische Graph-Signatur")));
+
+  const ch2Diff = miniGraph();
+  ch2Diff.id = "mini_ch2_diff";
+  ch2Diff.chapterNumber = 2;
+  ch2Diff.mechanics = { mode: "escape", compactText: true };
+  const ok = graph.validateCampaign([ch1, ch2Diff]);
+  assert.equal(ok.ok, true, ok.errors.join("\n"));
+
+  assert.equal(graph.validateCampaign([]).ok, false);
+  assert.equal(graph.validateCampaign([ch1, ch2Diff, ch2Diff, ch2Diff, ch2Diff]).ok, false);
+});
+
+// ─── Etappe 2: Express Kapitel 2 & 3 + 5-Graphen-Anti-Reskin + 3-Kapitel-Simulation ───
+
+test("Express Kampagne Kapitel 1–3: strictText 0 Fehler/Warnungen, nur Express hat Kampagne, 5 Graphen paarweise verschieden", () => {
+  const storyEngine = require("../api/src/games/storyEngine.ts");
+  const ch1 = require("../api/src/games/stories/murder_express_v3.json");
+  const ch2 = require("../api/src/games/stories/murder_express_v3_ch2.json");
+  const ch3 = require("../api/src/games/stories/murder_express_v3_ch3.json");
+  const court = require("../api/src/games/stories/court_treason_v3.json");
+  const manor = require("../api/src/games/stories/haunted_manor_v3.json");
+
+  assert.equal(storyEngine.hasCampaign("murder_express_v3"), true);
+  assert.equal(storyEngine.hasCampaign("court_treason_v3"), false);
+  assert.equal(storyEngine.hasCampaign("haunted_manor_v3"), false);
+  assert.equal(storyEngine.getCampaignChapters("murder_express_v3").length, 3);
+
+  const v2 = graph.validateGraph(ch2, { strictText: true });
+  assert.equal(v2.ok, true, v2.errors.join("\n"));
+  assert.deepEqual(v2.warnings, [], v2.warnings.join("\n"));
+
+  const v3 = graph.validateGraph(ch3, { strictText: true });
+  assert.equal(v3.ok, true, v3.errors.join("\n"));
+  assert.deepEqual(v3.warnings, [], v3.warnings.join("\n"));
+
+  const vc = graph.validateCampaign([ch1, ch2, ch3], { strictText: true });
+  assert.equal(vc.ok, true, vc.errors.join("\n"));
+
+  // 5-Graphen Anti-Reskin: alle 5 Graphen müssen paarweise verschiedene Signaturen haben
+  const allFive = [ch1, ch2, ch3, court, manor];
+  const sigs = allFive.map((s) => graph.graphSignature(s));
+  assert.equal(new Set(sigs).size, 5, `Alle 5 Graphen müssen paarweise verschieden sein:\n${sigs.join("\n")}`);
+
+  // Kapitel 2 muss sich mechanisch von Kapitel 1 unterscheiden (escape + room_split + discuss)
+  assert.equal(ch2.mechanics.mode, "escape");
+  assert.ok(Object.values(ch2.nodes).some((n) => n.interaction.mode === "room_split"));
+  assert.ok(Object.values(ch2.nodes).filter((n) => n.discuss).length >= 3);
+
+  // Kapitel 3: mindestens 6 Enden + letztes bedingungslos + mind. 3 discuss-Knoten
+  assert.ok(ch3.endings.length >= 6, `Kapitel 3 braucht >= 6 Enden (hat ${ch3.endings.length})`);
+  assert.equal((ch3.endings[ch3.endings.length - 1].conditions || []).length, 0);
+  assert.ok(Object.values(ch3.nodes).filter((n) => n.discuss).length >= 3);
+
+  // Apple 1.4.3: pro neuem Kapitel max. 3 freiwillige Trink-Hooks (sips > 0), max 2 Schlucke, immer Joker + Alternative
+  for (const ch of [ch2, ch3]) {
+    const drinkingNodes = Object.values(ch.nodes).filter((n) => n.drinkingHook && n.drinkingHook.sips > 0);
+    assert.ok(
+      drinkingNodes.length <= 3,
+      `${ch.id}: höchstens 3 Trink-Hooks pro Kapitel (hat ${drinkingNodes.length})`
+    );
+    for (const n of Object.values(ch.nodes)) {
+      if (!n.drinkingHook) continue;
+      assert.ok(n.drinkingHook.sips <= 2, `${ch.id}/${n.id}: max 2 Schlucke`);
+      assert.equal(n.drinkingHook.jokerAllowed, true, `${ch.id}/${n.id}: jokerAllowed muss true sein`);
+      assert.ok(
+        typeof n.drinkingHook.alternativeLabel === "string" && n.drinkingHook.alternativeLabel.length > 0,
+        `${ch.id}/${n.id}: alternativeLabel erforderlich`
+      );
+    }
+  }
+});
+
+test("Express Kampagne 3-Kapitel-Simulation (4, 6 und 8 Spieler): Ch1 -> Carryover -> Ch2 -> Carryover -> Ch3 -> Finale", () => {
+  const ch1 = require("../api/src/games/stories/murder_express_v3.json");
+  const ch2 = require("../api/src/games/stories/murder_express_v3_ch2.json");
+  const ch3 = require("../api/src/games/stories/murder_express_v3_ch3.json");
+
+  function playChapter(story, players, seatOrder, caseSetup, carryover) {
+    const gs = graph.createGraphState(story, players, seatOrder, caseSetup, carryover);
+    const total = graph.totalRoundsOf(story);
+    let fin = null;
+    for (let r = 1; r <= total; r++) {
+      const pub = graph.publicNodeState(gs, players);
+      const mode = pub.interaction.mode;
+      const isPlayerVote = mode === "suspect_vote" || (mode === "council_vote" && pub.interaction.voteTarget === "player");
+      for (const p of players) {
+        if (isPlayerVote) {
+          const target = players.find((x) => x.roleId === "murderer") || players[0];
+          const pick = target.id === p.id ? players.find((x) => x.id !== p.id) : target;
+          graph.submitChoice(story, gs, players, p.id, { targetPlayerId: pick.id });
+        } else {
+          const choices = pub.interaction.choices;
+          const pick = mode === "room_split" ? choices[players.indexOf(p) % choices.length] : choices[0];
+          graph.submitChoice(story, gs, players, p.id, { choiceId: pick.id });
+        }
+      }
+      graph.resolveNode(story, gs, players);
+      const adv = graph.advanceGraph(story, gs, players);
+      if (adv.ended) fin = adv.ending;
+    }
+    assert.ok(fin && fin.endingId, `${story.id}: muss mit gültigem Ende abschließen`);
+    return { gs, ending: fin };
+  }
+
+  for (const n of [4, 6, 8]) {
+    const players = Array.from({ length: n }, (_, i) => ({
+      id: `p${i + 1}`,
+      name: `Gast${i + 1}`,
+      points: 0,
+      sipsTaken: 0,
+    }));
+    const { assignments, seatOrder, caseSetup } = graph.assignGraphRoles(ch1, players);
+    for (const a of assignments) Object.assign(players.find((p) => p.id === a.playerId), a);
+
+    const res1 = playChapter(ch1, players, seatOrder, caseSetup, null);
+    const co1 = graph.extractCarryover(ch1, res1.gs, players, res1.ending, 1);
+    assert.ok(Buffer.byteLength(JSON.stringify(co1), "utf8") < 4096);
+
+    const res2 = playChapter(ch2, players, seatOrder, caseSetup, co1);
+    const co2 = graph.extractCarryover(ch2, res2.gs, players, res2.ending, 2);
+    assert.ok(Buffer.byteLength(JSON.stringify(co2), "utf8") < 4096);
+    assert.ok(co2.flags.some((f) => f.startsWith("k1_")), "Kapitel-1-Flags bleiben bis Kapitel 3 erhalten");
+
+    const res3 = playChapter(ch3, players, seatOrder, caseSetup, co2);
+    assert.ok(res3.ending.endingId, `n=${n}: Kapitel 3 erreicht Kampagnen-Finale (${res3.ending.endingId})`);
+  }
+});
+
+// ─── Etappe 6: Kerzenlicht-Balance-Fix im Haunted Manor ──────────────────────
+
+test("Haunted Manor Kerzenlicht-Kurve: Start 70, kein +Licht auf Hooks, fehlerfrei 35–60, 1–2 Fehler < 35 in R4–R6", () => {
+  const manor = require("../api/src/games/stories/haunted_manor_v3.json");
+  assert.equal(manor.variables.licht, 70, "Startlicht muss 70 betragen");
+
+  // Kein Trink-Hook darf positives Kerzenlicht gutschreiben
+  for (const node of Object.values(manor.nodes)) {
+    const gain = node.drinkingHook?.onComplete?.lichtDelta || 0;
+    assert.ok(gain <= 0, `${node.id}: drinkingHook.onComplete darf kein +Licht geben (war ${gain})`);
+    for (const b of node.branches) {
+      const d = b.stateChanges?.lichtDelta ?? 0;
+      assert.ok(d <= -5, `${node.id}/${b.id}: Grundverbrauch mindestens -5 Licht (war ${d})`);
+    }
+  }
+
+  function simulateManor({ confirmHooks, wrongRounds = new Set() }) {
+    const players = [
+      { id: "p1", name: "Anna", points: 0, sipsTaken: 0 },
+      { id: "p2", name: "Ben", points: 0, sipsTaken: 0 },
+      { id: "p3", name: "Clara", points: 0, sipsTaken: 0 },
+      { id: "p4", name: "David", points: 0, sipsTaken: 0 },
+    ];
+    const { assignments, seatOrder, caseSetup } = graph.assignGraphRoles(manor, players, {
+      caseVariantId: "glockenschlaege",
+    });
+    for (const a of assignments) Object.assign(players.find((p) => p.id === a.playerId), a);
+    const gs = graph.createGraphState(manor, players, seatOrder, caseSetup);
+
+    const lightByRound = [];
+    let fin = null;
+    for (let r = 1; r <= 8; r++) {
+      const pub = graph.publicNodeState(gs, players);
+      if (confirmHooks && pub.drinkingHook) {
+        for (const p of players) {
+          const priv = graph.privateNodeState(gs, players, p.id);
+          if (priv.hook?.isTarget) {
+            graph.confirmHook(manor, gs, players, p.id, { payWith: "alternative" });
+          }
+        }
+      }
+      const ia = pub.interaction;
+      if (ia.mode === "room_split") {
+        // Auf alle Räume sauber aufteilen
+        for (let i = 0; i < players.length; i++) {
+          graph.submitChoice(manor, gs, players, players[i].id, {
+            choiceId: ia.choices[i % ia.choices.length].id,
+          });
+        }
+      } else if (wrongRounds.has(r)) {
+        const wrongChoice =
+          ia.choices.find((c) => c.id.includes("wrong") || c.id.includes("falsch") || c.id.includes("gewalt")) ||
+          ia.choices[ia.choices.length - 1];
+        for (const p of players) {
+          graph.submitChoice(manor, gs, players, p.id, {
+            choiceId: wrongChoice.id,
+            ...(wrongChoice.requiresSipsOrJoker ? { payWith: "alternative" } : {}),
+          });
+        }
+      } else {
+        const rightChoice =
+          ia.choices.find(
+            (c) => c.id.includes("right") || c.id.includes("bann") || c.id === "tor_siegel_bergen"
+          ) ||
+          ia.choices.find((c) => !c.requiresSipsOrJoker) ||
+          ia.choices[0];
+        for (const p of players) {
+          graph.submitChoice(manor, gs, players, p.id, {
+            choiceId: rightChoice.id,
+            ...(rightChoice.requiresSipsOrJoker ? { payWith: "alternative" } : {}),
+          });
+        }
+      }
+      graph.resolveNode(manor, gs, players);
+      lightByRound.push({ round: r, licht: gs.variables.licht });
+      const adv = graph.advanceGraph(manor, gs, players);
+      if (adv.ended) fin = adv.ending;
+    }
+    return { lightByRound, finalLight: gs.variables.licht, ending: fin };
+  }
+
+  // 1. Fehlerfreier Co-Op-Lauf (mit & ohne Hook-Bestätigung): Ende strikt in 35–60 (nie 100!)
+  const cleanWithHooks = simulateManor({ confirmHooks: true });
+  const cleanNoHooks = simulateManor({ confirmHooks: false });
+  assert.ok(
+    cleanWithHooks.finalLight >= 35 && cleanWithHooks.finalLight <= 60,
+    `Fehlerfreier Lauf (mit Hooks) muss bei 35–60 Licht enden (war ${cleanWithHooks.finalLight})`
+  );
+  assert.ok(
+    cleanNoHooks.finalLight >= 35 && cleanNoHooks.finalLight <= 60,
+    `Fehlerfreier Lauf (ohne Hooks) muss bei 35–60 Licht enden (war ${cleanNoHooks.finalLight})`
+  );
+  assert.equal(cleanWithHooks.ending.endingId, "fluch_gebrochen");
+
+  // 2. Lauf mit 2 Fehlern (R3 + R5 falsch): fällt in R4–R6 unter 35 Licht
+  const twoErrors = simulateManor({ confirmHooks: true, wrongRounds: new Set([3, 5]) });
+  const r4to6 = twoErrors.lightByRound.filter((x) => x.round >= 4 && x.round <= 6);
+  assert.ok(
+    r4to6.some((x) => x.licht < 35),
+    `Lauf mit 2 Fehlern muss in R4–R6 unter 35 Licht fallen (Verlauf: ${JSON.stringify(r4to6)})`
+  );
+});

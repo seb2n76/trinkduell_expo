@@ -132,12 +132,17 @@ export function StoryGameShell({
   const gPriv = room?.gameState?.graphPrivate || null;
 
   const isFinale = room?.status === "finale";
+  const isChapterBreak = room?.status === "chapter_break";
+  const chapterBreak = room?.campaign?.chapterBreak || null;
+  const campaignInfo = room?.campaign || null;
   const finale = room?.gameState?.finale || null;
   const phase: PhaseInfo | null = room?.gameState?.phase || null;
+  const [copiedCampaignCode, setCopiedCampaignCode] = useState(false);
 
   const msLeft = phase ? Math.max(0, phase.deadlineAt - (now + serverOffset.current)) : 0;
   const secondsLeft = Math.ceil(msLeft / 1000);
   const phaseProgress = phase ? Math.max(0, Math.min(1, msLeft / (phase.seconds * 1000))) : 0;
+  const isDiscussPhase = phase?.kind === "discuss";
   const isRevealPhase = phase?.kind === "reveal";
   const isVotePhase = phase?.kind === "vote";
 
@@ -426,6 +431,73 @@ export function StoryGameShell({
     );
   };
 
+  const handleContinueCampaign = async () => {
+    if (!isHost || busy) return;
+    setBusy(true);
+    setError(null);
+    triggerHaptic("heavy");
+    try {
+      const res = await apiService.submitGameRoomAction(
+        roomCode,
+        myPlayerToken,
+        "continue_campaign",
+        {}
+      );
+      if (res?.room) {
+        setRoom(res.room);
+        setShowPrivateArea(false);
+        setSelectedVoteTarget(null);
+        setPendingPaidChoice(null);
+      }
+    } catch (err: any) {
+      setError(err.response?.data?.error || err.message || "Kapitel konnte nicht gestartet werden.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePauseCampaign = async () => {
+    if (!isHost || busy) return;
+    const savedCode = chapterBreak?.campaignId || campaignInfo?.campaignId || "";
+    setBusy(true);
+    setError(null);
+    triggerHaptic("medium");
+    try {
+      const res = await apiService.submitGameRoomAction(
+        roomCode,
+        myPlayerToken,
+        "pause_campaign",
+        {}
+      );
+      const codeToShow = res?.campaignId || savedCode;
+      setRoomClosed(true);
+      notify(
+        "Kampagne gespeichert",
+        `Euer Spielstand ist sicher gespeichert. Mit dem Kampagnen-Code ${codeToShow} könnt ihr jederzeit in Kapitel ${chapterBreak?.nextChapter || 2} weiterspielen!`
+      );
+      onExit();
+    } catch (err: any) {
+      setError(err.response?.data?.error || err.message || "Kampagne konnte nicht pausiert werden.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCopyCampaignCode = async (code: string) => {
+    triggerHaptic("light");
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+        setCopiedCampaignCode(true);
+        setTimeout(() => setCopiedCampaignCode(false), 2000);
+      } else {
+        notify("Kampagnen-Code", `Notiere dir diesen Code zum Fortsetzen: ${code}`);
+      }
+    } catch {
+      notify("Kampagnen-Code", `Notiere dir diesen Code zum Fortsetzen: ${code}`);
+    }
+  };
+
   const others = (room?.players || []).filter((p) => p.id !== myPlayerId);
   const waitingNames: string[] = gPub?.waitingNames || [];
 
@@ -478,8 +550,13 @@ export function StoryGameShell({
                 </Text>
                 <Text className="text-content-muted font-body-medium text-xs">
                   Raum {roomCode}
-                  {gPub ? ` · Runde ${gPub.round}/${gPub.totalRounds}` : ""}
-                  {storyMode === "escape" && gPub?.clockTime ? ` · ${gPub.clockTime}` : ""}
+                  {campaignInfo?.campaignMode
+                    ? ` · Kapitel ${campaignInfo.chapterNumber}/${campaignInfo.totalChapters}`
+                    : ""}
+                  {gPub && !isChapterBreak ? ` · Runde ${gPub.round}/${gPub.totalRounds}` : ""}
+                  {storyMode === "escape" && gPub?.clockTime && !isChapterBreak
+                    ? ` · ${gPub.clockTime}`
+                    : ""}
                 </Text>
               </View>
 
@@ -570,29 +647,33 @@ export function StoryGameShell({
             </View>
 
             {/* Phasenuhr & Fortschritt */}
-            {phase && !isFinale && (
+            {phase && !isFinale && !isChapterBreak && (
               <View className="mb-3">
                 <View className="flex-row items-center justify-between mb-1.5">
                   <Text className="text-content font-body-semibold text-xs">
                     {gPub
                       ? `Akt ${gPub.act} · ${
-                          isRevealPhase
-                            ? "Auflösung"
-                            : gPub.interaction.mode === "suspect_vote"
-                              ? "Verdächtigung"
-                              : isCouncilVote
-                                ? gPub.interaction.voteTarget === "player"
-                                  ? "Krönungs-Wahl"
-                                  : "Ratsabstimmung"
-                                : isRoomSplit
-                                  ? "Raum-Aufteilung"
-                                  : "Entscheidung"
+                          isDiscussPhase
+                            ? "Tisch-Diskussion"
+                            : isRevealPhase
+                              ? "Auflösung"
+                              : gPub.interaction.mode === "suspect_vote"
+                                ? "Verdächtigung"
+                                : isCouncilVote
+                                  ? gPub.interaction.voteTarget === "player"
+                                    ? "Krönungs-Wahl"
+                                    : "Ratsabstimmung"
+                                  : isRoomSplit
+                                    ? "Raum-Aufteilung"
+                                    : "Entscheidung"
                         }`
-                      : isRevealPhase
-                        ? "Auflösung"
-                        : isVotePhase
-                          ? "Abstimmung"
-                          : "Entscheidung"}
+                      : isDiscussPhase
+                        ? "Tisch-Diskussion"
+                        : isRevealPhase
+                          ? "Auflösung"
+                          : isVotePhase
+                            ? "Abstimmung"
+                            : "Entscheidung"}
                   </Text>
                   <Text
                     className={`font-display-bold text-xs ${
@@ -615,7 +696,7 @@ export function StoryGameShell({
             )}
 
             {/* Modus-spezifisches Status-HUD (Express / Königshof / Haunted Manor) */}
-            {gPub && !isFinale && storyMode === "intrigue" ? (
+            {gPub && !isFinale && !isChapterBreak && storyMode === "intrigue" ? (
               <StickerSurface tone="surface" radius="sticker" shadow={2} className="p-3 mb-3">
                 <View className="flex-row gap-3 mb-2.5">
                   <TensionMeter
@@ -655,13 +736,15 @@ export function StoryGameShell({
                   </TouchableOpacity>
                 </View>
               </StickerSurface>
-            ) : gPub && !isFinale && storyMode === "escape" ? (
+            ) : gPub && !isFinale && !isChapterBreak && storyMode === "escape" ? (
               <StickerSurface tone="surface" radius="sticker" shadow={2} className="p-3 mb-3">
                 <View className="flex-row items-center justify-between mb-2 gap-2">
                   <View className="flex-row items-center gap-1.5">
                     <Ionicons name="time" size={16} color={c.accentInk} />
                     <Text className="text-content font-display text-sm">
-                      {gPub.clockTime || "23:10 Uhr"} · bis Mitternacht
+                      {gPub.resources?.licht !== undefined
+                        ? `${gPub.clockTime || "23:10 Uhr"} · bis Mitternacht`
+                        : `${gPub.clockTime || "01:05 Uhr"} · Abfahrt 02:30 Uhr`}
                     </Text>
                   </View>
                   {trappedNames.length > 0 ? (
@@ -674,59 +757,111 @@ export function StoryGameShell({
                     <Badge label="Alle frei" tone="mint" icon="checkmark-circle" />
                   )}
                 </View>
-                <View className="flex-row gap-3">
-                  {/* Kerzenlicht (0–100) */}
-                  <View className="flex-1">
-                    <View className="flex-row items-center justify-between mb-1">
-                      <Text className="text-content font-body-bold text-xs">Kerzenlicht</Text>
-                      <Text className="text-content-muted font-body-bold text-xs">
-                        {gPub.resources?.licht ?? 80} / 100
-                      </Text>
-                    </View>
-                    <View
-                      className="h-2.5 bg-surface-alt rounded-full overflow-hidden"
-                      style={{ borderWidth: 1.5, borderColor: c.ink }}
-                    >
+                {gPub.resources?.licht !== undefined ? (
+                  <View className="flex-row gap-3">
+                    {/* Kerzenlicht (0–100) */}
+                    <View className="flex-1">
+                      <View className="flex-row items-center justify-between mb-1">
+                        <Text className="text-content font-body-bold text-xs">Kerzenlicht</Text>
+                        <Text className="text-content-muted font-body-bold text-xs">
+                          {gPub.resources?.licht ?? 70} / 100
+                        </Text>
+                      </View>
                       <View
-                        style={{
-                          width: `${Math.max(0, Math.min(100, gPub.resources?.licht ?? 80))}%`,
-                          backgroundColor:
-                            (gPub.resources?.licht ?? 80) < 35
-                              ? c.danger
-                              : (gPub.resources?.licht ?? 80) < 60
-                                ? c.warning
-                                : c.success,
-                        }}
-                        className="h-full"
-                      />
-                    </View>
-                  </View>
-                  {/* Bann-Siegel (0–6) */}
-                  <View className="flex-1">
-                    <View className="flex-row items-center justify-between mb-1">
-                      <Text className="text-content font-body-bold text-xs">Bann-Siegel</Text>
-                      <Text className="text-content-muted font-body-bold text-xs">
-                        {gPub.resources?.siegel ?? 0} / 6
-                      </Text>
-                    </View>
-                    <View className="flex-row gap-1">
-                      {[1, 2, 3, 4, 5, 6].map((idx) => (
+                        className="h-2.5 bg-surface-alt rounded-full overflow-hidden"
+                        style={{ borderWidth: 1.5, borderColor: c.ink }}
+                      >
                         <View
-                          key={idx}
-                          className="flex-1 h-2.5 rounded-full"
                           style={{
+                            width: `${Math.max(0, Math.min(100, gPub.resources?.licht ?? 70))}%`,
                             backgroundColor:
-                              idx <= (gPub.resources?.siegel ?? 0) ? c.accent : c.line,
-                            borderWidth: 1,
-                            borderColor: c.ink,
+                              (gPub.resources?.licht ?? 70) < 35
+                                ? c.danger
+                                : (gPub.resources?.licht ?? 70) < 60
+                                  ? c.warning
+                                  : c.success,
                           }}
+                          className="h-full"
                         />
-                      ))}
+                      </View>
+                    </View>
+                    {/* Bann-Siegel (0–6) */}
+                    <View className="flex-1">
+                      <View className="flex-row items-center justify-between mb-1">
+                        <Text className="text-content font-body-bold text-xs">Bann-Siegel</Text>
+                        <Text className="text-content-muted font-body-bold text-xs">
+                          {gPub.resources?.siegel ?? 0} / 6
+                        </Text>
+                      </View>
+                      <View className="flex-row gap-1">
+                        {[1, 2, 3, 4, 5, 6].map((idx) => (
+                          <View
+                            key={idx}
+                            className="flex-1 h-2.5 rounded-full"
+                            style={{
+                              backgroundColor:
+                                idx <= (gPub.resources?.siegel ?? 0) ? c.accent : c.line,
+                              borderWidth: 1,
+                              borderColor: c.ink,
+                            }}
+                          />
+                        ))}
+                      </View>
                     </View>
                   </View>
-                </View>
+                ) : (
+                  <View className="flex-row gap-3">
+                    <View className="flex-1">
+                      <View className="flex-row items-center justify-between mb-1">
+                        <Text className="text-content font-body-bold text-xs">Panik im Depot</Text>
+                        <Text className="text-content-muted font-body-bold text-xs">
+                          {gPub.resources?.panik ?? 0} / 100
+                        </Text>
+                      </View>
+                      <View
+                        className="h-2.5 bg-surface-alt rounded-full overflow-hidden"
+                        style={{ borderWidth: 1.5, borderColor: c.ink }}
+                      >
+                        <View
+                          style={{
+                            width: `${Math.max(0, Math.min(100, gPub.resources?.panik ?? 0))}%`,
+                            backgroundColor:
+                              (gPub.resources?.panik ?? 0) >= 65
+                                ? c.danger
+                                : (gPub.resources?.panik ?? 0) >= 40
+                                  ? c.warning
+                                  : c.success,
+                          }}
+                          className="h-full"
+                        />
+                      </View>
+                    </View>
+                    <View className="flex-1">
+                      <View className="flex-row items-center justify-between mb-1">
+                        <Text className="text-content font-body-bold text-xs">Depot-Spuren</Text>
+                        <Text className="text-content-muted font-body-bold text-xs">
+                          {gPub.resources?.hinweise ?? 0} / 10
+                        </Text>
+                      </View>
+                      <View className="flex-row gap-1">
+                        {[1, 2, 3, 4, 5, 6].map((idx) => (
+                          <View
+                            key={idx}
+                            className="flex-1 h-2.5 rounded-full"
+                            style={{
+                              backgroundColor:
+                                idx <= (gPub.resources?.hinweise ?? 0) ? c.accent : c.line,
+                              borderWidth: 1,
+                              borderColor: c.ink,
+                            }}
+                          />
+                        ))}
+                      </View>
+                    </View>
+                  </View>
+                )}
               </StickerSurface>
-            ) : gPub?.tension && !isFinale ? (
+            ) : gPub?.tension && !isFinale && !isChapterBreak ? (
               <StickerSurface tone="surface" radius="sticker" shadow={2} className="p-3 mb-3">
                 <View className="flex-row gap-3">
                   <TensionMeter label="Panik" stage={gPub.tension.panik} tone="danger" />
@@ -737,8 +872,130 @@ export function StoryGameShell({
             ) : null}
 
             <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-              {/* ── FINALE / AUFLÖSUNG ─────────────────────────────────────── */}
-              {isFinale && finale ? (
+              {/* ── KAPITEL-PAUSE (KAMPAGNE) ───────────────────────────────── */}
+              {isChapterBreak && chapterBreak ? (
+                <View className="pb-8 gap-4">
+                  {/* Kapitel-Abschluss */}
+                  <StickerSurface tone="sun" radius="sheet" className="p-5 items-center">
+                    <Badge
+                      label={`Kapitel ${chapterBreak.completedChapter} von ${chapterBreak.totalChapters} abgeschlossen`}
+                      tone="accent"
+                      icon="bookmark"
+                    />
+                    <Text
+                      className="font-display-bold text-2xl text-center mt-2.5 mb-1.5"
+                      style={{ color: c.onSticker }}
+                    >
+                      {chapterBreak.ending.title}
+                    </Text>
+                    <Text
+                      className="font-body-semibold text-xs text-center mb-2"
+                      style={{ color: c.onSticker }}
+                    >
+                      {chapterBreak.ending.winnerTeam}
+                    </Text>
+                    <Text
+                      className="font-body text-sm text-center leading-6"
+                      style={{ color: c.onSticker }}
+                    >
+                      {chapterBreak.ending.summary}
+                    </Text>
+                  </StickerSurface>
+
+                  {/* Was bisher geschah */}
+                  <StickerSurface tone="surface" radius="sheet" className="p-4">
+                    <SectionHeader title="Was bisher geschah" />
+                    {(chapterBreak.recapLines || []).map((line, idx) => (
+                      <Text
+                        key={idx}
+                        className="text-content font-body text-sm leading-6 mb-1.5"
+                      >
+                        • {line}
+                      </Text>
+                    ))}
+                  </StickerSurface>
+
+                  {/* Hydrations-Pause (Apple 1.4.3) */}
+                  <StickerSurface tone="mint" radius="sticker" shadow={2} className="p-4">
+                    <View className="flex-row items-start">
+                      <Ionicons
+                        name="water"
+                        size={20}
+                        color={c.onSticker}
+                        style={{ marginTop: 2 }}
+                      />
+                      <View className="ml-2.5 flex-1">
+                        <Text
+                          className="font-display text-sm mb-0.5"
+                          style={{ color: c.onSticker }}
+                        >
+                          Kurze Verschnaufpause
+                        </Text>
+                        <Text
+                          className="font-body text-sm leading-5"
+                          style={{ color: c.onSticker }}
+                        >
+                          {chapterBreak.hydrationHint}
+                        </Text>
+                      </View>
+                    </View>
+                  </StickerSurface>
+
+                  {/* 6-stelliger Kampagnen-Code zum Fortsetzen */}
+                  <StickerSurface tone="sky" radius="sheet" className="p-4 items-center">
+                    <Text
+                      className="font-body-bold text-xs uppercase tracking-wider mb-1.5"
+                      style={{ color: c.onSticker }}
+                    >
+                      Euer Kampagnen-Code (30 Tage gespeichert)
+                    </Text>
+                    <View
+                      className="px-5 py-2.5 rounded-sticker mb-2.5"
+                      style={{
+                        backgroundColor: c.surface,
+                        borderWidth: 2,
+                        borderColor: c.ink,
+                      }}
+                    >
+                      <Text className="text-content font-display-bold text-2xl tracking-widest">
+                        {chapterBreak.campaignId}
+                      </Text>
+                    </View>
+                    <Button
+                      label={copiedCampaignCode ? "Kampagnen-Code kopiert" : "Code kopieren"}
+                      variant="neutral"
+                      size="md"
+                      icon={copiedCampaignCode ? "checkmark-circle" : "copy"}
+                      fullWidth={false}
+                      onPress={() => handleCopyCampaignCode(chapterBreak.campaignId)}
+                    />
+                  </StickerSurface>
+
+                  {/* Zwischenstand */}
+                  <StickerSurface tone="surface" radius="sheet" className="p-4">
+                    <SectionHeader title="Zwischenstand" />
+                    {[...(room?.players || [])]
+                      .sort((a, b) => (b.points || 0) - (a.points || 0))
+                      .map((p, idx, arr) => (
+                        <ListRow
+                          key={p.id}
+                          title={`${idx + 1}. ${p.name}${p.id === myPlayerId ? " (Du)" : ""}`}
+                          subtitle="Punkte bleiben für das nächste Kapitel erhalten"
+                          isLast={idx === arr.length - 1}
+                          right={<Badge label={`${p.points || 0} Pkt.`} tone="sun" />}
+                        />
+                      ))}
+                  </StickerSurface>
+
+                  {error ? (
+                    <StickerSurface tone="pink" radius="sticker" shadow={2} className="p-3.5">
+                      <Text className="font-body-semibold text-sm" style={{ color: c.onSticker }}>
+                        {error}
+                      </Text>
+                    </StickerSurface>
+                  ) : null}
+                </View>
+              ) : isFinale && finale ? (
                 <View className="pb-8 gap-4">
                   {/* Sieger-Karte */}
                   <StickerSurface tone="sun" radius="sheet" className="p-5 items-center">
@@ -1514,8 +1771,89 @@ export function StoryGameShell({
                     </StickerSurface>
                   )}
 
+                  {/* Sprechphase am Tisch (discuss): erst reden, dann abstimmen! */}
+                  {isDiscussPhase && gPub.discuss ? (
+                    <StickerSurface tone="sun" radius="sheet" className="p-5">
+                      <View className="flex-row items-center justify-between mb-2 gap-2 flex-wrap">
+                        <Badge
+                          label={
+                            gPub.discuss.kind === "interrogation_spotlight"
+                              ? "Verhör-Spotlight"
+                              : gPub.discuss.kind === "group_reconstruction"
+                                ? "Gruppen-Rekonstruktion"
+                                : "Tisch-Verhandlung"
+                          }
+                          tone="accent"
+                          icon="chatbubbles"
+                        />
+                        <Badge label={`${secondsLeft} s Redezeit`} tone="neutral" icon="time" />
+                      </View>
+                      <Text
+                        className="font-display-bold text-xl mb-1.5"
+                        style={{ color: c.onSticker }}
+                      >
+                        {gPub.discuss.title}
+                      </Text>
+                      {gPub.discuss.spotlightNames.length > 0 ? (
+                        <View className="flex-row flex-wrap items-center gap-1.5 mb-2.5">
+                          <Text
+                            className="font-body-bold text-xs"
+                            style={{ color: c.onSticker }}
+                          >
+                            Im Spotlight:
+                          </Text>
+                          {gPub.discuss.spotlightNames.map((name, idx) => (
+                            <Badge
+                              key={`${name}_${idx}`}
+                              label={name}
+                              tone="pink"
+                              icon="mic"
+                            />
+                          ))}
+                        </View>
+                      ) : null}
+                      <Text
+                        className="font-body-medium text-base leading-6 mb-3"
+                        style={{ color: c.onSticker }}
+                      >
+                        {gPub.discuss.prompt}
+                      </Text>
+
+                      {/* Privates Fragment bei group_reconstruction (nur für diesen Spieler!) */}
+                      {gPub.discuss.kind === "group_reconstruction" && gPriv?.discussFragment ? (
+                        <View
+                          className="rounded-sticker p-3.5 mb-3"
+                          style={{
+                            backgroundColor: c.surface,
+                            borderWidth: 2,
+                            borderColor: c.ink,
+                          }}
+                        >
+                          <View className="flex-row items-center gap-1.5 mb-1">
+                            <Ionicons name="lock-closed" size={14} color={c.accentInk} />
+                            <Text className="text-accent-ink font-display text-xs">
+                              Dein geheimes Puzzleteil (laut vorlesen!)
+                            </Text>
+                          </View>
+                          <Text className="text-content font-body-semibold text-sm leading-5">
+                            {gPriv.discussFragment}
+                          </Text>
+                        </View>
+                      ) : null}
+
+                      <Text
+                        className="font-body text-xs leading-5"
+                        style={{ color: c.onSticker }}
+                      >
+                        {isHost
+                          ? "Sobald ihr am Tisch gesprochen habt, öffne unten mit „Jetzt abstimmen“ die geheime Wahl."
+                          : "Sprecht zuerst laut am Tisch — sobald die Redezeit um ist oder der Host startet, öffnet sich die Wahl."}
+                      </Text>
+                    </StickerSurface>
+                  ) : null}
+
                   {/* Interaktion: Entscheidungen, Ratsabstimmung, Raum-Aufteilung oder Verdächtigung */}
-                  {!isRevealPhase && !pendingPaidChoice && (
+                  {!isDiscussPhase && !isRevealPhase && !pendingPaidChoice && (
                     <StickerSurface tone="surface" radius="sheet" className="p-5">
                       <Text className="text-content font-display-bold text-lg mb-1">
                         {gPub.interaction.mode === "suspect_vote"
@@ -1817,6 +2155,32 @@ export function StoryGameShell({
                   icon="arrow-back"
                   onPress={onExit}
                 />
+              ) : isChapterBreak && chapterBreak ? (
+                isHost ? (
+                  <View className="gap-2.5">
+                    <Button
+                      label={`Weiter zu Kapitel ${chapterBreak.nextChapter}`}
+                      variant="primary"
+                      size="lg"
+                      icon="play"
+                      loading={busy}
+                      onPress={handleContinueCampaign}
+                    />
+                    <Button
+                      label="Später weiterspielen (speichern & schließen)"
+                      variant="neutral"
+                      size="md"
+                      icon="bookmark"
+                      disabled={busy}
+                      onPress={handlePauseCampaign}
+                    />
+                  </View>
+                ) : (
+                  <Text className="text-content-muted font-body-semibold text-xs text-center py-2">
+                    Der Host startet gleich Kapitel {chapterBreak.nextChapter} oder pausiert die
+                    Kampagne für später …
+                  </Text>
+                )
               ) : isFinale ? (
                 <Button
                   label={isHost ? "Spiel beenden" : "Zurück zur Übersicht"}
@@ -1828,14 +2192,22 @@ export function StoryGameShell({
               ) : (
                 <View className="items-center gap-2.5">
                   <Text className="text-content-muted font-body-semibold text-xs text-center">
-                    {waitingLine}
+                    {isDiscussPhase
+                      ? `Sprechphase läuft (${secondsLeft} s) — sprecht laut am Tisch!`
+                      : waitingLine}
                   </Text>
                   {isHost && (
                     <Button
-                      label={isRevealPhase ? "Weiter zur nächsten Runde" : "Phase überspringen"}
-                      variant={isRevealPhase ? "secondary" : "neutral"}
+                      label={
+                        isDiscussPhase
+                          ? "Jetzt abstimmen"
+                          : isRevealPhase
+                            ? "Weiter zur nächsten Runde"
+                            : "Phase überspringen"
+                      }
+                      variant={isDiscussPhase ? "primary" : isRevealPhase ? "secondary" : "neutral"}
                       size="md"
-                      icon="play-skip-forward"
+                      icon={isDiscussPhase ? "checkmark-circle" : "play-skip-forward"}
                       fullWidth={false}
                       loading={busy}
                       onPress={handleNext}

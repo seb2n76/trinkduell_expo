@@ -52,6 +52,7 @@ export async function cleanupExpiredDbRecords(db: D1Database, nowMs = Date.now()
       )
       .bind(nowIso),
     db.prepare("DELETE FROM game_rooms_index WHERE last_activity < ?1").bind(roomCutoff),
+    db.prepare("DELETE FROM story_campaigns WHERE expires_at < ?1").bind(nowMs),
   ]);
 }
 

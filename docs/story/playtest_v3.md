@@ -168,3 +168,58 @@ Gemessen im echten Browser gegen `http://localhost:8081` + `http://127.0.0.1:878
 - **Fühlt sich jedes Spiel wirklich anders an als der Express?**
   - **Ja.** *Mord im Mitternachts-Express* bleibt klassische 10-Runden-Deduktion mit Bordkarten-Matrix und Mörder-Entlarvung. *Der Verrat am Königshof* hat keinen Mörder, sondern politisches Aushandeln, Einfluss-Ökonomie, Geheim-Pakte und Mehrfach-Sieger (`doppelkrone`). *Escape the Haunted Manor* ist ein schnelleres 8-Runden-Co-Op-Rennen gegen Mitternacht mit getrennten Räumen, sichtbaren Ressourcen (`licht`/`siegel`), aktiven Eingeschlossenen und null Verrätern.
 
+---
+
+## 8. Kampagne Express (`feature/story-kampagnen`, 06.12.2026)
+
+Geprüft am **06.12.2026** gegen den lokalen Cloudflare Worker (`wrangler dev`, `http://localhost:8787`, inkl. lokaler D1-Migration `0004_story_campaigns.sql`) und die lokale Expo-Web-App (`http://localhost:8081`) in zwei vollständigen Mehr-Tab-Browser-Durchläufen (**0 Console-Errors** über 337 Browser-Schritte).
+
+### 8.1 Gemessene Durchläufe (Durchlauf A & Durchlauf B)
+
+| Durchlauf | Spieler | Räume & Kampagnen-Code | Gemessene Browser-Dauern (Sekunden / Min:Sek) | Ergebnis & Prüfpunkte |
+|---|---|---|---|---|
+| **Durchlauf A** *(komplett an einem Stück)* | **4** (`storytest1`, `Ben`, `Clara`, `David`) | Raum `WF2U` · Kampagne `XBSQQW` | **Kapitel 1:** `612,66 s` (`10:13`)<br>**Pause 1:** `11,20 s`<br>**Kapitel 2:** `359,75 s` (`06:00`)<br>**Pause 2:** `7,65 s`<br>**Kapitel 3:** `796,07 s` (`13:16`)<br>**Gesamt A:** **`1.787,33 s` (`29:47`)** | Finale: **„Vollständige Aufklärung — Triumph über alle drei Kapitel“** (`Die Meister-Ermittler`, Sieger: `Ben & Clara & David`, `storytest1` als Mörder überführt). Express-Schalter nur bei Express sichtbar (bei Königshof `0` Treffer). |
+| **Durchlauf B** *(Pause + Spielerwechsel + Fortsetzen)* | **5** (`storytest1`, `Ben`, `Clara`, `David`, `Eva` → **`Frank`**) | Alt `G25Z` → Code `DV3M42` → Neu `XGDA` | **Kapitel 1:** `~594,08 s` (`09:54`)<br>**Pause + Speichern + Fortsetzen + Slot-Wechsel:** `517,74 s` (`08:38`)<br>**Kapitel 2 (mit Frank):** `608,15 s` (`10:08`)<br>**Gesamt B:** **`~1.719,97 s` (`28:40`)** | Nach K1 sauber pausiert (`Später weiterspielen`), alter Raum geschlossen, in frischem Raum `XGDA` (`Fortsetzung · Kapitel 2/3`) fortgesetzt. **`Eva` fehlte, `Frank` trat neu bei**, übernahm sauber Evas Platz (`Übernimmt Platz: Eva (0 Pkt.)`, per `Platz wechseln` anpassbar) und spielte komplett durch K2 bis zur Kapitel-Pause 2 (`Frank: 25 Pkt.`). |
+
+### 8.2 Ehrliche Dauer-Auswertung (Browser-Messung vs. Tischdauer)
+
+- **Gemessene aktive Browser-Zeit (Durchlauf A, alle 3 Kapitel ohne Tischgespräch):** **`29 Min 47 s`** (da der Host im Browser-Test die `discuss`-Phasen nach Sichtprüfung direkt mit „Jetzt abstimmen“ und `reveal` mit „Weiter“ überspringt).
+- **Hochrechnung auf eine echte Tischrunde (4–6 Spieler mit Vorlesen, Notizbuch-Tausch, ausgelebten `discuss`-Phasen und 2× 5-Minuten-Pausen):**
+  - Kapitel 1 (10 Runden, noch ohne eigene `discuss`-Phase, da Bestands-JSON unberührt): **~30–35 Min**
+  - Pause 1 (Recap + Wasser): **~5 Min**
+  - Kapitel 2 (9 Runden, 3× `room_split`, 4× `discuss` à 60–75 s): **~32–40 Min**
+  - Pause 2 (Recap + Wasser): **~5 Min**
+  - Kapitel 3 (10 Runden, 4× `discuss` à 60–75 s, 2× `suspect_vote`): **~35–42 Min**
+  - **Realistische Spanne am Tisch:** **~107–127 Min** — bei einer schnellen, entschlossenen 4er-Runde, die `discuss` öfter abkürzt, kann die Gesamtdauer auf **~85–95 Min** fallen (also **unter 100 Min**!).
+- **Konkreter Vorschlag für stabil 120–160 Min (ohne längere Vorlesetexte!):**
+  1. **Kapitel 1 im Kampagnen-Modus mit 2 optionalen `discuss`-Karten** (in `GameRoom.ts` per Kampagnen-Overlay vor R3-Verdächtigung & R10-Anklage, ohne `murder_express_v3.json` anzutasten) → +8–10 Min echte Redezeit.
+  2. **Mindest-Redezeit („Sperrfrist“) von 25–30 s vor „Jetzt abstimmen“** bzw. 90–120 s Richtzeit bei `group_reconstruction` und `interrogation_spotlight` → verhindert reflexartiges Wegklicken am Tisch (+10–15 Min).
+  3. **Strukturierter 3-Minuten-Tisch-Impuls auf dem `chapter_break`-Screen** (*„Wer ist nach diesem Kapitel euer Hauptverdächtiger — und warum?“*) → macht die beiden Pausen zu echten Diskussions-Höhepunkten (+6–10 Min).
+
+### 8.3 Pflicht-Ehrlichkeits-Check je Kapitel
+
+#### Kapitel 1 — *Tod im Hochgebirgstunnel* (`deduction`, 10 Runden, unverändert)
+- **Wo wurde wirklich geredet?** In Runde 3 (erste Verdächtigung), beim Teilen von Notizbuch-Hinweisen gegen die Bordkarten-Matrix (R2–R8) und vor der finalen Anklage in Runde 10.
+- **Wo wurde nur geklickt?** In einzelnen Zwischenrunden (`majority_branch` wie R2/R4/R6) klicken eingespielte Runden ohne vorgeschaltete `discuss`-Phase recht zügig durch.
+- **Spielgefühl:** Klassischer, konzentrierter 1920er Noir-Krimi mit Bordkarten-Deduktion — 100 % identisch zur bewährten Einzelstory.
+
+#### Kapitel 2 — *Jagd durch das Grenzdepot* (`escape`/Verfolgung, 9 Runden)
+- **Wo wurde wirklich geredet?**
+  - **R1 (`table_negotiation`):** Erster Krisenrat am Bahnsteig — wer geht gleich wohin?
+  - **R2, R4, R7 (`room_split`):** Koordinationsgespräch am Tisch, damit Kurierdepot, Telegrafenamt, Zollhaus und Lokschuppen alle abgedeckt werden.
+  - **R4 (`group_reconstruction`):** Stärkster Gesprächsmoment des Kapitels! Im Browser-Test zeigte Gast-Tab 1 exklusiv sein privates Fragment B (*„Aus dem Lokschuppen drang vor zwei Minuten frischer Kohledampf…“*), das auf keinem anderen Tab erschien — man **muss** es laut vorlesen, um die richtige Route zu finden.
+  - **R6 (`interrogation_spotlight`):** Direktes Kreuzverhör am Tisch, bevor abgestimmt wird.
+  - **R9 (`table_negotiation`):** Schwur vor der Abfahrt ins Grand Hotel.
+- **Wo wurde nur geklickt?** In R3 (Ofen/Leitung) und R8 (Weiche/Signalbrücke) fällt die Wahl relativ schnell, sobald der Saboteur keinen offenen Widerspruch riskiert — dort sorgt erst die überraschende Sabotage-Auflösung im `reveal` wieder für hitzige Rufe.
+- **Hat sich Kapitel 2 wirklich anders angefühlt?** **Eindeutig Ja.** Statt Bordkarten-Verhör im Salonwagen dominieren Zeitdruck (`01:05 Uhr` → `02:25 Uhr` bis Abfahrt `02:30 Uhr`), die Depot-Raumkarte (`Kurierdepot`, `Telegrafenamt`, `Zollhaus`, `Lokschuppen`), das aktive Aufteilen (`room_split`), das neue Depot-HUD (`Panik im Depot` & `Depot-Spuren` statt Kerzenlicht) und echte Einschluss-Situationen (`Eingeschlossen: David` im Lokschuppen in Durchlauf A).
+
+#### Kapitel 3 — *Das Tribunal im Grand Hotel* (`deduction` + Konfrontation, 10 Runden)
+- **Wo wurde wirklich geredet?**
+  - **R2 (`interrogation_spotlight`):** Eröffnungsplädoyer am Kamin mit Rückbezug auf Zug & Grenzdepot.
+  - **R4 (`suspect_vote`) & R5 (`group_reconstruction`):** Die 3-Kapitel-Rekonstruktion zwingt die Runde, Fragmente aus Zug (K1), Grenzdepot (K2) und Tresorfach 17 (K3) laut zusammenzusetzen.
+  - **R7 (`table_negotiation`):** Offene Grundsatz-Debatte: stilles Gerichtsdossier oder großer Presseskandal im Foyer?
+  - **R9 (`interrogation_spotlight`) & R10 (`suspect_vote`):** Schlussplädoyer und endgültiges Kampagnen-Urteil.
+- **Wo wurde nur geklickt?** R1 (Tresor vs. Notar) und R6 (Umgang mit dem Grenztelegramm) sind zügige Einstiegs-/Übergangsentscheidungen — gewollt als Atempausen zwischen den schweren Verhör- und Rekonstruktionsrunden.
+- **Rückbezüge & Finale:** Im Browser-Playtest zündeten sichtbare Rückbezüge auf K1 und K2 (u. a. gerettete Depot-Beweismappe in Bens Geheim-Einblick, Grenzbericht in R6, 3 folgenreichste Entscheidungen & Fallvariante im Finale *„Die Meister-Ermittler“*).
+
+

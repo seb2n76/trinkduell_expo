@@ -22,7 +22,7 @@
     ]
   },
   "variables": {
-    "licht": 80,
+    "licht": 70,
     "siegel": 0
   },
   "variableBounds": {
@@ -369,13 +369,7 @@
         "publicInstruction": "Mut vor der Dunkelheit: Alle heben kurz ihr Glas (1 Schluck — Wasser zählt genauso), setzen 1 Joker ein oder sagen laut, in welchen Raum sie gleich gehen möchten.",
         "sips": 1,
         "jokerAllowed": true,
-        "alternativeLabel": "Laut ansagen, welchen Raum du gleich erkunden willst",
-        "onComplete": {
-          "lichtDelta": 5
-        },
-        "onSkip": {
-          "lichtDelta": -5
-        }
+        "alternativeLabel": "Laut ansagen, welchen Raum du gleich erkunden willst"
       },
       "interaction": {
         "mode": "majority_branch",
@@ -403,7 +397,7 @@
           "impactWeight": 2,
           "resolutionText": "Ohne Hektik entzündet ihr vier stabile Laternen und schützt jede Flamme vor dem kalten Zugwind. Das Licht steigt spürbar an — nun öffnen sich die drei Flügeltüren im Erdgeschoss für eure erste Raum-Aufteilung!",
           "stateChanges": {
-            "lichtDelta": 5,
+            "lichtDelta": -5,
             "setFlags": [
               "start_hell"
             ]
@@ -435,7 +429,7 @@
           },
           "resolutionText": "Unschlüssig blickt die Gruppe zu den hohen Türen, während die Standuhr laut weiter tickt und kostbare Minuten verrinnen. Ein kalter Hauch streicht über die Flammen — jetzt müsst ihr euch aufteilen!",
           "stateChanges": {
-            "lichtDelta": -5
+            "lichtDelta": -10
           },
           "nextNodeId": "r2_erdgeschoss_split"
         }
@@ -463,13 +457,7 @@
         "publicInstruction": "Ruhige Flamme beim Aufbruch: Wer beim Betreten seines Raums Nerven bewahrt (1 Schluck, 1 Joker oder 5 Sekunden die Hand völlig ruhig hochhält), spart dem Team Licht.",
         "sips": 1,
         "jokerAllowed": true,
-        "alternativeLabel": "5 Sekunden eine Hand völlig ruhig hochhalten",
-        "onComplete": {
-          "lichtDelta": 5
-        },
-        "onSkip": {
-          "lichtDelta": -5
-        }
+        "alternativeLabel": "5 Sekunden eine Hand völlig ruhig hochhalten"
       },
       "interaction": {
         "mode": "room_split",
@@ -500,7 +488,7 @@
             "riskHint": "Sicher · Fragment B & +Licht",
             "roomInsight": "Im Wintergarten findest du Ersatzkerzen und Fragment B für Riegel 1: {{case:r3GardenHint}} Teilt eure beiden Hälften gleich in der Halle!",
             "roomClueId": "clue_garden_frag",
-            "roomLightDelta": 5,
+            "roomLightDelta": 10,
             "roleBonuses": [
               {
                 "roleId": "botanist",
@@ -517,7 +505,6 @@
             "riskHint": "Riskant · Kerzen-Fund oder Glasbruch",
             "roomInsight": "Im Spiegelsaal blitzen alte Kerzenständer auf! Du sicherst frisches Wachs (+5 Licht), doch der riesige Wandspiegel zittert bedrohlich bei jeder hastigen Bewegung.",
             "roomClueId": "clue_mirror_note",
-            "roomLightDelta": 5,
             "roleBonuses": [
               {
                 "roleId": "photographer",
@@ -586,13 +573,7 @@
         "publicInstruction": "Lagebericht am Riegel: Wer seinen Raum-Fund klar vorträgt (1 Schluck, 1 Joker oder in einem Satz laut nennt, was im eigenen Raum geschah), stärkt die Flammen.",
         "sips": 1,
         "jokerAllowed": true,
-        "alternativeLabel": "In einem Satz laut berichten, was du in deinem Raum sahst",
-        "onComplete": {
-          "lichtDelta": 5
-        },
-        "onSkip": {
-          "lichtDelta": -5
-        }
+        "alternativeLabel": "In einem Satz laut berichten, was du in deinem Raum sahst"
       },
       "interaction": {
         "mode": "majority_branch",
@@ -650,7 +631,8 @@
             "siegelDelta": 2,
             "setFlags": [
               "riegel1_geloest"
-            ]
+            ],
+            "lichtDelta": -5
           },
           "nextNodeId": "r4_obergeschoss_keller_split"
         },
@@ -750,13 +732,7 @@
         "publicInstruction": "Ruhe trotz Scherben: Wer jetzt kühlen Kopf bewahrt (1 Schluck, 1 Joker oder 5 Sekunden tief durchatmet und ruhig bis 5 zählt), schützt die zitternden Kerzen.",
         "sips": 1,
         "jokerAllowed": true,
-        "alternativeLabel": "Laut und ruhig von 5 rückwärts bis 1 zählen",
-        "onComplete": {
-          "lichtDelta": 5
-        },
-        "onSkip": {
-          "lichtDelta": -5
-        }
+        "alternativeLabel": "Laut und ruhig von 5 rückwärts bis 1 zählen"
       },
       "interaction": {
         "mode": "majority_branch",
@@ -814,7 +790,8 @@
             "siegelDelta": 2,
             "setFlags": [
               "riegel1_geloest"
-            ]
+            ],
+            "lichtDelta": -5
           },
           "nextNodeId": "r4_obergeschoss_keller_split"
         },
@@ -922,13 +899,7 @@
         "publicInstruction": "Starker Zusammenhalt auf drei Etagen: Alle nehmen 1 Schluck (Wasser zählt genauso), setzen 1 Joker ein oder rufen laut ihren Zielraum in die Runde.",
         "sips": 1,
         "jokerAllowed": true,
-        "alternativeLabel": "Laut deinen gewählten Raum in die Runde rufen",
-        "onComplete": {
-          "lichtDelta": 5
-        },
-        "onSkip": {
-          "lichtDelta": -5
-        }
+        "alternativeLabel": "Laut deinen gewählten Raum in die Runde rufen"
       },
       "interaction": {
         "mode": "room_split",
@@ -960,7 +931,7 @@
             "riskHint": "Teil 2/3 · +5 Licht",
             "roomInsight": "Auf dem Altar der Hauskapelle liegt Teil 2 von 3: {{case:r5ChapelHint}} Das geweihte Wachs stärkt eure Flammen (+5 Licht)!",
             "roomClueId": "clue_chapel_part",
-            "roomLightDelta": 5,
+            "roomLightDelta": 10,
             "roleBonuses": [
               {
                 "roleId": "archivist",
@@ -1097,13 +1068,7 @@
         "publicInstruction": "Drei Stimmen, ein Plan: Wer sein Puzzleteil klar in die Mitte wirft (1 Schluck, 1 Joker oder laut sein Raum-Detail wiederholt), hält die Kerzen stabil.",
         "sips": 1,
         "jokerAllowed": true,
-        "alternativeLabel": "Dein Puzzleteil aus Runde 4 laut und deutlich wiederholen",
-        "onComplete": {
-          "lichtDelta": 5
-        },
-        "onSkip": {
-          "lichtDelta": -5
-        }
+        "alternativeLabel": "Dein Puzzleteil aus Runde 4 laut und deutlich wiederholen"
       },
       "interaction": {
         "mode": "majority_branch",
@@ -1170,7 +1135,8 @@
             "siegelDelta": 2,
             "setFlags": [
               "standuhr_geloest"
-            ]
+            ],
+            "lichtDelta": -5
           },
           "nextNodeId": "r6a_haustor_riegel"
         },
@@ -1284,13 +1250,7 @@
         "publicInstruction": "Stimme durch die Tür: Wer dem eingeschlossenen Gefährten jetzt Mut zuspricht (1 Schluck, 1 Joker oder laut einen aufmunternden Satz ruft), gewinnt frisches Kerzenlicht!",
         "sips": 1,
         "jokerAllowed": true,
-        "alternativeLabel": "Laut einen ermutigenden Satz durch die verschlossene Tür rufen",
-        "onComplete": {
-          "lichtDelta": 10
-        },
-        "onSkip": {
-          "lichtDelta": -5
-        }
+        "alternativeLabel": "Laut einen ermutigenden Satz durch die verschlossene Tür rufen"
       },
       "interaction": {
         "mode": "majority_branch",
@@ -1328,7 +1288,7 @@
           "resolutionText": "Glanzleistung unter Druck! Zwei leuchtende Siegel springen aus der Standuhr (+2 Siegel), und die Flammen fangen sich wieder (+5 Licht). Jetzt hinab in die Katakomben — dort liegt der Weg zu eurem Gefährten!",
           "stateChanges": {
             "siegelDelta": 2,
-            "lichtDelta": 5,
+            "lichtDelta": -5,
             "setFlags": [
               "standuhr_geloest"
             ]
@@ -1343,7 +1303,7 @@
           },
           "resolutionText": "Fehlgriff in der Dämmerung! Das Uhrwerk rattert abweisend (−10 Licht), doch zumindest ein Siegel rutscht noch aus dem Spalt (+1 Siegel). Ihr eilt sofort Richtung Katakomben, um das Blatt zu wenden!",
           "stateChanges": {
-            "lichtDelta": -10,
+            "lichtDelta": -15,
             "siegelDelta": 1
           },
           "nextNodeId": "r6b_katakomben_route"
@@ -1356,7 +1316,7 @@
           },
           "resolutionText": "Knapp verfehlt in der Dunkelheit — das klemmende Schloss frisst kostbares Licht (−10 Licht), gibt aber immerhin ein einzelnes Siegel frei (+1 Siegel). Mit letzten Reserven steigt ihr Richtung Katakomben hinab!",
           "stateChanges": {
-            "lichtDelta": -10,
+            "lichtDelta": -15,
             "siegelDelta": 1
           },
           "nextNodeId": "r6b_katakomben_route"
@@ -1369,7 +1329,7 @@
           },
           "resolutionText": "Das falsche Metall blockiert das Zahnrad (−10 Licht), doch ihr brecht noch ein Siegel heraus (+1 Siegel). Jetzt bleibt nur der Weg in die Katakomben und zu eurem eingeschlossenen Gefährten!",
           "stateChanges": {
-            "lichtDelta": -10,
+            "lichtDelta": -15,
             "siegelDelta": 1
           },
           "nextNodeId": "r6b_katakomben_route"
@@ -1406,13 +1366,7 @@
         "publicInstruction": "Zwölf Minuten vor Zwölf: Alle heben kurz die Laterne (1 Schluck, 1 Joker oder laut ansagen, ob ihr lieber sicher raus oder den Fluch brechen wollt) für frisches Licht.",
         "sips": 1,
         "jokerAllowed": true,
-        "alternativeLabel": "Laut sagen: Sicher entkommen oder den Fluch ganz brechen?",
-        "onComplete": {
-          "lichtDelta": 5
-        },
-        "onSkip": {
-          "lichtDelta": -5
-        }
+        "alternativeLabel": "Laut sagen: Sicher entkommen oder den Fluch ganz brechen?"
       },
       "interaction": {
         "mode": "majority_branch",
@@ -1486,7 +1440,7 @@
           },
           "resolutionText": "Besonnen schützt ihr die Flammen (+5 Licht) und ölt den großen Eisenriegel. Das gesamte Team bleibt zusammen und hell beleuchtet — nur noch der letzte Riegel trennt euch vom rettenden Regen!",
           "stateChanges": {
-            "lichtDelta": 5
+            "lichtDelta": -5
           },
           "nextNodeId": "r7a_letzter_riegel"
         },
@@ -1522,13 +1476,7 @@
         "publicInstruction": "Keller-Zusammenhalt: Wer im feuchten Gewölbe eine ruhige Laterne trägt (1 Schluck, 1 Joker oder laut nennt, wer heute das Team am besten geleitet hat), rettet +10 Kerzenlicht!",
         "sips": 1,
         "jokerAllowed": true,
-        "alternativeLabel": "Laut ein Teammitglied loben, das heute stark geholfen hat",
-        "onComplete": {
-          "lichtDelta": 10
-        },
-        "onSkip": {
-          "lichtDelta": -5
-        }
+        "alternativeLabel": "Laut ein Teammitglied loben, das heute stark geholfen hat"
       },
       "interaction": {
         "mode": "majority_branch",
@@ -1563,7 +1511,7 @@
           "resolutionText": "Mit frischem Wachs (+5 Licht) und einem weiteren Siegel (+1 Siegel) erreicht ihr die Rückseite der blockierten Kellertür! Drinnen klopft euer Gefährte — in Runde 7 fällt die härteste Entscheidung der Nacht!",
           "stateChanges": {
             "siegelDelta": 1,
-            "lichtDelta": 5
+            "lichtDelta": -5
           },
           "nextNodeId": "r7b_rettung_dilemma"
         },
@@ -1607,7 +1555,7 @@
           "resolutionText": "Ruhig und konzentriert löst ihr das Keller-Siegel (+1 Siegel) und füllt die Laternen mit trockenem Wachs auf (+5 Licht). Vollzählig erreicht ihr den allerletzten Riegel vor dem Ausgang!",
           "stateChanges": {
             "siegelDelta": 1,
-            "lichtDelta": 5
+            "lichtDelta": -5
           },
           "nextNodeId": "r7a_letzter_riegel"
         },
@@ -1643,13 +1591,7 @@
         "publicInstruction": "Letzte Kräfte bündeln: Alle heben kurz ihr Glas (1 Schluck — Wasser zählt genauso), setzen 1 Joker ein oder zählen laut von 3 auf 1 gemeinsam runter.",
         "sips": 1,
         "jokerAllowed": true,
-        "alternativeLabel": "Laut gemeinsam von 3 auf 1 herunterzählen",
-        "onComplete": {
-          "lichtDelta": 5
-        },
-        "onSkip": {
-          "lichtDelta": -5
-        }
+        "alternativeLabel": "Laut gemeinsam von 3 auf 1 herunterzählen"
       },
       "interaction": {
         "mode": "majority_branch",
@@ -1684,7 +1626,8 @@
           "impactWeight": 2,
           "resolutionText": "Zwei geschickte Drehungen des Schlossers — und der letzte Eisenriegel gleitet lautlos zurück (+1 Siegel)! Kein einziges Kerzenlicht flackert. Eine letzte Minute bleibt für den Sprint in den Regen!",
           "stateChanges": {
-            "siegelDelta": 1
+            "siegelDelta": 1,
+            "lichtDelta": -5
           },
           "nextNodeId": "r8a_sprint_regen"
         },
@@ -1709,7 +1652,7 @@
           },
           "resolutionText": "Warmes, klares Kerzenlicht flutet den Ausgang (+5 Licht) und drängt die greifenden Schatten der Villa zurück. Vollzählig und bereit startet die Gruppe in die allerletzte Minute vor Mitternacht!",
           "stateChanges": {
-            "lichtDelta": 5
+            "lichtDelta": -5
           },
           "nextNodeId": "r8a_sprint_regen"
         },
@@ -1748,13 +1691,7 @@
         "publicInstruction": "Keiner wird vergessen: Wer jetzt noch ein letztes Streichholz teilt (1 Schluck, 1 Joker oder dem Eingeschlossenen laut verspricht: „Wir holen dich raus!“), schenkt +10 Kerzenlicht!",
         "sips": 1,
         "jokerAllowed": true,
-        "alternativeLabel": "Laut versprechen: „Wir lassen niemanden zurück!“",
-        "onComplete": {
-          "lichtDelta": 10
-        },
-        "onSkip": {
-          "lichtDelta": -5
-        }
+        "alternativeLabel": "Laut versprechen: „Wir lassen niemanden zurück!“"
       },
       "interaction": {
         "mode": "majority_branch",
@@ -1812,7 +1749,7 @@
           "impactWeight": 3,
           "resolutionText": "Mit vereinten Schultern und tief heruntergebrannten Kerzen (−15 Licht) sprengt ihr die schwere Eichentür auf! Alle Gefährten sind wieder vereint — schwer atmend rennt ihr in die letzte Minute!",
           "stateChanges": {
-            "lichtDelta": -15,
+            "lichtDelta": -10,
             "rescueAll": true
           },
           "nextNodeId": "r8a_sprint_regen"
@@ -1840,7 +1777,7 @@
           },
           "resolutionText": "Im letzten Moment reicht eine Hand durch den schmalen Spalt und zieht die Tür doch noch auf (−15 Licht). Alle sind wieder zusammen — nun startet der finale Sprint!",
           "stateChanges": {
-            "lichtDelta": -15,
+            "lichtDelta": -10,
             "rescueAll": true
           },
           "nextNodeId": "r8a_sprint_regen"
@@ -1865,13 +1802,7 @@
         "publicInstruction": "Schwur am Kamin: Alle heben kurz ihr Glas (1 Schluck — Wasser zählt genauso), setzen 1 Joker ein oder stimmen laut mit „Bann!“ oder „Raus!“ ab.",
         "sips": 1,
         "jokerAllowed": true,
-        "alternativeLabel": "Laut in die Runde rufen: „Bann wagen!“ oder „Sicher raus!“",
-        "onComplete": {
-          "lichtDelta": 5
-        },
-        "onSkip": {
-          "lichtDelta": -5
-        }
+        "alternativeLabel": "Laut in die Runde rufen: „Bann wagen!“ oder „Sicher raus!“"
       },
       "interaction": {
         "mode": "majority_branch",
@@ -1915,7 +1846,7 @@
           "impactWeight": 2,
           "resolutionText": "Kluge Vernunft siegt heute über Neugier: Ihr greift eure hell brennenden Laternen (+5 Licht) und wendet euch geschlossen dem entriegelten Haustor zu. Gleich schlägt die alte Standuhr Mitternacht!",
           "stateChanges": {
-            "lichtDelta": 5
+            "lichtDelta": -5
           },
           "nextNodeId": "r8a_sprint_regen"
         },
@@ -1945,13 +1876,7 @@
         "publicInstruction": "Letzter Atemzug vor Mitternacht: Wer mag, hebt zum Finale sein Glas (1 Schluck — Wasser zählt genauso), setzt 1 Joker ein oder ruft laut „Raus hier!“.",
         "sips": 1,
         "jokerAllowed": true,
-        "alternativeLabel": "Laut „Raus hier!“ rufen (statt Schluck)",
-        "onComplete": {
-          "lichtDelta": 5
-        },
-        "onSkip": {
-          "lichtDelta": 0
-        }
+        "alternativeLabel": "Laut „Raus hier!“ rufen (statt Schluck)"
       },
       "interaction": {
         "mode": "majority_branch",
@@ -1990,7 +1915,7 @@
           },
           "resolutionText": "Eng beieinander schirmt ihr mit ruhigen Händen die letzte Flamme ab (+5 Licht) und werft euch gegen das schwere Eichentor, während hoch oben im Turm der zwölfte Glockenschlag erdröhnt!",
           "stateChanges": {
-            "lichtDelta": 5
+            "lichtDelta": -5
           },
           "nextNodeId": "EVALUATE_ENDING"
         },
@@ -2000,7 +1925,10 @@
             "type": "fallback"
           },
           "resolutionText": "Zwölf tiefe, schwere Glockenschläge erschüttern das gesamte Gemäuer von Villa Rabenhorst! Im Sturm zwischen engem Türspalt und tiefer Dunkelheit fällt genau jetzt die endgültige Entscheidung über euer Schicksal.",
-          "nextNodeId": "EVALUATE_ENDING"
+          "nextNodeId": "EVALUATE_ENDING",
+          "stateChanges": {
+            "lichtDelta": -5
+          }
         }
       ]
     },
@@ -2017,13 +1945,7 @@
         "publicInstruction": "Finaler Kreis am Kamin: Hebt zum großen Bann das Glas (1 Schluck — Wasser zählt genauso), setzt 1 Joker ein oder ruft laut gemeinsam „Der Fluch ist gebrochen!“.",
         "sips": 1,
         "jokerAllowed": true,
-        "alternativeLabel": "Laut gemeinsam „Der Fluch ist gebrochen!“ rufen",
-        "onComplete": {
-          "lichtDelta": 5
-        },
-        "onSkip": {
-          "lichtDelta": 0
-        }
+        "alternativeLabel": "Laut gemeinsam „Der Fluch ist gebrochen!“ rufen"
       },
       "interaction": {
         "mode": "majority_branch",
@@ -2067,7 +1989,7 @@
           },
           "resolutionText": "Im allerletzten Herzschlag entscheidet sich die Gruppe für Sicherheit: Ihr hebt die geschützten Kerzen hoch (+5 Licht) und sprintet geschlossen durch das Haustor hinaus in den prasselnden Mitternachtsregen!",
           "stateChanges": {
-            "lichtDelta": 5
+            "lichtDelta": -5
           },
           "nextNodeId": "EVALUATE_ENDING"
         },
@@ -2080,7 +2002,8 @@
           "stateChanges": {
             "setFlags": [
               "bann_gesprochen"
-            ]
+            ],
+            "lichtDelta": -5
           },
           "nextNodeId": "EVALUATE_ENDING"
         }

@@ -1014,12 +1014,51 @@ export const apiService = {
     return res.data;
   },
 
-  submitGameRoomAction: async (code: string, playerToken: string, actionType: string, payload: any): Promise<{ success: boolean; room: any }> => {
-    const res = await axiosInstance.post<{ success: boolean; room: any }>(`/game-rooms/${code}/action`, {
+  submitGameRoomAction: async (code: string, playerToken: string, actionType: string, payload: any): Promise<{ success: boolean; room?: any; roomClosed?: boolean; campaignId?: string }> => {
+    const res = await axiosInstance.post<{ success: boolean; room?: any; roomClosed?: boolean; campaignId?: string }>(`/game-rooms/${code}/action`, {
       playerToken,
       actionType,
       payload,
     });
+    return res.data;
+  },
+
+  /** Setzt eine pausierte Story-Kampagne über ihren 6-stelligen Code in einem frischen Live-Raum fort. */
+  resumeCampaign: async (
+    campaignCode: string,
+    hostName: string,
+    hostAvatar?: string | null
+  ): Promise<{ success: boolean; code: string; hostId: string; playerToken: string; room: any }> => {
+    const res = await axiosInstance.post<{
+      success: boolean;
+      code: string;
+      hostId: string;
+      playerToken: string;
+      room: any;
+    }>("/game-rooms/resume-campaign", {
+      campaignCode,
+      hostName,
+      hostAvatar,
+    });
+    return res.data;
+  },
+
+  /** Listet eigene pausierte/aktive Story-Kampagnen des eingeloggten Hosts. */
+  getMyCampaigns: async (): Promise<{
+    success: boolean;
+    campaigns: {
+      campaignId: string;
+      gameId: string;
+      currentChapter: number;
+      totalChapters: number;
+      status: string;
+      hostName: string;
+      playerCount: number;
+      recap: string[];
+      updatedAt: number;
+    }[];
+  }> => {
+    const res = await axiosInstance.get("/game-rooms/campaigns/mine");
     return res.data;
   },
 
