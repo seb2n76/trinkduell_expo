@@ -9,13 +9,15 @@ Eine Story im Format `"format": "graph"` wird beim Modulstart von
 Textlängen sind beim Laden nur Warnungen; der Content-Test prüft sie mit
 `{ strictText: true }` als Pflicht.
 
-## Die drei Gesetze (erweitert nach Freigabe vom 01.12.2026)
+## Die drei Gesetze (erweitert nach Freigabe vom 01.12.2026 & 06.12.2026)
 
-1. **Feste Rundenanzahl pro Story (`totalRounds`, Standard 10, zulässig 8–10).**
-   - 10 Runden (Express, Königshof): Akt I = R1–3, Akt II = R4–7, Akt III = R8–10.
-   - 8 Runden (Haunted Manor): Akt I = R1–2, Akt II = R3–5, Akt III = R6–8.
-   Jeder Ast zeigt streng auf Runde *N+1*. Nur Äste der letzten Runde zeigen auf
-   `EVALUATE_ENDING`. Variablen beenden das Spiel nie vorzeitig.
+1. **Feste Rundenanzahl pro Kapitel (`totalRounds`, Standard 10, zulässig 8–10; Kampagnen-Freigabe `docs/story/FREIGABE_KAMPAGNEN.md`, 06.12.2026).**
+   - Eine Story darf entweder ein einzelner Erzählgraph (Kurzspiel, 1 Kapitel) oder eine **Kampagne aus 1–4 Kapiteln** (`chapters`) sein.
+   - Innerhalb **jedes Kapitels** gilt Gesetz 1 streng: 8–10 Runden, strenge Sprünge `N → N+1`, keine vorzeitigen Enden.
+   - 10 Runden (Express K1/K3, Königshof): Akt I = R1–3, Akt II = R4–7, Akt III = R8–10.
+   - 8–9 Runden (Haunted Manor, Express K2): Akt I = R1–2 (bei 8) bzw. R1–3 (bei 9), Akt II = Mitte, Akt III = Finale.
+   - Nur Äste der letzten Runde eines Kapitels zeigen auf `EVALUATE_ENDING`. Bei Zwischenkapiteln liefert `EVALUATE_ENDING` das **Kapitel-Ende plus Carryover** (`extractCarryover` / `applyCarryover`), beim letzten Kapitel das **Kampagnen-Finale**.
+   - Stories ohne `chapters` verhalten sich 100 % unverändert.
 2. **Ein Ast pro Runde.** Die Äste werden von oben nach unten geprüft, der
    erste passende gewinnt, der letzte ist immer `fallback`.
 3. **Rundenbudget je Variable.** Ast + Trink-Hook (+ Raum-Effekt) einer Runde teilen sich:
@@ -32,11 +34,18 @@ Textlängen sind beim Laden nur Warnungen; der Content-Test prüft sie mit
 
 ## Textlängen (handytauglich, `strictText: true`)
 
-| Feld | Deduktion (Express) | Intrige / Flucht (`COMPACT_TEXT_LIMITS`) |
+| Feld | Deduktion Kapitel 1 (Express K1) | Intrige, Flucht & Kampagnen-Kapitel ≥ 2 (`COMPACT_TEXT_LIMITS`) |
 |---|---|---|
 | `publicNarrative` | **70–130** | **50–90** |
 | `resolutionText` | **35–75** | **28–65** |
 | `secretText` (`privateInsights` / `roomInsight`) | **20–55** | **15–45** |
+
+## Vorgeschaltete Sprechphase (`node.discuss`)
+
+Ausgewählte Knoten definieren optional `discuss` (`seconds`: 45–90, vom Host überspringbar):
+- `interrogation_spotlight` — Verhör / Alibi-Prüfung mit klarem Sprechauftrag für 1–2 Spieler.
+- `table_negotiation` — Offene Verhandlung am Tisch vor geheimer Abstimmung.
+- `group_reconstruction` — Jeder Spieler erhält ein **streng privates Fragment** (`privateFragments`, niemals im öffentlichen Zustand!) und muss es laut am Tisch abgleichen.
 
 ## Eigenständige Spielmodi (`story.mechanics`)
 

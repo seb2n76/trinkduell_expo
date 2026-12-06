@@ -12,6 +12,7 @@ export const END_NODE = "EVALUATE_ENDING";
 const ALLEGIANCES = ["town", "traitor", "neutral", "house", "team"];
 const STORY_MODES = ["deduction", "intrigue", "escape"];
 const MODES = ["majority_branch", "role_sabotage_check", "suspect_vote", "council_vote", "room_split"];
+const DISCUSS_KINDS = ["interrogation_spotlight", "table_negotiation", "group_reconstruction"];
 const HOOK_TYPES = ["alibi_toast", "nerve_check", "interrogation_bailout", "secret_pact"];
 const TRIGGER_TYPES = [
   "choice_majority",
@@ -136,13 +137,27 @@ export function totalRoundsOf(story: any): number {
 
 export function textLimitsOf(story: any): Record<string, [number, number]> {
   const custom = story?.mechanics?.textLimits;
-  const base = storyModeOf(story) === "deduction" ? TEXT_LIMITS : COMPACT_TEXT_LIMITS;
+  const useCompact =
+    storyModeOf(story) !== "deduction" ||
+    Number(story?.chapterNumber ?? 1) >= 2 ||
+    story?.mechanics?.compactText === true;
+  const base = useCompact ? COMPACT_TEXT_LIMITS : TEXT_LIMITS;
   if (!custom || typeof custom !== "object") return base;
   return {
     publicNarrative: Array.isArray(custom.publicNarrative) ? custom.publicNarrative : base.publicNarrative,
     resolutionText: Array.isArray(custom.resolutionText) ? custom.resolutionText : base.resolutionText,
     secretText: Array.isArray(custom.secretText) ? custom.secretText : base.secretText,
   };
+}
+
+/** Eindeutige Struktur-Signatur eines Story-Graphen für den Anti-Reskin-Test. */
+export function graphSignature(story: any): string {
+  const total = totalRoundsOf(story);
+  const perRound = Array.from({ length: total }, (_, idx) => {
+    const r = idx + 1;
+    return Object.values(story?.nodes || {}).filter((n: any) => n && n.round === r).length;
+  });
+  return `${storyModeOf(story)}|${total}|${perRound.join(",")}`;
 }
 
 export function actOfRound(round: number, totalRounds = TOTAL_ROUNDS): number {
@@ -259,6 +274,11 @@ function collectProducedFlags(story: any): Set<string> {
         out.add(`room_visited_${r.id}`);
         out.add(`room_empty_${r.id}`);
       }
+    }
+  }
+  if (Array.isArray(story.carryoverFlags)) {
+    for (const f of story.carryoverFlags) {
+      if (typeof f === "string" && f) out.add(f);
     }
   }
   const fromChanges = (sc: any) => {
@@ -778,6 +798,44 @@ export function validateGraph(
       }
     }
 
+    if (node.discuss !== undefined) {
+      const disc = node.discuss;
+      if (!disc || typeof disc !== "object") {
+        fail(`${where}: \`discuss\` muss ein Objekt sein.`);
+      } else {
+        if (!DISCUSS_KINDS.includes(disc.kind)) {
+          fail(`${where}: unbekannter discuss.kind \`${disc.kind}\`.`);
+        }
+        if (!Number.isInteger(disc.seconds) || disc.seconds < 45 || disc.seconds > 90) {
+          fail(`${where}: discuss.seconds muss 45–90 Sekunden betragen.`);
+        }
+        if (!disc.title || typeof disc.title !== "string") {
+          fail(`${where}: discuss.title fehlt.`);
+        } else {
+          checkPublicText(`${where} discuss.title`, disc.title);
+        }
+        if (!disc.prompt || typeof disc.prompt !== "string") {
+          fail(`${where}: discuss.prompt fehlt.`);
+        } else {
+          checkPublicText(`${where} discuss.prompt`, disc.prompt);
+        }
+        if (disc.kind === "group_reconstruction") {
+          if (!Array.isArray(disc.privateFragments) || disc.privateFragments.length < 3) {
+            fail(`${where}: group_reconstruction braucht mindestens 3 privateFragments.`);
+          } else {
+            disc.privateFragments.forEach((frag: any, fi: number) => {
+              if (!frag || typeof frag.text !== "string" || !frag.text.trim()) {
+                fail(`${where}: discuss.privateFragments[${fi}].text fehlt.`);
+              }
+              if (frag && frag.roleId && !roleIds.has(frag.roleId)) {
+                fail(`${where}: discuss.privateFragments[${fi}].roleId \`${frag.roleId}\` unbekannt.`);
+              }
+            });
+          }
+        }
+      }
+    }
+
     const ia = node.interaction;
     const choiceIds = new Set<string>();
     const publicIds = new Set<string>();
@@ -1029,6 +1087,36 @@ export function validateGraph(
     fail("Story: Das letzte Ende darf keine Bedingungen haben — es fängt alle übrigen Verläufe auf.");
   }
 
+  return { ok: errors.length === 0, errors, warnings };
+}
+
+export function validateCampaign(
+  chapters: any[],
+  options: { strictText?: boolean } = {}
+): { ok: boolean; errors: string[]; warnings: string[] } {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  if (!Array.isArray(chapters) || chapters.length < 1 || chapters.length > 4) {
+    errors.push("Kampagne: `chapters` muss 1 bis 4 Kapitel enthalten.");
+    return { ok: false, errors, warnings };
+  }
+  const sigs = new Map<string, string>();
+  chapters.forEach((ch, idx) => {
+    const label = `Kapitel ${idx + 1} (${ch?.id || "unbekannt"})`;
+    const res = validateGraph(ch, options);
+    for (const e of res.errors) errors.push(`${label}: ${e}`);
+    for (const w of res.warnings) warnings.push(`${label}: ${w}`);
+    if (res.ok) {
+      const sig = graphSignature(ch);
+      if (sigs.has(sig)) {
+        errors.push(
+          `${label}: identische Graph-Signatur wie ${sigs.get(sig)} (${sig}) — Kapitel müssen sich strukturell unterscheiden.`
+        );
+      } else {
+        sigs.set(sig, label);
+      }
+    }
+  });
   return { ok: errors.length === 0, errors, warnings };
 }
 
@@ -1667,11 +1755,281 @@ export function assignGraphRoles(story: any, players: any[], options: any = {}) 
   return { assignments, seatOrder, caseSetup };
 }
 
+export interface CampaignCarryover {
+  fromChapter: number;
+  chapterEndingId: string;
+  chapterEndingTitle: string;
+  caseVariantId: string | null;
+  caseVariantTitle: string | null;
+  caseVariantSummary: string | null;
+  casePublic: Record<string, string>;
+  casePrivate: Record<string, string>;
+  manifestTraits: any[];
+  manifestByRole: Record<string, Record<string, string>>;
+  killerTraits: Record<string, string> | null;
+  variables: Record<string, number>;
+  flags: string[];
+  cluesByRole: Record<
+    string,
+    { clueId: string; title: string; category: string; text: string; round: number; source: string }[]
+  >;
+  keyDecisions: { chapter: number; round: number; nodeTitle: string; text: string }[];
+  recapLines: string[];
+  goalsMetByRole: Record<string, number>;
+}
+
+const MAX_CARRYOVER_BYTES = 4096;
+
+/**
+ * Extrahiert einen deterministischen, gedämpften Carryover-Snapshot (< 4 KB JSON)
+ * am Ende eines Kapitels für das nächste Kapitel der Kampagne.
+ */
+export function extractCarryover(
+  _story: any,
+  gs: any,
+  players: any[],
+  chapterEnding: any,
+  chapterNumber = 1
+): CampaignCarryover {
+  const endingId = chapterEnding?.endingId || chapterEnding?.outcomeKey || "unknown";
+  const endingTitle = chapterEnding?.title || `Kapitel ${chapterNumber} abgeschlossen`;
+
+  // Deterministische Dämpfer: panik/misstrauen max. 40, hinweise max. 3
+  const dampedVars: Record<string, number> = {
+    panik: clamp(Math.round((gs.variables?.panik || 0) * 0.4), 0, 40),
+    misstrauen: clamp(Math.round((gs.variables?.misstrauen || 0) * 0.4), 0, 40),
+    hinweise: clamp(Math.round((gs.variables?.hinweise || 0) * 0.35), 0, 3),
+  };
+
+  // Wichtige Flags + explizites Kapitel-Ergebnis-Flag für spätere Rückbezüge
+  const carriedFlags = new Set<string>(
+    (Array.isArray(gs.flags) ? gs.flags : []).filter((f: string) => typeof f === "string" && f.length <= 48)
+  );
+  carriedFlags.add(`k${chapterNumber}_ending_${endingId}`);
+  if (chapterNumber === 1) {
+    if (chapterEnding?.winnerAllegiance === "town") {
+      carriedFlags.add("k1_taeter_gefasst");
+    } else if (endingId === "entgleisung") {
+      carriedFlags.add("k1_entgleisung");
+    } else {
+      carriedFlags.add("k1_taeter_entkommen");
+    }
+  } else {
+    if (chapterEnding?.winnerAllegiance === "town" || chapterEnding?.winnerAllegiance === "team") {
+      carriedFlags.add(`k${chapterNumber}_erfolg`);
+    } else {
+      carriedFlags.add(`k${chapterNumber}_gescheitert`);
+    }
+  }
+
+  // Bordkarten pro Rolle (stabil auch bei Spielerwechsel am 2. Abend!)
+  const manifestByRole: Record<string, Record<string, string>> = {};
+  const manifestByPlayer = new Map<string, Record<string, string>>(
+    (gs.manifest || []).map((m: any) => [m.playerId, m.traits || {}])
+  );
+  for (const p of players) {
+    if (p.roleId && manifestByPlayer.has(p.id)) {
+      manifestByRole[p.roleId] = { ...manifestByPlayer.get(p.id)! };
+    }
+  }
+
+  // Schlüssel-Spuren (max. 2 pro Rolle, insgesamt max. 6, damit Carryover kompakt < 4 KB bleibt)
+  const cluesByRole: CampaignCarryover["cluesByRole"] = {};
+  let totalClues = 0;
+  for (const p of players) {
+    if (!p.roleId || totalClues >= 6) continue;
+    const raw: any[] = (gs.playerClues && gs.playerClues[p.id]) || [];
+    const picked = raw
+      .filter((c) => !c.sharedBy && !c.isFake)
+      .slice(0, Math.min(2, 6 - totalClues))
+      .map((c) => ({
+        clueId: String(c.clueId || ""),
+        title: String(c.title || "").slice(0, 60),
+        category: String(c.category || "kontext"),
+        text: String(c.text || "").slice(0, 140),
+        round: Number(c.round || 1),
+        source: `Akte K${chapterNumber}`,
+      }));
+    if (picked.length > 0) {
+      cluesByRole[p.roleId] = picked;
+      totalClues += picked.length;
+    }
+  }
+
+  const priorDecs: CampaignCarryover["keyDecisions"] = Array.isArray(gs.priorKeyDecisions)
+    ? [...gs.priorKeyDecisions]
+    : [];
+  const newDecs = (chapterEnding?.keyDecisions || []).slice(0, 2).map((d: any) => ({
+    chapter: chapterNumber,
+    round: Number(d.round || 1),
+    nodeTitle: String(d.nodeTitle || "").slice(0, 48),
+    text: String(d.text || "").slice(0, 130),
+  }));
+  const keyDecisions = [...priorDecs, ...newDecs].slice(-4);
+
+  const goalsMetByRole: Record<string, number> = { ...(gs.goalsMetByRole || {}) };
+  for (const rev of chapterEnding?.roleReveals || []) {
+    if (rev.roleId && rev.personalGoalMet) {
+      goalsMetByRole[rev.roleId] = (goalsMetByRole[rev.roleId] || 0) + 1;
+    }
+  }
+
+  // Genau 3 prägnante Sätze für „Was bisher geschah“
+  const nextHookLine =
+    chapterNumber === 1
+      ? chapterEnding?.winnerAllegiance === "town"
+        ? "Der Täter im Zug wurde gestellt — doch am Grenzbahnhof taucht eine Spur zum wahren Drahtzieher auf."
+        : "Die Wahrheit im Zug blieb im Sturm verborgen — nun beginnt die fieberhafte Jagd durch das Grenzdepot."
+      : chapterNumber === 2
+        ? chapterEnding?.winnerAllegiance === "town" || chapterEnding?.winnerAllegiance === "team"
+          ? "Ihr habt das Grenzdepot gesichert — jetzt versammeln sich alle Zeugen zum Tribunal im Grand Hotel."
+          : "Das Grenzdepot versank im Nebel — im Grand Hotel folgt nun die letzte, gnadenlose Gegenüberstellung."
+        : "Alle Spuren aus den bisherigen Kapiteln laufen im großen Finale zusammen.";
+  const recapLines: string[] = [
+    `Kapitel ${chapterNumber} endete mit „${endingTitle}“.`,
+    newDecs[0]
+      ? `Entscheidend in Runde ${newDecs[0].round}: ${newDecs[0].text}`
+      : `Die Gruppe sicherte ${gs.variables?.hinweise ?? 0} Hinweise bei Panik-Stand ${gs.variables?.panik ?? 0}.`,
+    nextHookLine,
+  ];
+
+  const carryover: CampaignCarryover = {
+    fromChapter: chapterNumber,
+    chapterEndingId: endingId,
+    chapterEndingTitle: endingTitle,
+    caseVariantId: gs.caseVariantId || null,
+    caseVariantTitle: gs.caseVariantTitle || null,
+    caseVariantSummary: gs.caseVariantSummary ? String(gs.caseVariantSummary).slice(0, 200) : null,
+    casePublic: { ...(gs.casePublic || {}) },
+    casePrivate: { ...(gs.casePrivate || {}) },
+    manifestTraits: Array.isArray(gs.manifestTraits) ? [...gs.manifestTraits] : [],
+    manifestByRole,
+    killerTraits: gs.killerTraits ? { ...gs.killerTraits } : null,
+    variables: dampedVars,
+    flags: [...carriedFlags].slice(0, 24),
+    cluesByRole,
+    keyDecisions,
+    recapLines,
+    goalsMetByRole,
+  };
+
+  // Harte 4-KB-Garantie: falls unerwartet groß, erst optionale Hinweise, dann Entscheidungen kürzen
+  while (JSON.stringify(carryover).length > MAX_CARRYOVER_BYTES) {
+    const rolesWithClues = Object.keys(carryover.cluesByRole);
+    if (rolesWithClues.length > 0) {
+      delete carryover.cluesByRole[rolesWithClues[rolesWithClues.length - 1]];
+      continue;
+    }
+    if (carryover.keyDecisions.length > 1) {
+      carryover.keyDecisions.shift();
+      continue;
+    }
+    break;
+  }
+
+  return carryover;
+}
+
+/**
+ * Wendet einen gespeicherten Carryover-Snapshot deterministisch auf den Zustand
+ * eines neuen Kapitels an (inkl. gedämpfter Variablen, Flags, Akten-Spuren und
+ * konsistenter Bordkarten-Zuordnung per Rolle). Joker bleiben frisch aufgefüllt.
+ */
+export function applyCarryover(
+  story: any,
+  gs: any,
+  players: any[],
+  carryover: CampaignCarryover | null | undefined
+): void {
+  if (!carryover) return;
+
+  // 1. Gedämpfte Variablen innerhalb der Story-Grenzen anwenden
+  const varBounds: Record<string, [number, number]> = {
+    ...DEFAULT_BOUNDS,
+    ...(story.variableBounds || {}),
+  };
+  for (const [k, rawVal] of Object.entries(carryover.variables || {})) {
+    if (typeof rawVal !== "number") continue;
+    const capped =
+      k === "panik" || k === "misstrauen"
+        ? clamp(rawVal, 0, 40)
+        : k === "hinweise"
+          ? clamp(rawVal, 0, 3)
+          : rawVal;
+    const [lo, hi] = varBounds[k] || [0, Number.POSITIVE_INFINITY];
+    gs.variables[k] = clamp(capped, lo, hi);
+  }
+
+  // 2. Flags übernehmen (ohne Duplikate)
+  for (const f of carryover.flags || []) {
+    if (typeof f === "string" && !gs.flags.includes(f)) gs.flags.push(f);
+  }
+
+  // 3. Fall-Kontext & Bordkarten-Konsistenz über roleId erhalten
+  if (carryover.caseVariantId) gs.caseVariantId = carryover.caseVariantId;
+  if (carryover.caseVariantTitle) gs.caseVariantTitle = carryover.caseVariantTitle;
+  if (carryover.caseVariantSummary) gs.caseVariantSummary = carryover.caseVariantSummary;
+  if (carryover.casePublic && Object.keys(carryover.casePublic).length > 0) {
+    gs.casePublic = { ...gs.casePublic, ...carryover.casePublic };
+  }
+  if (carryover.casePrivate && Object.keys(carryover.casePrivate).length > 0) {
+    gs.casePrivate = { ...gs.casePrivate, ...carryover.casePrivate };
+  }
+  if (carryover.killerTraits) {
+    gs.killerTraits = { ...carryover.killerTraits };
+  }
+  if (Array.isArray(carryover.manifestTraits) && carryover.manifestTraits.length > 0 && gs.manifestTraits.length === 0) {
+    gs.manifestTraits = [...carryover.manifestTraits];
+  }
+  if (carryover.manifestByRole && Object.keys(carryover.manifestByRole).length > 0 && gs.manifestTraits.length > 0) {
+    gs.manifest = players.map((p) => {
+      const savedTraits = p.roleId ? carryover.manifestByRole[p.roleId] : null;
+      const existing = (gs.manifest || []).find((m: any) => m.playerId === p.id);
+      return {
+        playerId: p.id,
+        playerName: p.name,
+        traits: savedTraits ? { ...savedTraits } : existing ? { ...existing.traits } : {},
+      };
+    });
+  }
+
+  // 4. Schlüssel-Spuren aus Vor-Kapitel ins Notizbuch übernehmen (gemappt nach roleId)
+  for (const p of players) {
+    const carried = p.roleId ? carryover.cluesByRole?.[p.roleId] : null;
+    if (!Array.isArray(carried) || carried.length === 0) continue;
+    const list = gs.playerClues[p.id] || (gs.playerClues[p.id] = []);
+    for (const c of carried) {
+      if (list.some((x: any) => x.clueId === c.clueId)) continue;
+      list.push({
+        instanceId: `carry_${c.clueId}_${list.length}`,
+        clueId: c.clueId,
+        title: c.title,
+        category: c.category || "kontext",
+        text: c.text,
+        round: 0,
+        source: c.source || `Akte K${carryover.fromChapter}`,
+        sharedBy: null,
+        isFake: false,
+      });
+    }
+  }
+
+  // 5. Entscheidungs-Historie & Ziel-Zähler mitführen; Joker immer frisch pro Kapitel!
+  gs.priorKeyDecisions = Array.isArray(carryover.keyDecisions) ? [...carryover.keyDecisions] : [];
+  gs.goalsMetByRole = { ...(carryover.goalsMetByRole || {}) };
+  gs.carryoverRecap = Array.isArray(carryover.recapLines) ? [...carryover.recapLines] : [];
+  const jokerCount = story.jokersPerPlayer !== undefined ? story.jokersPerPlayer : DEFAULT_JOKERS;
+  for (const p of players) {
+    gs.jokers[p.id] = jokerCount;
+  }
+}
+
 export function createGraphState(
   story: any,
   players: any[],
   seatOrder?: string[],
-  caseSetup?: any
+  caseSetup?: any,
+  carryover?: CampaignCarryover | null
 ) {
   const mode = storyModeOf(story);
   const totalRounds = totalRoundsOf(story);
@@ -1774,6 +2132,10 @@ export function createGraphState(
     }
   }
 
+  if (carryover) {
+    applyCarryover(story, gs, players, carryover);
+  }
+
   enterNode(story, gs, players);
   return gs;
 }
@@ -1856,6 +2218,70 @@ export function enterNode(story: any, gs: any, players: any[]) {
       });
     }
     gs.insights[p.id] = list;
+  }
+
+  // Optionale vorgeschaltete Sprech-/Diskussionsphase (`discuss`)
+  gs.discussState = null;
+  if (node.discuss && typeof node.discuss === "object") {
+    const disc = node.discuss;
+    const spec = disc.spotlightTarget || "all";
+    let spotlightIds: string[] = [];
+    if (spec === "all") {
+      spotlightIds = players.map((p) => p.id);
+    } else if (spec === "suspect") {
+      spotlightIds = gs.lastSuspectId
+        ? [gs.lastSuspectId]
+        : players.length > 0
+          ? [players[randomInt(players.length)].id]
+          : [];
+    } else if (spec === "random") {
+      spotlightIds = players.length > 0 ? [players[randomInt(players.length)].id] : [];
+    } else if (typeof spec === "string" && spec.startsWith("role:")) {
+      const targetRole = spec.slice(5);
+      spotlightIds = players.filter((p) => p.roleId === targetRole).map((p) => p.id);
+      if (spotlightIds.length === 0 && players.length > 0) spotlightIds = [players[0].id];
+    }
+
+    const fragmentsByPlayer: Record<string, string> = {};
+    if (disc.kind === "group_reconstruction" && Array.isArray(disc.privateFragments)) {
+      const roleMatched = new Set<string>();
+      const unusedFrags: any[] = [];
+      for (const frag of disc.privateFragments) {
+        if (frag.roleId) {
+          const holder = players.find((p) => p.roleId === frag.roleId);
+          if (holder && !fragmentsByPlayer[holder.id]) {
+            fragmentsByPlayer[holder.id] = renderTemplate(frag.text, {
+              ...privateBase,
+              role: holder.role,
+            });
+            roleMatched.add(holder.id);
+            continue;
+          }
+        }
+        unusedFrags.push(frag);
+      }
+      const remainingPlayers = players.filter((p) => !roleMatched.has(p.id));
+      const pool = unusedFrags.length > 0 ? unusedFrags : disc.privateFragments;
+      remainingPlayers.forEach((p, idx) => {
+        const frag = pool[idx % pool.length];
+        fragmentsByPlayer[p.id] = renderTemplate(frag.text, {
+          ...privateBase,
+          role: p.role,
+        });
+      });
+    }
+
+    gs.discussState = {
+      kind: disc.kind,
+      seconds: disc.seconds,
+      title: renderTemplate(disc.title, base),
+      prompt: renderTemplate(disc.prompt, base),
+      spotlightPlayerIds: spotlightIds,
+      spotlightNames: spotlightIds
+        .map((id) => nameOf(players, id))
+        .filter((n): n is string => Boolean(n)),
+      fragmentsByPlayer,
+    };
   }
 
   gs.view = {
@@ -2764,6 +3190,16 @@ export function publicNodeState(gs: any, players?: any[]) {
     pactRounds: gs.mode === "intrigue" ? gs.pactRounds || [] : null,
     influenceTiers,
     roomMap,
+    discuss: gs.discussState
+      ? {
+          kind: gs.discussState.kind,
+          seconds: gs.discussState.seconds,
+          title: gs.discussState.title,
+          prompt: gs.discussState.prompt,
+          spotlightPlayerIds: [...gs.discussState.spotlightPlayerIds],
+          spotlightNames: [...gs.discussState.spotlightNames],
+        }
+      : null,
     drinkingHook: {
       ...gs.view.drinkingHook,
       confirmedIds: gs.hook && !isSecretPact ? Object.keys(gs.hook.confirmations) : [],
@@ -2848,5 +3284,6 @@ export function privateNodeState(gs: any, players: any[], playerId: string) {
     pactAlerts: gs.mode === "intrigue" ? (gs.pactAlerts?.[playerId] || []) : [],
     myRoomId: gs.mode === "escape" ? (gs.playerLocations?.[playerId] || null) : null,
     isTrapped: gs.mode === "escape" ? isTrapped : false,
+    discussFragment: gs.discussState?.fragmentsByPlayer?.[playerId] || null,
   };
 }

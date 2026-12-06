@@ -1329,3 +1329,177 @@ test("Flucht-Engine: 8 Runden, room_split Geheimhaltung, leere Räume & aktive E
   assert.equal(fin.ending.endingId, "knapp_entkommen");
   assert.equal(fin.ending.escapeReport.escapedNames.length, 4);
 });
+
+// ─── Etappe 1: Kampagnen-Carryover, Sprechphase discuss & validateCampaign ───
+
+test("Kampagne Carryover: deterministisch, < 4 KB, gedämpfte Variablen, frische Joker & Rollen-Mapping bei Spielerwechsel", () => {
+  const ctx = setup(4, (s) => {
+    s.clues = {
+      c_key: { id: "c_key", title: "Messingschlüssel", category: "spur", text: "Passt zum Depot-Schrank." },
+      c_note: { id: "c_note", title: "Fahrplan-Notiz", category: "kontext", text: "Umleitung über Gleis 4." },
+    };
+    s.roles[0].startingClues = ["c_key"];
+    s.roles[1].startingClues = ["c_note"];
+  });
+
+  // Extremer Zustand am Ende von Kapitel 1
+  ctx.gs.variables.panik = 95;
+  ctx.gs.variables.misstrauen = 100;
+  ctx.gs.variables.hinweise = 9;
+  ctx.gs.flags.push("notbremse_gezogen", "brief_gesichert");
+  ctx.gs.jokers[ctx.players[0].id] = 0;
+  ctx.gs.jokers[ctx.players[1].id] = 0;
+
+  const fakeEnding = {
+    endingId: "taeter_gefasst",
+    outcomeKey: "taeter_gefasst",
+    title: "Täter gestellt",
+    winnerAllegiance: "town",
+    keyDecisions: [{ round: 6, nodeTitle: "Notbremse", text: "Die Gruppe zog die Notbremse." }],
+    roleReveals: [{ roleId: "detective", personalGoalMet: true }],
+  };
+
+  const co1 = graph.extractCarryover(ctx.story, ctx.gs, ctx.players, fakeEnding, 1);
+  const co2 = graph.extractCarryover(ctx.story, ctx.gs, ctx.players, fakeEnding, 1);
+  assert.deepEqual(co1, co2, "extractCarryover muss deterministisch sein");
+
+  const byteSize = Buffer.byteLength(JSON.stringify(co1), "utf8");
+  assert.ok(byteSize < 4096, `Carryover muss < 4 KB bleiben (war ${byteSize} B)`);
+
+  // Dämpfer prüfen
+  assert.ok(co1.variables.panik <= 40, `panik gedämpft <= 40 (war ${co1.variables.panik})`);
+  assert.ok(co1.variables.misstrauen <= 40, `misstrauen gedämpft <= 40 (war ${co1.variables.misstrauen})`);
+  assert.ok(co1.variables.hinweise <= 3, `hinweise gedämpft <= 3 (war ${co1.variables.hinweise})`);
+  assert.equal(co1.recapLines.length, 3, "Genau 3 Sätze für Was bisher geschah");
+  assert.ok(co1.flags.includes("k1_taeter_gefasst"));
+  assert.ok(co1.flags.includes("notbremse_gezogen"));
+
+  // Neues Kapitel mit gewechselten Spieler-IDs (Spielerwechsel am 2. Abend)
+  const ch2Story = miniGraph();
+  ch2Story.chapterNumber = 2;
+  ch2Story.carryoverFlags = ["k1_taeter_gefasst", "notbremse_gezogen"];
+  const ch2Players = ctx.players.map((p, idx) => ({
+    id: `night2_p${idx}`,
+    name: idx === 3 ? "NeuerGast" : p.name,
+    roleId: p.roleId,
+    role: p.role,
+    allegiance: p.allegiance,
+    points: 0,
+    sipsTaken: 0,
+  }));
+  const gs2 = graph.createGraphState(ch2Story, ch2Players, ch2Players.map((p) => p.id), null, co1);
+
+  assert.equal(gs2.variables.panik, co1.variables.panik);
+  assert.equal(gs2.variables.misstrauen, co1.variables.misstrauen);
+  assert.equal(gs2.variables.hinweise, co1.variables.hinweise);
+  assert.ok(gs2.flags.includes("k1_taeter_gefasst"));
+  assert.ok(gs2.flags.includes("notbremse_gezogen"));
+
+  // Frische Joker in Kapitel 2
+  for (const p of ch2Players) {
+    assert.equal(gs2.jokers[p.id], 2, "Jedes Kapitel startet mit frischen 2 Jokern");
+  }
+
+  // Spuren per Rolle auf den neuen Spieler gemappt
+  const detCh2 = ch2Players.find((p) => p.roleId === "detective");
+  const detPriv = graph.privateNodeState(gs2, ch2Players, detCh2.id);
+  assert.ok(
+    detPriv.clues.some((c) => c.clueId === "c_note"),
+    "Spuren aus Kapitel 1 werden über roleId ins nächste Kapitel übernommen"
+  );
+});
+
+test("Sprechphase discuss: Validator und strikte Fragment-Geheimhaltung bei group_reconstruction", () => {
+  // Ungültige discuss-Konfigurationen ablehnen
+  assert.match(
+    errorsOf((s) => {
+      s.nodes.n1.discuss = { kind: "unknown_kind", seconds: 60, title: "T", prompt: "P" };
+    }),
+    /unbekannter discuss\.kind/
+  );
+  assert.match(
+    errorsOf((s) => {
+      s.nodes.n1.discuss = { kind: "table_negotiation", seconds: 30, title: "T", prompt: "P" };
+    }),
+    /45–90 Sekunden/
+  );
+  assert.match(
+    errorsOf((s) => {
+      s.nodes.n1.discuss = {
+        kind: "group_reconstruction",
+        seconds: 60,
+        title: "Rekonstruktion",
+        prompt: "Legt eure Beobachtungen zusammen.",
+        privateFragments: [{ text: "Nur ein Fragment" }],
+      };
+    }),
+    /mindestens 3 privateFragments/
+  );
+  assert.match(
+    errorsOf((s) => {
+      s.nodes.n1.discuss = {
+        kind: "interrogation_spotlight",
+        seconds: 60,
+        title: "Verhör",
+        prompt: "Befragt {{rolePlayer:murderer}} sofort.",
+      };
+    }),
+    /privaten Platzhalter/
+  );
+
+  // Gültige group_reconstruction: Fragmente nur privat sichtbar, nie in publicNodeState
+  const ctx = setup(4, (s) => {
+    s.nodes.n1.discuss = {
+      kind: "group_reconstruction",
+      seconds: 60,
+      title: "Spuren zusammenlegen",
+      prompt: "Jeder von euch hat genau ein Puzzleteil — sprecht es laut aus.",
+      privateFragments: [
+        { roleId: "detective", text: "GEHEIM_FRAG_DET: Um 23:12 war der Gang leer." },
+        { roleId: "murderer", text: "GEHEIM_FRAG_MUR: Der Schaffner prüfte das Schloss." },
+        { text: "GEHEIM_FRAG_ALLG1: Ein Koffer stand offen am Ausgang." },
+        { text: "GEHEIM_FRAG_ALLG2: Die Uhr im Gang ging vier Minuten nach." },
+      ],
+    };
+  });
+
+  const v = graph.validateGraph(ctx.story);
+  assert.equal(v.ok, true, v.errors.join("\n"));
+
+  const pub = graph.publicNodeState(ctx.gs, ctx.players);
+  assert.ok(pub.discuss, "publicNodeState enthält discuss-Metadaten");
+  assert.equal(pub.discuss.kind, "group_reconstruction");
+  assert.equal(pub.discuss.seconds, 60);
+  const pubJson = JSON.stringify(pub);
+  assert.ok(!pubJson.includes("GEHEIM_FRAG_"), "Private Fragmente dürfen nie im öffentlichen State erscheinen");
+
+  // Jeder Spieler sieht nur sein eigenes Fragment
+  const seenFragments = new Set();
+  for (const p of ctx.players) {
+    const priv = graph.privateNodeState(ctx.gs, ctx.players, p.id);
+    assert.ok(typeof priv.discussFragment === "string" && priv.discussFragment.startsWith("GEHEIM_FRAG_"));
+    seenFragments.add(priv.discussFragment);
+  }
+  assert.equal(seenFragments.size, 4, "Alle 4 Spieler erhalten unterschiedliche Fragmente");
+});
+
+test("validateCampaign: lehnt identische Graph-Signaturen ab und akzeptiert distinkte Kapitel", () => {
+  const ch1 = miniGraph();
+  const ch2Same = miniGraph();
+  ch2Same.id = "mini_ch2_same";
+  ch2Same.chapterNumber = 2;
+
+  const bad = graph.validateCampaign([ch1, ch2Same]);
+  assert.equal(bad.ok, false, "Identische Graph-Signaturen müssen fehlschlagen");
+  assert.ok(bad.errors.some((e) => e.includes("identische Graph-Signatur")));
+
+  const ch2Diff = miniGraph();
+  ch2Diff.id = "mini_ch2_diff";
+  ch2Diff.chapterNumber = 2;
+  ch2Diff.mechanics = { mode: "escape", compactText: true };
+  const ok = graph.validateCampaign([ch1, ch2Diff]);
+  assert.equal(ok.ok, true, ok.errors.join("\n"));
+
+  assert.equal(graph.validateCampaign([]).ok, false);
+  assert.equal(graph.validateCampaign([ch1, ch2Diff, ch2Diff, ch2Diff, ch2Diff]).ok, false);
+});
